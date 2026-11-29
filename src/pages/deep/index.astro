@@ -1,51 +1,55 @@
 ﻿---
-import { Image } from "astro:assets";
-import ScrollPhoto from "../../components/ScrollPhoto.astro";
+import { Picture } from "astro:assets";
+import DeepBand from "../../components/deep/DeepBand.astro";
 import SilenceCalendar from "../../components/SilenceCalendar.astro";
 import { DEEP_RESERVE_LABEL, PROX_DEEP_RESERVE_URL } from "../../config/nav";
 import LpLayout from "../../layouts/LpLayout.astro";
 import deepAnimalImg from "../../assets/images/deep_animal.JPEG";
 import deepFaceImg from "../../assets/images/deep_face.JPEG";
 import deepHeroImg from "../../assets/images/deep_hero.jpg";
-import deepNightImg from "../../assets/images/deep_night.JPEG";
 import deepSilentImg from "../../assets/images/deep_silentforest.JPEG";
 import deepBreakConcept from "../../assets/images/deep_break_concept.jpg";
 import deepBreakExperience from "../../assets/images/deep_break_experience.jpg";
-import deepBreakFit from "../../assets/images/deep_break_fit.jpg";
 import deepBreakReserve from "../../assets/images/deep_break_reserve.jpg";
 import deepBreakSilence from "../../assets/images/deep_break_silence.jpg";
 import deepBreakStay from "../../assets/images/deep_break_stay.jpg";
+import deepSceneNight from "../../assets/images/deep_scene_night.jpg";
+import sdMorningImg from "../../assets/images/sd_morning.jpg";
+import sdNightImg from "../../assets/images/sd_night.jpg";
+
+// 見た目は 2026-11 の改修（写真の帯に見出しを重ね、スクロールに合わせて動かす）。文言・リンク・計測の属性は改修前のまま。
+// 地の色は、下に進むほど暗くする（.dp-bg-1〜8）。動きは CSS の scroll-driven animations だけで、
+// 対応していないブラウザと「動きを減らす」では動かさず、最後の状態で出す。
 
 const experiences = [
   {
-    no: "01",
     title: "耳がキーンとするほどの静寂",
     desc: "日常から切り離された場所にだけ存在する、完全な静寂。スピーカーも、エンジン音も、他人の声も届かない。ただ、風と葉擦れと、自分の呼吸だけ。",
     img: deepSilentImg,
     alt: "静まり返ったおいらの森ディープフォレストの針葉樹林",
   },
   {
-    no: "02",
     title: "本物の闇に包まれる夜",
     desc: "街灯も、コンビニの灯りも届かない深い森の夜。目が慣れるまで、真っ暗な闇がある。炎の明かりがいかに人を安心させるかを、ここで初めて知る人がいる。",
-    img: deepNightImg,
+    img: sdNightImg,
     alt: "焚火の灯だけが揺れるディープフォレストの野営地の夜",
   },
   {
-    no: "03",
     title: "変化する森の表情",
     desc: "朝霧の中で目覚め、木漏れ日の下で朝を過ごし、夕暮れに樹齢80年以上のスギが金色に染まるのを見る。同じ場所が、何度も別の場所になる。",
     img: deepFaceImg,
     alt: "朝霧と木漏れ日が交錯するディープフォレストの森の表情",
   },
   {
-    no: "04",
     title: "野生との境界線",
     desc: "獣道があり、夜には生き物の気配がある。人間が手を加えていない自然の中に立つこと。それだけで、日常の感覚が少し変わって帰ってくる。",
     img: deepAnimalImg,
     alt: "おいらの森ディープフォレストに生きる野生動物の気配",
   },
 ];
+
+// 本文の枠。改修前と同じ幅で、PC は右端の縦タブにかからない余白をとる
+const wrap = "mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]";
 ---
 
 <LpLayout
@@ -69,46 +73,40 @@ const experiences = [
     })} />
   </Fragment>
 
-  {/* Hero */}
-  <section
-    id="top"
-    class="relative flex min-h-[90vh] items-center"
-  >
-    <Image
+  {/* 1. ヒーロー。写真に h1 とキャッチを重ね、説明・基本・ボタンは写真の下に置く */}
+  <section id="top" class="dp-bg-1">
+    <DeepBand
       src={deepHeroImg}
       alt="栃木県那須烏山 おいらの森ディープフォレスト 樹齢80年のスギ・ヒノキが立ち並ぶ野営地"
-      width={1920}
-      height={1080}
-      quality={80}
-      loading="eager"
-      fetchpriority="high"
-      class="absolute inset-0 h-full w-full object-cover"
-    />
-    <div class="absolute inset-0 bg-black/70"></div>
-    <div class="relative z-10 mx-auto max-w-6xl px-5 py-28 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
-      <p class="text-xs tracking-[0.32em] text-zinc-400 uppercase">Deep Forest</p>
-      <h1 class="mt-5 text-base font-medium text-zinc-200 md:text-lg">
+      size="hero"
+      motion="zoom"
+      position="50% 55%"
+      eager
+    >
+      <h1 class="dp-h dp-wipe text-base tracking-[0.12em] md:text-lg">
         大人だけの野営地・焚き火サイト
       </h1>
-      <p class="mt-4 text-4xl font-semibold leading-tight text-white md:text-6xl">
+      <p class="dp-h dp-wipe dp-catch mt-5">
         この雰囲気は、<br />いかないとわからない。
       </p>
-      <p class="mt-7 max-w-2xl text-base leading-loose text-zinc-300 md:text-lg">
+    </DeepBand>
+    <div class:list={[wrap, "pb-20 pt-12 md:pb-28 md:pt-16"]}>
+      <p class="dp-body dp-up max-w-2xl">
         太平洋戦争で荒廃した日本の森を回復させるため、国策で植えられたスギ・ヒノキたち。
         それから約80年が経過した今、ディープフォレストの木々は大きなもので直径50cm、樹高25mを超え、
         整然と、しかし圧倒的な密度でそびえ立っています。
       </p>
-      <h2 class="mt-10 text-lg font-semibold text-white md:text-xl">ディープフォレストの基本</h2>
-      <ul class="mt-4 max-w-2xl space-y-1 text-sm leading-loose text-zinc-300 md:text-base">
+      <h2 class="dp-h dp-wipe mt-14 text-lg md:text-xl">ディープフォレストの基本</h2>
+      <ul class="dp-body dp-up mt-4 max-w-2xl space-y-1">
         <li>18歳以上の大人だけが泊まれます</li>
         <li>区画のない野営地（フリーサイト）です</li>
         <li>1組1〜3名</li>
         <li>焚き火ができます</li>
         <li>
-          東京から車で約2時間（<a href="/access/" class="underline underline-offset-4 transition hover:text-white">アクセス</a>）
+          東京から車で約2時間（<a href="/access/" class="dp-link">アクセス</a>）
         </li>
       </ul>
-      <div class="mt-10 flex flex-wrap gap-4">
+      <div class="dp-up mt-10 flex flex-wrap gap-4">
         <a
           href={PROX_DEEP_RESERVE_URL}
           target="_blank"
@@ -128,257 +126,297 @@ const experiences = [
       </div>
       <a
         href="/deep-guide/"
-        class="mt-4 inline-block text-xs tracking-[0.2em] text-zinc-500 transition hover:text-zinc-300"
+        class="dp-link dp-up mt-6 inline-block text-sm"
       >
-        ディープフォレスト 利用案内 →
+        ディープフォレスト 利用案内
       </a>
     </div>
-    <span class="absolute bottom-8 right-8 z-10 text-xs uppercase tracking-[0.22em] text-zinc-400 after:ml-3 after:inline-block after:h-9 after:w-px after:bg-zinc-400/60 after:align-middle">
-      Scroll
-    </span>
   </section>
 
-  {/* Concept。背景写真構成。文字は写真に重ねる。 */}
-  <section
-    class="relative bg-cover bg-center py-16 md:py-24"
-    style="background-image:url('/images/lp/deep-scene-forest.jpg');"
-  >
-    <div class="absolute inset-0 bg-black/45"></div>
-    <div class="relative z-10 mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
-      <p class="text-xs tracking-[0.28em] text-zinc-500 uppercase">Concept</p>
-      <h2 class="mt-5 text-3xl font-semibold text-white md:text-4xl">
+  {/* 2. 理念 */}
+  <section class="dp-bg-2">
+    <DeepBand
+      src={deepBreakConcept}
+      alt="樹齢80年以上のスギが密に立ち並ぶディープフォレストの林内"
+      size="high"
+      motion="open"
+    >
+      <h2 class="dp-h dp-wipe dp-band-title">
         樹齢80年以上のスギ・ヒノキが創り出す、<br />圧倒的な静寂と闇。
       </h2>
-      <p class="mt-6 max-w-2xl text-base leading-loose text-zinc-300">
+    </DeepBand>
+    <div class:list={[wrap, "py-16 md:py-24"]}>
+      <p class="dp-body dp-up max-w-2xl">
         ここはおいらが林業をしている森。<br />
         深い森を味わいたい人のために、その現場を開放している。
       </p>
-      <p class="mt-4 max-w-2xl text-base leading-loose text-zinc-300">
+      <p class="dp-body dp-up mt-6 max-w-2xl">
         コンビニも整備された洗い場もない。あるのは深い森と、直火と、静寂だけ。<br />
         「キャンプ」ではなく「野営」を求める人のためのフィールド。
       </p>
-      <p class="mt-6">
-        <a href="/media/" class="inline-flex items-center gap-2 border border-zinc-500 px-3 py-1.5 text-xs tracking-[0.14em] text-zinc-300 transition hover:border-zinc-300 hover:text-white">
+      <p class="dp-up mt-8">
+        <a href="/media/" class="dp-link text-sm">
           BS-TBS ヒロシのぼっちキャンプ ロケ地
-          <span aria-hidden="true">→</span>
         </a>
       </p>
     </div>
   </section>
 
-  {/* セクション間の写真。スクロールに合わせて立ち上げる。 */}
-  <ScrollPhoto src={deepBreakConcept} alt="樹齢80年以上のスギが密に立ち並ぶディープフォレストの林内" />
-
-  {/* 4 Experiences */}
-  <section id="experiences" class="bg-[color:var(--forest-700)] py-16 md:py-20">
-    <div class="mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
-      <p class="text-xs tracking-[0.28em] text-zinc-500 uppercase">Experiences</p>
-      <h2 class="mt-4 text-3xl font-semibold text-white md:text-4xl">4つの情緒的体験</h2>
-
-      <div class="mt-12 grid gap-1 sm:grid-cols-2">
+  {/* 3. 4つの体験。写真は動かさず、タイトルだけ見えない線（マスクの下端）から生えてくる */}
+  <section id="experiences" class="dp-bg-3">
+    <DeepBand
+      src={deepBreakExperience}
+      alt="杉木立を背に、枝を組んで焚き火をしている野営地"
+      size="low"
+      motion="burst"
+    >
+      <h2 class="dp-h dp-wipe dp-band-title">4つの情緒的体験</h2>
+    </DeepBand>
+    <div class:list={[wrap, "py-16 md:py-24"]}>
+      <div class="grid gap-x-8 gap-y-14 md:grid-cols-2 md:gap-y-20">
         {experiences.map((item) => (
-          <div class="group relative overflow-hidden" style="aspect-ratio:4/3;">
-            <Image
-              src={item.img}
-              alt={item.alt}
-              width={800}
-              height={600}
-              quality={80}
-              loading="lazy"
-              decoding="async"
-              class="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-            />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent"></div>
-            <div class="absolute bottom-0 p-6">
-              <p class="text-2xl font-semibold text-zinc-700">{item.no}</p>
-              <h3 class="mt-1 text-base font-semibold text-white">{item.title}</h3>
-              <p class="mt-2 text-xs leading-loose text-zinc-400">{item.desc}</p>
+          <div>
+            <div class="dp-exp-photo">
+              <Picture
+                src={item.img}
+                formats={["avif", "webp"]}
+                alt={item.alt}
+                widths={[480, 768, 1120]}
+                sizes="(min-width: 768px) 560px, 100vw"
+                loading="lazy"
+                decoding="async"
+                class="dp-exp-img"
+              />
+              <div class="dp-exp-shade" aria-hidden="true"></div>
+              <h3 class="dp-h dp-exp-title">
+                <span class="dp-exp-mask"><span class="dp-exp-inner">{item.title}</span></span>
+              </h3>
             </div>
+            <p class="dp-body dp-up mt-5">{item.desc}</p>
           </div>
         ))}
       </div>
     </div>
   </section>
 
-  <ScrollPhoto src={deepBreakExperience} alt="杉木立を背に、枝を組んで焚き火をしている野営地" />
-
-  {/* ビジュアルブレイク */}
-  <div class="relative h-[300px] overflow-hidden">
-    <img
-      src="/images/lp/deep-scene-forest.jpg"
-      alt="夕暮れの杉林にタープとハンモックを張り、焚き火を囲む野営地"
-      loading="lazy"
-      class="absolute inset-0 h-full w-full object-cover"
-    />
-    <div class="absolute inset-0 bg-black/55"></div>
-  </div>
-
-  {/* Fit: 利用適性。「静けさの、移ろい」の手前に置く。
-      利用規定・基本情報と基本4鉄則は /deep-guide/ に集約した。 */}
-  <section id="fit" class="bg-[color:var(--forest-600)] py-16 md:py-20">
-    <div class="mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
-      <p class="text-xs tracking-[0.28em] text-zinc-500 uppercase">Fit</p>
-      <h2 class="mt-4 text-3xl font-semibold text-white md:text-4xl">この森が、合う人と合わない人</h2>
-      <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-500">
+  {/* 4. Fit: 利用適性。「静けさの、移ろい」の手前に置く。
+      利用規定・基本情報と基本4鉄則は /deep-guide/ に集約した。
+      向いている人／向いていない人は切り替えで見せる。2つのリストは両方とも HTML に出しておき、hidden で見せ分ける。
+      見出しの h3 は残し（role="none"）、その中のボタンを切り替えのタブにする */}
+  <section id="fit" class="dp-bg-4">
+    <DeepBand
+      src={deepBreakStay}
+      alt="朝の光が差し込む、下草の生えたスギ・ヒノキの林"
+      size="low"
+      motion="burst"
+    >
+      <h2 id="fit-heading" class="dp-h dp-wipe dp-band-title">この森が、合う人と合わない人</h2>
+    </DeepBand>
+    <div class:list={[wrap, "py-16 md:py-24"]}>
+      <p class="dp-body dp-up max-w-2xl">
         設備のない森です。予約の前に、ここで確かめてください。
       </p>
 
-      <div class="mt-10 grid gap-10 md:grid-cols-2 md:gap-14">
-        <div>
-          <h3 class="border-b border-zinc-700 pb-3 text-lg font-semibold text-zinc-200">向いている人</h3>
-          <ul class="mt-5 space-y-3 text-sm leading-loose text-zinc-400">
-            {[
-              "18歳以上の1〜3名",
-              "水道や電源に頼らず準備できる",
-              "静寂と暗さを楽しめる",
-              "荷物を自分で運べる",
-              "不便さも体験として受け入れられる",
-              "現状回復と森のルールを守れる",
-            ].map((t) => (
-              <li class="flex items-start gap-3">
-                <span class="mt-2 h-px w-3 shrink-0 bg-zinc-600"></span>
-                <span>{t}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div>
-          <h3 class="border-b border-zinc-700 pb-3 text-lg font-semibold text-zinc-200">向いていない人</h3>
-          <ul class="mt-5 space-y-3 text-sm leading-loose text-zinc-500">
-            {[
-              "18歳未満を含むグループ",
-              "4名以上のグループ",
-              "車をテント横へ付けたい",
-              "水道・洗い場・電源・売店が必要",
-              "明るい場所や管理人常駐を求める",
-              "音楽や宴会を目的としている",
-              "高規格キャンプ場を想定している",
-            ].map((t) => (
-              <li class="flex items-start gap-3">
-                <span class="mt-2 h-px w-3 shrink-0 bg-zinc-700"></span>
-                <span>{t}</span>
-              </li>
-            ))}
-          </ul>
-          <p class="mt-6 text-sm leading-loose text-zinc-500">
-            ひとつでも当てはまるなら、
-            <a
-              href="/"
-              class="underline underline-offset-2 text-zinc-400 transition hover:text-zinc-200"
-              data-cta="deep-to-light"
-            >ライトフォレスト</a>
-            の方が気持ちよく過ごせます。
-          </p>
+      <div class="dp-up mt-10">
+        <div class="dp-tabs" role="tablist" aria-labelledby="fit-heading">
+          <h3 role="none" class="dp-tab-h">
+            <button
+              type="button"
+              role="tab"
+              id="fit-tab-yes"
+              class="dp-tab"
+              aria-selected="true"
+              aria-controls="fit-panel-yes"
+            >向いている人</button>
+          </h3>
+          <h3 role="none" class="dp-tab-h">
+            <button
+              type="button"
+              role="tab"
+              id="fit-tab-no"
+              class="dp-tab"
+              aria-selected="false"
+              aria-controls="fit-panel-no"
+              tabindex="-1"
+            >向いていない人</button>
+          </h3>
         </div>
       </div>
 
+      <div id="fit-panel-yes" role="tabpanel" aria-labelledby="fit-tab-yes" tabindex="0" class="dp-panel mt-8">
+        <ul class="dp-body max-w-2xl space-y-3">
+          {[
+            "18歳以上の1〜3名",
+            "水道や電源に頼らず準備できる",
+            "静寂と暗さを楽しめる",
+            "荷物を自分で運べる",
+            "不便さも体験として受け入れられる",
+            "現状回復と森のルールを守れる",
+          ].map((t) => (
+            <li class="flex items-start gap-3">
+              <span class="dp-dash" aria-hidden="true"></span>
+              <span>{t}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div id="fit-panel-no" role="tabpanel" aria-labelledby="fit-tab-no" tabindex="0" class="dp-panel mt-8" hidden>
+        <ul class="dp-body max-w-2xl space-y-3">
+          {[
+            "18歳未満を含むグループ",
+            "4名以上のグループ",
+            "車をテント横へ付けたい",
+            "水道・洗い場・電源・売店が必要",
+            "明るい場所や管理人常駐を求める",
+            "音楽や宴会を目的としている",
+            "高規格キャンプ場を想定している",
+          ].map((t) => (
+            <li class="flex items-start gap-3">
+              <span class="dp-dash" aria-hidden="true"></span>
+              <span>{t}</span>
+            </li>
+          ))}
+        </ul>
+        <p class="dp-body mt-6 max-w-2xl">
+          ひとつでも当てはまるなら、
+          <a
+            href="/"
+            class="dp-link"
+            data-cta="deep-to-light"
+          >ライトフォレスト</a>
+          の方が気持ちよく過ごせます。
+        </p>
+      </div>
+
       {/* 規定・鉄則の正本は /deep-guide/。ここからは導線だけ張る。 */}
-      <div class="mt-10 flex flex-wrap gap-x-8 gap-y-3">
+      <div class="dp-up mt-12 flex flex-wrap gap-x-8 gap-y-3">
         <a
           href="/deep-guide/"
-          class="text-xs tracking-[0.2em] text-zinc-500 underline transition hover:text-zinc-300"
+          class="dp-link text-sm"
         >
-          利用規定・基本情報・基本4鉄則を見る →
+          利用規定・基本情報・基本4鉄則を見る
         </a>
         {/* 同商品の滞在像へ。ライトの /stay-light/ とは混ぜない */}
         <a
           href="/stay-deep/"
-          class="text-xs tracking-[0.2em] text-zinc-500 underline transition hover:text-zinc-300"
+          class="dp-link text-sm"
           data-cta="deep-to-stay-deep"
           data-cta-target="/stay-deep/"
         >
-          ディープフォレストで過ごす一泊 →
+          ディープフォレストで過ごす一泊
         </a>
       </div>
     </div>
   </section>
 
-  <ScrollPhoto src={deepBreakFit} alt="タープの下から見上げた、まっすぐ伸びるスギの樹冠" />
+  {/* 5. 静けさの推移。見出しとリードは帯の側に出し、SilenceCalendar は帯と凡例だけを出す
+      （見出しの id="silence-calendar-heading" は SilenceCalendar の aria-labelledby が指す） */}
+  <section class="dp-bg-5">
+    <DeepBand
+      src={deepBreakSilence}
+      alt="夜、タープとハンモックのそばで焚き火だけが灯る野営地"
+      size="mid"
+      motion="open"
+    >
+      <h2 id="silence-calendar-heading" class="dp-h dp-wipe dp-band-title">
+        静けさの、移ろい。
+      </h2>
+    </DeepBand>
+    <div class:list={[wrap, "py-16 md:py-24"]}>
+      <p class="dp-body dp-up max-w-2xl">
+        帯が明るむ日に、人の気配がある。<br />
+        誰にも会いたくない日を、ここから選んでほしい。
+      </p>
+      <SilenceCalendar headingOutside />
+    </div>
+  </section>
 
-  {/* 静けさの推移カレンダー */}
-  <SilenceCalendar />
-
-  <ScrollPhoto src={deepBreakSilence} alt="夜、タープとハンモックのそばで焚き火だけが灯る野営地" />
-
-  {/* ディープの一泊。背景写真構成。
+  {/* 6. ディープの一泊。
       ライトの /stay-light/ とは別商品として、ここでのみ扱う。 */}
-  <section
-    class="relative bg-cover bg-center py-20 md:py-28"
-    style="background-image:url('/images/lp/deep-scene-night.jpg');"
-  >
-    <div class="absolute inset-0 bg-black/45"></div>
-    <div class="relative z-10 mx-auto max-w-6xl px-6 md:px-10">
-      <p class="text-xs tracking-[0.32em] text-zinc-400">A NIGHT IN THE DEEP FOREST</p>
-      <p class="mt-4 text-2xl font-semibold leading-snug text-white md:text-3xl">
+  <section class="dp-bg-6">
+    <DeepBand
+      src={deepSceneNight}
+      alt="夜の杉林でタープのそばに焚き火だけが灯る野営地"
+      size="low"
+      motion="open"
+      position="50% 70%"
+    >
+      <p class="dp-h dp-wipe dp-band-title">
         ディープフォレストで過ごす一泊
       </p>
-      <h2 class="mt-3 text-base font-medium text-zinc-200 md:text-lg">
+    </DeepBand>
+    <div class:list={[wrap, "py-16 md:py-24"]}>
+      <h2 class="dp-h dp-wipe max-w-3xl text-lg leading-relaxed md:text-xl">
         場所非公開、18歳以上、1〜3名限定。設備のない森で過ごす時間を、順に紹介します
       </h2>
-      <p class="mt-6 max-w-2xl text-sm leading-loose text-zinc-300 md:text-base">
+      <p class="dp-body dp-up mt-6 max-w-2xl">
         水道や電源、売店のない森へ、必要なものを自分で持って入る。
         日が落ちてからの時間の流れも含めて、入場から撤収までを先に知っておけます。
       </p>
-      <p class="mt-8">
+      <p class="dp-up mt-8">
         <a
           href="/stay-deep/"
-          class="text-sm tracking-[0.14em] text-zinc-100 underline underline-offset-4 transition hover:text-white"
+          class="dp-link text-sm"
           data-cta="deep-to-stay-deep"
           data-cta-target="/stay-deep/"
         >
-          ディープの一泊を見る<span aria-hidden="true" class="link-arrow [--link-arrow-gap:0.5rem]">&nbsp;→</span>
+          ディープの一泊を見る
         </a>
       </p>
     </div>
   </section>
 
-  <ScrollPhoto src={deepBreakStay} alt="朝の光が差し込む、下草の生えたスギ・ヒノキの林" />
-
-  {/* アーリーチェックイン */}
-  <section class="bg-[color:var(--forest-700)] py-20 md:py-28">
-    <div class="mx-auto max-w-6xl px-6 md:px-10">
+  {/* 7. アーリーチェックイン。PC は左に写真・右に文、スマホは写真が上 */}
+  <section class="dp-bg-7">
+    <div class:list={[wrap, "py-20 md:py-28"]}>
       <div class="grid items-center gap-10 md:grid-cols-2 md:gap-16">
-        <div class="overflow-hidden">
-          <img
-            src="/images/lp/deep-scene-night.jpg"
-            alt="夜の杉林でタープのそばに焚き火だけが灯る野営地"
+        <div class="dp-early-photo">
+          <Picture
+            src={sdMorningImg}
+            formats={["avif", "webp"]}
+            alt="朝、タープの下から見上げた光の差し込むスギ林"
+            widths={[480, 768, 1120]}
+            sizes="(min-width: 768px) 520px, 100vw"
             loading="lazy"
-            class="w-full object-cover"
-            style="aspect-ratio:4/3;"
+            decoding="async"
+            class="dp-early-img"
           />
         </div>
         <div>
-          <p class="text-xs tracking-[0.32em] text-zinc-500 uppercase">Early Check-In</p>
-          <h2 class="mt-5 text-2xl font-semibold leading-snug text-white md:text-3xl">
+          <h2 class="dp-h dp-wipe text-2xl leading-snug md:text-3xl">
             静寂は、長く味わうほどいい。
           </h2>
-          <p class="mt-5 text-sm leading-loose text-zinc-400 md:text-base">
+          <p class="dp-body dp-up mt-5">
             だからアーリーチェックインは無料にしています。<br />
             朝から深い森に入って、翌日12時のチェックアウトまで、この静けさを独り占めしてほしい。<br />
             それがおいらの想いです。
           </p>
           {/* 選ぶページなので条件は書かない。アーリーチェックインの条件の正本はディープ利用案内のチェックイン（spec §14.3） */}
-          <p class="mt-4 text-sm">
-            <a href="/deep-guide/#checkin" class="text-zinc-400 underline underline-offset-2 transition hover:text-zinc-200" data-cta="deep-to-deep-guide" data-cta-target="/deep-guide/#checkin">アーリーチェックインの条件（ディープフォレスト 利用案内）→</a>
+          <p class="dp-up mt-6">
+            <a href="/deep-guide/#checkin" class="dp-link text-sm" data-cta="deep-to-deep-guide" data-cta-target="/deep-guide/#checkin">アーリーチェックインの条件（ディープフォレスト 利用案内）</a>
           </p>
         </div>
       </div>
     </div>
   </section>
 
-  <ScrollPhoto src={deepBreakReserve} alt="暮れかけた空の下、杉木立に囲まれて上がる焚き火の炎" />
-
-  {/* CTA */}
-  <section class="bg-[color:var(--forest-700)] py-20 md:py-28">
-    <div class="mx-auto max-w-3xl px-5 text-center">
-      <p class="text-xs tracking-[0.28em] text-zinc-600 uppercase">Reserve</p>
-      <h2 class="mt-5 text-3xl font-semibold text-white md:text-4xl">深い森へ、踏み込む準備はできたか。</h2>
-      <p class="mt-5 text-sm leading-loose text-zinc-500">
+  {/* 8. 最後の予約。写真は動かさず、帯が開くだけ */}
+  <section class="dp-bg-8">
+    <DeepBand
+      src={deepBreakReserve}
+      alt="暮れかけた空の下、杉木立に囲まれて上がる焚き火の炎"
+      size="reserve"
+      motion="still"
+    >
+      <h2 class="dp-h dp-wipe dp-reserve-title">深い森へ、踏み込む準備はできたか。</h2>
+    </DeepBand>
+    <div class="mx-auto max-w-3xl px-5 py-16 text-center md:py-24">
+      <p class="dp-body dp-up">
         空き状況の確認・詳細料金は予約ページから。<br />
         会員登録で複数プランの同時予約が可能です。
       </p>
-      <div class="mt-10">
+      <div class="dp-up mt-10">
         <a
           href={PROX_DEEP_RESERVE_URL}
           target="_blank"
@@ -394,3 +432,247 @@ const experiences = [
   </section>
 
 </LpLayout>
+
+<style>
+  /* 地の色。下に進むほど暗くする */
+  .dp-bg-1 { background: #1f2820; }
+  .dp-bg-2 { background: #1a221b; }
+  .dp-bg-3 { background: #151c16; }
+  .dp-bg-4 { background: #111712; }
+  .dp-bg-5 { background: #0d120e; }
+  .dp-bg-6 { background: #090c09; }
+  .dp-bg-7 { background: #050705; }
+  .dp-bg-8 { background: #000000; }
+
+  /* 見出し（写真に重ねるもの・セクション見出し）。global.css の h1〜h3 の色より先に効かせる */
+  .dp-h {
+    font-weight: 600;
+    color: #f4f1e6;
+  }
+
+  /* 写真に重ねる大きな見出しは、語の途中で折り返さない（文節で折る）。
+     auto-phrase に対応していないブラウザは、ふだんどおりに折り返す */
+  .dp-catch,
+  .dp-band-title,
+  .dp-reserve-title,
+  .dp-exp-title {
+    word-break: auto-phrase;
+  }
+
+  /* ヒーローのキャッチ */
+  .dp-catch {
+    font-size: clamp(40px, 7vw, 88px);
+    line-height: 1.25;
+  }
+
+  /* 帯に重ねるセクションの見出し */
+  .dp-band-title {
+    font-size: clamp(28px, 4.2vw, 52px);
+    line-height: 1.35;
+  }
+
+  /* 最後の締めの見出し */
+  .dp-reserve-title {
+    font-size: clamp(34px, 5.4vw, 68px);
+    line-height: 1.3;
+  }
+
+  /* 本文 */
+  .dp-body {
+    font-size: 16px;
+    line-height: 2;
+    color: #c9ccc2;
+  }
+
+  /* リンク */
+  .dp-link {
+    color: #e4e2d8;
+    text-decoration-line: underline;
+    text-underline-offset: 4px;
+    text-decoration-color: rgba(228, 226, 216, 0.5);
+    transition: color 0.2s, text-decoration-color 0.2s;
+  }
+  .dp-link:hover {
+    color: #fff;
+    text-decoration-color: #fff;
+  }
+
+  /* リストの頭の短い線 */
+  .dp-dash {
+    margin-top: 1em;
+    height: 1px;
+    width: 0.75rem;
+    flex-shrink: 0;
+    background: #5f665c;
+  }
+
+  /* 4つの体験。縦長 4:5 の写真の上の方にタイトルを重ねる。写真は動かさない */
+  .dp-exp-photo {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: clip;
+  }
+  .dp-exp-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .dp-exp-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 50%);
+    pointer-events: none;
+  }
+  .dp-exp-title {
+    position: absolute;
+    top: 1.5rem;
+    left: 1.5rem;
+    right: 1.5rem;
+    font-size: clamp(20px, 2.2vw, 26px);
+    line-height: 1.5;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+  }
+  /* マスクの下端が見えない線になる。overflow は hidden でなく clip（view() を止めないため） */
+  .dp-exp-mask {
+    display: block;
+    overflow: clip;
+    padding-bottom: 0.06em;
+  }
+  .dp-exp-inner {
+    display: block;
+  }
+
+  /* 合う人・合わない人の切り替え */
+  .dp-tabs {
+    display: inline-flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 9999px;
+    background: #222b23;
+  }
+  .dp-tab-h {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+  }
+  .dp-tab {
+    border-radius: 9999px;
+    padding: 0.55rem 1.25rem;
+    font-size: 15px;
+    font-weight: 600;
+    color: #c9ccc2;
+    background: transparent;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .dp-tab[aria-selected="true"] {
+    background: #f4f1e6;
+    color: #111712;
+  }
+  .dp-tab[aria-selected="false"]:hover {
+    color: #fff;
+  }
+
+  /* アーリーチェックインの写真。縦長 3:4 */
+  .dp-early-photo {
+    overflow: clip;
+  }
+  .dp-early-img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+  }
+
+  /* 動き。対応していないブラウザでは何もせず、最後の状態で出る */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      /* 見出しが左から現れる */
+      .dp-wipe {
+        animation: dp-wipe linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 50%;
+      }
+
+      /* 本文・リスト・リンクがせり上がる */
+      .dp-up {
+        animation: dp-up linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 35%;
+      }
+
+      /* 体験のタイトル。見えない線（マスクの下端）から生えてくる */
+      .dp-exp-title {
+        view-timeline: --rh;
+      }
+      .dp-exp-inner {
+        animation: dp-rise linear both;
+        animation-timeline: --rh;
+        animation-range: cover 12% cover 38%;
+      }
+
+      /* アーリーの写真が大胆に開く */
+      .dp-early-photo {
+        animation: dp-early-burst linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 55%;
+      }
+      .dp-early-img {
+        animation: dp-early-bimg linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 60%;
+      }
+    }
+  }
+
+  @keyframes dp-wipe {
+    from { clip-path: inset(0 100% 0 0); transform: translateX(-18px); }
+    to { clip-path: inset(-20% -5% -20% 0); transform: none; }
+  }
+  @keyframes dp-up {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes dp-rise {
+    from { transform: translateY(110%); }
+    to { transform: none; }
+  }
+  @keyframes dp-early-burst {
+    from { clip-path: inset(24% 32% round 28px); }
+    to { clip-path: inset(0 0 round 0); }
+  }
+  @keyframes dp-early-bimg {
+    from { transform: scale(1.5); }
+    to { transform: scale(1.04); }
+  }
+</style>
+
+<script>
+  // 合う人・合わない人の切り替え（タブ）。押すかキーボード（←→・Home・End）で切り替える
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("#fit [role='tab']"));
+  const select = (tab: HTMLButtonElement, focus: boolean) => {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      const panel = document.getElementById(t.getAttribute("aria-controls") ?? "");
+      if (panel) panel.hidden = !on;
+    }
+    if (focus) tab.focus();
+  };
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => select(tab, false));
+    tab.addEventListener("keydown", (e) => {
+      let next = -1;
+      if (e.key === "ArrowRight") next = (i + 1) % tabs.length;
+      else if (e.key === "ArrowLeft") next = (i - 1 + tabs.length) % tabs.length;
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = tabs.length - 1;
+      if (next < 0) return;
+      e.preventDefault();
+      select(tabs[next], true);
+    });
+  });
+</script>

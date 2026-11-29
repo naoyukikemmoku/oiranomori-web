@@ -1,0 +1,185 @@
+---
+/**
+ * /deep/ 専用。横幅いっぱいの写真の帯に、そのセクションの見出しを重ねる。
+ *
+ * - 写真は object-fit: cover。全体は暗くせず、上半分だけを暗くする（見出しを読むため）
+ * - 見出しは帯の上の方（上から 32px）。本文と同じ幅（max-w-6xl）で、PC は右端の縦タブの分の余白をとる
+ * - 帯と中身の切り取りには overflow: clip を使う。overflow: hidden はスクロールの枠になり、
+ *   中の要素の view() のタイムラインが効かなくなる
+ * - 動きは CSS の scroll-driven animations だけ。対応していないブラウザと「動きを減らす」では動かさない
+ *
+ * Props
+ *   src      : 画像（astro:assets）
+ *   alt      : 代替テキスト
+ *   size     : 帯の高さ。hero / high / mid / low / reserve（reserve は PC で写真の縦横比のまま）
+ *   motion   : 動き。
+ *              zoom  … 写真が寄っていく（ヒーロー）
+ *              open  … 帯が開く＋写真がゆっくりずれる
+ *              burst … 帯が大胆に開く＋写真が寄りから戻る
+ *              still … 帯が開くだけ（写真は動かさない。最後の帯）
+ *   position : 写真の object-position（例 "50% 55%"）
+ *   eager    : ファーストビューの写真なら true（先に読み込む）
+ */
+import { Picture } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+interface Props {
+	src: ImageMetadata;
+	alt: string;
+	size: "hero" | "high" | "mid" | "low" | "reserve";
+	motion: "zoom" | "open" | "burst" | "still";
+	position?: string;
+	eager?: boolean;
+}
+
+const { src, alt, size, motion, position = "50% 50%", eager = false } = Astro.props;
+---
+
+<div class:list={["dp-band", `dp-band--${size}`, `dp-band--${motion}`]}>
+  <Picture
+    src={src}
+    formats={["avif", "webp"]}
+    alt={alt}
+    widths={[768, 1280, 1920]}
+    sizes="100vw"
+    loading={eager ? "eager" : "lazy"}
+    fetchpriority={eager ? "high" : undefined}
+    decoding="async"
+    class="dp-band__img"
+    style={`--dp-pos:${position};`}
+  />
+  <div class="dp-band__shade" aria-hidden="true"></div>
+  <div class="dp-band__inner mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
+    <div class="dp-band__head">
+      <slot />
+    </div>
+  </div>
+</div>
+
+<style>
+  .dp-band {
+    position: relative;
+    overflow: clip;
+    isolation: isolate;
+  }
+
+  .dp-band--hero { height: clamp(560px, 88vh, 940px); }
+  .dp-band--high { height: clamp(440px, 72vh, 780px); }
+  .dp-band--mid { height: clamp(420px, 64vh, 700px); }
+  .dp-band--low { height: clamp(260px, 36vh, 420px); }
+
+  /* 最後の帯。PC は写真の縦横比のまま（上下を切らない） */
+  .dp-band--reserve { aspect-ratio: 1534 / 658; }
+
+  .dp-band__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--dp-pos, 50% 50%);
+  }
+
+  /* スマホは高さを決めて、焚き火が下で切れないよう下端に合わせる */
+  @media (max-width: 767px) {
+    .dp-band--reserve {
+      aspect-ratio: auto;
+      height: min(72vh, 640px);
+    }
+    .dp-band--reserve .dp-band__img {
+      object-position: 50% 100%;
+    }
+  }
+
+  /* 帯の上半分だけを暗くする */
+  .dp-band__shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 50%);
+    pointer-events: none;
+  }
+
+  .dp-band__inner {
+    position: relative;
+    z-index: 1;
+    padding-top: 2rem;
+  }
+
+  .dp-band__head {
+    color: #f4f1e6;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+  }
+
+  /* ゆっくりずれる写真は、ずれても端が見えないよう少し大きくしておく */
+  .dp-band--open .dp-band__img {
+    transform: scale(1.1);
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      /* ヒーローの写真が寄っていく */
+      .dp-band--zoom .dp-band__img {
+        animation: dp-zoom linear both;
+        animation-timeline: view();
+        animation-range: exit 0% exit 100%;
+      }
+
+      /* 帯が開く */
+      .dp-band--open,
+      .dp-band--still {
+        animation: dp-open linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 50%;
+      }
+
+      /* 帯の写真がゆっくりずれる */
+      .dp-band--open .dp-band__img {
+        animation: dp-drift linear both;
+        animation-timeline: view();
+      }
+
+      /* 帯が大胆に開く */
+      .dp-band--burst {
+        animation: dp-burst linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 55%;
+      }
+      .dp-band--burst .dp-band__img {
+        animation: dp-bimg linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 60%;
+      }
+
+      /* 見出しの箱が写真より少し遅れて動く（奥行き） */
+      .dp-band__head {
+        animation: dp-par linear both;
+        animation-timeline: view();
+      }
+    }
+  }
+
+  @keyframes dp-zoom {
+    from { transform: scale(1); }
+    to { transform: scale(1.2); }
+  }
+  @keyframes dp-open {
+    from { clip-path: inset(8% 8%); }
+    to { clip-path: inset(0 0); }
+  }
+  @keyframes dp-drift {
+    from { transform: scale(1.1) translateY(-4%); }
+    to { transform: scale(1.1) translateY(4%); }
+  }
+  @keyframes dp-burst {
+    from { clip-path: inset(24% 32% round 28px); }
+    to { clip-path: inset(0 0 round 0); }
+  }
+  @keyframes dp-bimg {
+    from { transform: scale(1.5); }
+    to { transform: scale(1.04); }
+  }
+  @keyframes dp-par {
+    from { transform: translateY(28px); }
+    to { transform: translateY(-20px); }
+  }
+</style>
