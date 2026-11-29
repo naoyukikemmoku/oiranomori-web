@@ -202,7 +202,8 @@ const wrap = "mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1
   {/* 4. Fit: 利用適性。「静けさの、移ろい」の手前に置く。
       利用規定・基本情報と基本4鉄則は /deep-guide/ に集約した。
       向いている人／向いていない人は切り替えで見せる。2つのリストは両方とも HTML に出しておき、hidden で見せ分ける。
-      見出しの h3 は残し（role="none"）、その中のボタンを切り替えのタブにする */}
+      切り替えのボタン（role="tab"）とは別に、見出しの h3 はそれぞれのリストの上に見出しのまま残す
+      （画面にはボタンの文字が出るので、h3 は読み上げ用に sr-only で置く） */}
   <section id="fit" class="dp-bg-4">
     <DeepBand
       src={deepBreakStay}
@@ -219,31 +220,28 @@ const wrap = "mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1
 
       <div class="dp-up mt-10">
         <div class="dp-tabs" role="tablist" aria-labelledby="fit-heading">
-          <h3 role="none" class="dp-tab-h">
-            <button
-              type="button"
-              role="tab"
-              id="fit-tab-yes"
-              class="dp-tab"
-              aria-selected="true"
-              aria-controls="fit-panel-yes"
-            >向いている人</button>
-          </h3>
-          <h3 role="none" class="dp-tab-h">
-            <button
-              type="button"
-              role="tab"
-              id="fit-tab-no"
-              class="dp-tab"
-              aria-selected="false"
-              aria-controls="fit-panel-no"
-              tabindex="-1"
-            >向いていない人</button>
-          </h3>
+          <button
+            type="button"
+            role="tab"
+            id="fit-tab-yes"
+            class="dp-tab"
+            aria-selected="true"
+            aria-controls="fit-panel-yes"
+          >向いている人</button>
+          <button
+            type="button"
+            role="tab"
+            id="fit-tab-no"
+            class="dp-tab"
+            aria-selected="false"
+            aria-controls="fit-panel-no"
+            tabindex="-1"
+          >向いていない人</button>
         </div>
       </div>
 
       <div id="fit-panel-yes" role="tabpanel" aria-labelledby="fit-tab-yes" tabindex="0" class="dp-panel mt-8">
+        <h3 class="sr-only">向いている人</h3>
         <ul class="dp-body max-w-2xl space-y-3">
           {[
             "18歳以上の1〜3名",
@@ -262,6 +260,7 @@ const wrap = "mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1
       </div>
 
       <div id="fit-panel-no" role="tabpanel" aria-labelledby="fit-tab-no" tabindex="0" class="dp-panel mt-8" hidden>
+        <h3 class="sr-only">向いていない人</h3>
         <ul class="dp-body max-w-2xl space-y-3">
           {[
             "18歳未満を含むグループ",
@@ -551,12 +550,6 @@ const wrap = "mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1
     padding: 0.25rem;
     border-radius: 9999px;
     background: #222b23;
-  }
-  .dp-tab-h {
-    margin: 0;
-    font-size: inherit;
-    font-weight: inherit;
-    letter-spacing: inherit;
   }
   .dp-tab {
     border-radius: 9999px;
