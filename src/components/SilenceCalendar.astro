@@ -5,24 +5,36 @@
 // 混雑度ではなく「静けさの推移」を色の濃淡で見せる。
 // 動的データのためクライアント（可視時）取得。サーバー側では骨組みのみ描画。
 import { PROX_DEEP_RESERVE_URL } from "../config/nav";
+
+// headingOutside: 見出し（id="silence-calendar-heading"）とリードを、使う側のページで外に置くとき true。
+// このときは英字ラベル・見出し・リードを出さず、外枠（地の色・上下の余白）も使う側に任せる。
+// aria-labelledby は外の見出しを指したまま残す（下の script もこれで自分の section を探す）。
+interface Props {
+	headingOutside?: boolean;
+}
+const { headingOutside = false } = Astro.props;
 ---
 
 <section
-  class="bg-[color:var(--forest-700)] py-20 md:py-28"
+  class={headingOutside ? undefined : "bg-[color:var(--forest-700)] py-20 md:py-28"}
   aria-labelledby="silence-calendar-heading"
 >
-  <div class="mx-auto max-w-3xl px-6 md:px-10">
-    <p class="text-xs tracking-[0.32em] text-zinc-600 uppercase">Silence</p>
-    <h2
-      id="silence-calendar-heading"
-      class="mt-5 text-2xl font-semibold leading-snug text-white md:text-3xl"
-    >
-      静けさの、移ろい。
-    </h2>
-    <p class="mt-5 text-sm leading-loose text-zinc-400">
-      帯が明るむ日に、人の気配がある。<br />
-      誰にも会いたくない日を、ここから選んでほしい。
-    </p>
+  <div class={headingOutside ? "max-w-3xl" : "mx-auto max-w-3xl px-6 md:px-10"}>
+    {!headingOutside && (
+      <>
+        <p class="text-xs tracking-[0.32em] text-zinc-600 uppercase">Silence</p>
+        <h2
+          id="silence-calendar-heading"
+          class="mt-5 text-2xl font-semibold leading-snug text-white md:text-3xl"
+        >
+          静けさの、移ろい。
+        </h2>
+        <p class="mt-5 text-sm leading-loose text-zinc-400">
+          帯が明るむ日に、人の気配がある。<br />
+          誰にも会いたくない日を、ここから選んでほしい。
+        </p>
+      </>
+    )}
 
     <div class="mt-10 text-sm leading-loose text-zinc-500" data-silence-state="loading">
       静けさを読み込んでいます…
