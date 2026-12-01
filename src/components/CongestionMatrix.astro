@@ -1,6 +1,6 @@
 ---
 // ライトフォレスト向け 空き状況マトリクス（トップ index.astro、プランギャラリー直前に埋め込み）。
-// 行＝オート(auto)/区画(kukaku)/ドッグラン(dogrun)、列＝日付。
+// 行＝オート(auto)/区画(kukaku)/ドッグラン(dogrun)、列＝日付。応答に無いエリアの行は出さない（日付列は残っているエリアから取る）。
 // 動的データのためクライアント（可視時）取得。サーバー側では骨組みのみ描画。
 import { RESERVE_FALLBACK_URL } from "../lib/availability";
 ---
@@ -169,9 +169,16 @@ import { RESERVE_FALLBACK_URL } from "../lib/availability";
     };
 
     const render = (data: AvailabilityResponse) => {
-      // 日付列は auto を基準に取る（全エリア同一 range 前提）。表示は先頭から最大60日。
-      const baseDays = (data.areas.auto?.days ?? []).slice(0, 60);
+      // 応答に無いエリアの行は出さない（App が切り替えの後にオート・区画を隠す＝hp_visible false・2026-12-01）。
+      const rows = ROWS.filter((row) => data.areas[row.key]);
+      // 日付列は、出す行のうち先頭のエリアを基準に取る（全エリア同一 range 前提・全部あるときは今までどおり auto）。表示は先頭から最大60日。
+      const baseDays = (rows.length > 0 ? (data.areas[rows[0].key]?.days ?? []) : []).slice(0, 60);
       const dates = baseDays.map((d) => d.date);
+      if (dates.length === 0) {
+        // 出す行・日付が無ければ表を作らず、予約サイトへの案内にする
+        show("error");
+        return;
+      }
 
       const head = root.querySelector("[data-congestion-head]");
       const body = root.querySelector("[data-congestion-body]");
@@ -191,7 +198,7 @@ import { RESERVE_FALLBACK_URL } from "../lib/availability";
       head.innerHTML = `<tr>${thFirst}${ths}</tr>`;
 
       // 本体行
-      body.innerHTML = ROWS.map((row) => {
+      body.innerHTML = rows.map((row) => {
         const area = data.areas[row.key];
         const byDate = new Map((area?.days ?? []).map((d) => [d.date, d]));
         const rowTh = `<th scope="row" class="sticky left-0 z-10 whitespace-nowrap bg-[#eef0eb] px-3 py-2 text-sm font-medium text-zinc-700 shadow-[6px_0_6px_-4px_rgba(0,0,0,0.12)]">${row.label}</th>`;
