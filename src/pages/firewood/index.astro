@@ -28,7 +28,7 @@ const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
   title="こだわりの薪販売 | 里山パークおいらの森"
   description="自家生産の広葉樹の薪を販売中。クヌギ・コナラ中心、含水率15%以下まで乾燥済み。セルフ量り売り・おいらチョイス・樹種別ネット売りの3つの買い方から選べます。"
   ogImage="https://oiranomori.jp/images/bonfire.jpg"
-  lastUpdated="2026年11月"
+  lastUpdated="2026年12月"
 >
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
@@ -206,7 +206,7 @@ const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
           { no: "2", title: "風袋引き",   desc: "「風袋」ボタンを押し、秤のディスプレイの重量を0（ゼロ）にします。" },
           { no: "3", title: "薪を選ぶ",   desc: "好きな薪を棚から選んで薪バッグに詰め、秤にのせます。" },
           { no: "4", title: "計量",       desc: "ポータルのセルフレジを開き、［薪量り売り］で秤の表示を撮るとAIがディスプレイを読み取り重さを表示します。重さを確かめて［この重量で購入する］を押すと、カゴに入ります。" },
-          { no: "5", title: "精算",       desc: "受付の前にある端末でお支払いいただけます（カード・電子マネー・QR コード・会員ポイント。現金はお使いいただけません）。セルフレジは 6:00〜21:00 に営業します。くわしい使い方は、売店ページの「", link: { text: "セルフレジの使い方", href: "/shop/#selfreg" }, after: "」でご案内しています。" },
+          { no: "5", title: "精算",       desc: "受付の前にある端末でお支払いいただけます（カード・電子マネー・QR コード。現金はお使いいただけません）。会員のご予約は、カゴの画面で会員ポイント（1pt＝1円）も使えます。セルフレジは 6:00〜21:00 に営業します。くわしい使い方は、売店ページの「", link: { text: "セルフレジの使い方", href: "/shop/#selfreg" }, after: "」でご案内しています。" },
           { no: "6", title: "薪バッグ",   desc: "薪バッグはお帰りまでにたたんで元の場所に戻してください。" },
         ].map((step) => (
           <div class="grid grid-cols-[2.5rem_1fr] gap-4 py-6">
