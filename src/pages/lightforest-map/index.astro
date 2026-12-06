@@ -1,24 +1,178 @@
 ---
 import Header from "../../components/Header.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import {
+	type CampMapFacility,
+	type CampMapSite,
+	type CampMapSiteType,
+	loadCampMap,
+} from "../../lib/campMap";
 
-// 場内マップ（ライトフォレスト）データ源 = App 公開API。HP側に点データは持たない。
-// properties（sites_geojson.php 契約）: site_id(=site_no) / site_name / area /
-//   site_type(=stock_type) / width / depth / area_sqm / usable_area_sqm /
-//   site_category / sizeclass / parking_space / carside_tarp / drainage /
-//   popularity / peg_type / notes / module。
-// popup の各属性は「値がある時だけ表示」（QGISから投入され次第 自動表示）。
-const GEOJSON_URL = "https://oiranomori.com/app/camp/api/sites_geojson.php";
+// 場内マップ（ライトフォレスト）。材料は OirasApp の「場内マップの公開の版」（src/lib/campMap.ts）を
+// ビルドのときに読んで HTML に書く。ブラウザでは App を読まない。読めなければビルドが止まる。
+// 料金・内向きのメモ（notes）は版に入っていない（入っていたら campMap.ts がビルドを止める）。
+// 区画の情報は、地図の枠（popup）と、地図の下の表（本文）の両方に出す。
+// 表の閉じた行（区分の文・区画の一言）は hidden 属性を使わず CSS のクラスで隠す
+// （hidden の要素は AIおいらの本文の取り出し〔App の HtmlTextExtractor〕が捨てるため）。
+const campMap = await loadCampMap();
 
-// 設備（受付・トイレ・流し・コンセント等）。App の p035 で区画(sites)から
-// 切り離して facilities テーブルに集約した＝sites には設備が入っていない。
-// properties（facilities_geojson.php 契約）: facility_id / name /
-//   facility_type(reception|parking|toilet|sink|power|gate|other) /
-//   description / photo_path / module。
-// description・photo_path は写真ポップアップ用。p035 時点では全行 null で、
-// 値が入り次第 popup に出る（区画 popup と同じ「値がある時だけ表示」の作法）。
-const FACILITIES_URL =
-	"https://oiranomori.com/app/camp/api/facilities_geojson.php";
+// 区画の丸の色（区分ごと・凡例と表と同じ）。白い番号の字とのコントラストはすべて 5.2:1 以上。
+// 版に新しい区分が入ったら FALLBACK_COLOR で出る（ここに足すまで）
+const TYPE_COLORS: Record<string, string> = {
+	"Compact-W": "#5f4b3a",
+	"Compact-K": "#9a4a1c",
+	"Compact-A": "#7d6608",
+	"Standard-K": "#1f6e69",
+	"Standard-A": "#3d7a2a",
+	"Large-A": "#2a5f95",
+	"Grand-A": "#6b3f8c",
+	"Dogrun-A": "#a3324a",
+};
+const FALLBACK_COLOR = "#4a5d4e";
+
+// 施設の印と凡例の呼び名（版の type）。並びは凡例の並び
+const FACILITY_KINDS: { type: string; icon: string; label: string }[] = [
+	{ type: "reception", icon: "🏠", label: "受付" },
+	{ type: "toilet", icon: "🚻", label: "トイレ" },
+	{ type: "sink", icon: "🚰", label: "流し" },
+	{ type: "power", icon: "🔌", label: "コンセント" },
+	{ type: "parking", icon: "🅿️", label: "駐車スペース" },
+	{ type: "gate", icon: "🚪", label: "ゲート" },
+	{ type: "other", icon: "📍", label: "そのほか" },
+];
+const facilityKind = (type: string) =>
+	FACILITY_KINDS.find((k) => k.type === type) ??
+	(FACILITY_KINDS.at(-1) as (typeof FACILITY_KINDS)[number]);
+
+const typeByCode = new Map<string, CampMapSiteType>(
+	campMap.siteTypes.map((t) => [t.code, t]),
+);
+const typeIndex = new Map<string, number>(
+	campMap.siteTypes.map((t, i) => [t.code, i]),
+);
+const colorOf = (code: string) => TYPE_COLORS[code] ?? FALLBACK_COLOR;
+const typeOf = (s: CampMapSite) => typeByCode.get(s.type) as CampMapSiteType;
+// 「車の横付けができる」＝区分の A（コードの最後が A）
+const isAuto = (code: string) => /-A$/.test(code);
+
+// 表示の形
+const sqm = (n: number) => `${n}㎡`;
+function guests(t: CampMapSiteType): string | null {
+	const { guide_guests_min: min, guide_guests_max: max } = t;
+	if (min !== null && max !== null)
+		return min === max ? `${min}名` : `${min}〜${max}名`;
+	if (max !== null) return `〜${max}名`;
+	if (min !== null) return `${min}名〜`;
+	return null;
+}
+const stars = (v: string | null) =>
+	v === null ? null : (v.match(/★/g) ?? []).length;
+// カーサイドタープの並べ替えの順（できる順）
+const TARP_RANK: Record<string, number> = {
+	可: 0,
+	"可(条件付き)": 1,
+	バック側のみ: 2,
+	不可: 3,
+};
+const tarpRank = (v: string | null) =>
+	v === null ? null : (TARP_RANK[v] ?? 4);
+// 写真の小さい写し（App の取り決め：名前の後ろに _t）
+const thumbOf = (url: string) => url.replace(/(\.[a-z0-9]+)$/i, "_t$1");
+
+// 区画の枠（popup）の行。値の無い項目は行ごと出さない
+type Row = { k: string; v: string };
+function siteRows(s: CampMapSite): Row[] {
+	const t = typeOf(s);
+	const rows: (Row | null)[] = [
+		s.area_sqm !== null ? { k: "広さ", v: sqm(s.area_sqm) } : null,
+		s.usable_area_sqm !== null && s.usable_area_sqm !== s.area_sqm
+			? { k: "有効面積", v: sqm(s.usable_area_sqm) }
+			: null,
+		guests(t) !== null ? { k: "目安の人数", v: guests(t) as string } : null,
+		s.parking !== null ? { k: "駐車", v: s.parking } : null,
+		s.carside_tarp !== null
+			? { k: "カーサイドタープ", v: s.carside_tarp }
+			: null,
+		s.peg !== null ? { k: "ペグ", v: s.peg } : null,
+		s.drainage !== null ? { k: "水はけ", v: s.drainage } : null,
+		s.popularity !== null ? { k: "人気度", v: s.popularity } : null,
+	];
+	return rows.filter((r): r is Row => r !== null);
+}
+
+// 区画（版の並び＝App の sort_order）
+const sites = campMap.sites.map((s, i) => {
+	const t = typeOf(s);
+	return {
+		s,
+		i,
+		t,
+		color: colorOf(s.type),
+		rows: siteRows(s),
+		guests: guests(t),
+		hasDetail: t.text !== null || s.one_line !== null,
+	};
+});
+
+// 版に出てくる区分だけ（版の並び）
+const typesInUse = campMap.siteTypes
+	.map((t) => ({
+		t,
+		color: colorOf(t.code),
+		count: campMap.sites.filter((s) => s.type === t.code).length,
+		guests: guests(t),
+	}))
+	.filter((x) => x.count > 0);
+
+// 施設：同じ場所の施設（流しとコンセントなど）は1つの印にまとめ、枠も1つにする
+const facilityGroups: {
+	lat: number;
+	lng: number;
+	items: CampMapFacility[];
+}[] = [];
+for (const f of campMap.facilities) {
+	const key = `${f.lat.toFixed(6)},${f.lng.toFixed(6)}`;
+	const g = facilityGroups.find(
+		(x) => `${x.lat.toFixed(6)},${x.lng.toFixed(6)}` === key,
+	);
+	if (g) g.items.push(f);
+	else facilityGroups.push({ lat: f.lat, lng: f.lng, items: [f] });
+}
+const facilityLegend = FACILITY_KINDS.filter((k) =>
+	campMap.facilities.some((f) => facilityKind(f.type).type === k.type),
+);
+
+// ブラウザの地図に渡すもの（位置・色・番号だけ。枠の中身は HTML の <template> にある）
+const MARKERS = sites.map(({ s, i, color }) => ({
+	i,
+	no: s.site_no,
+	name: s.name,
+	lat: s.lat,
+	lng: s.lng,
+	color,
+}));
+const FACILITY_MARKERS = facilityGroups.map((g, i) => ({
+	i,
+	lat: g.lat,
+	lng: g.lng,
+	icons: [...new Set(g.items.map((f) => facilityKind(f.type).icon))],
+	title: g.items.map((f) => f.name).join(" / "),
+}));
+
+// 表の列（並べ替えの鍵・最初に押したときの向き）
+const COLUMNS = [
+	{ key: "order", label: "番号", dir: "asc" },
+	{ key: "type", label: "区分", dir: "asc" },
+	{ key: "area", label: "広さ", dir: "desc" },
+	{ key: "guests", label: "目安の人数", dir: "desc" },
+	{ key: "parking", label: "駐車", dir: "asc", text: true },
+	{ key: "tarp", label: "カーサイドタープ", dir: "asc" },
+	{ key: "peg", label: "ペグ", dir: "asc", text: true },
+	{ key: "drain", label: "水はけ", dir: "desc" },
+	{ key: "pop", label: "人気度", dir: "desc" },
+] as const;
+
+const keyAttr = (v: number | string | null) => (v === null ? "" : String(v));
 
 // ベースタイル（最下層）。未供給のため地理院標準タイルを使用。
 const TILE_URL = ""; // 例: "https://example.com/ortho/{z}/{x}/{y}.png"
@@ -39,23 +193,12 @@ const LIGHTFIELD = {
 		[36.641562, 140.069752],
 	],
 };
-
-// マーカー色分けは site_category（オート / 区画）ベース。
-//   オート → #488B37 / 区画 → #C8A063 / その他・未設定 → default
-const SITE_COLORS = {
-	オート: "#488B37",
-	区画: "#C8A063",
-	default: "#4a5d4e",
-};
-
-const DEFAULT_CENTER = { lat: 36.6405, lng: 140.068 };
-const DEFAULT_ZOOM = 17;
 ---
 
 <BaseLayout
   title="場内マップ（ライトフォレスト）| 里山パークおいらの森"
-  description="ライトフォレストの場内マップ。オートサイト・区画サイトの位置関係や各区画の広さ・設備を地図上でご確認いただけます。"
-  lastUpdated="2026年11月"
+  description="ライトフォレストの場内マップ。各区画の位置と、区分・広さ・目安の人数・駐車・カーサイドタープ・ペグ・水はけを、地図と一覧の表でご確認いただけます。"
+  lastUpdated="2026年12月"
 >
   <Fragment slot="head">
     <link
@@ -94,25 +237,187 @@ const DEFAULT_ZOOM = 17;
   <h1 class="sr-only">場内マップ（ライトフォレスト）</h1>
 
   <main id="lfmap-main">
-    {/* 地図の上の案内文。地図を読み込む前の HTML に入れる（地図の作りは変えない）。
-        1文目の項目は、区画を押したときの popup の並び（サイズ・駐車スペース・カーサイドタープ・ペグ・水はけ）に合わせる。
-        2文目は /sites/ の文と同じ */}
-    <div id="lfmap-intro" class="shrink-0 px-4 py-3 text-sm leading-relaxed text-zinc-700 md:px-6">
-      <p>区画の番号を押すと、サイズ、駐車の位置、カーサイドタープ、ペグ、水はけが分かります。</p>
-      <p>予約ではサイズを選びます。区画は、当日着いた順に選べます。</p>
-    </div>
-    <div id="lfmap-wrapper">
-      <div id="lfmap-skeleton" aria-hidden="true">
-        <svg class="spin-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
-        </svg>
-        <span>読み込み中</span>
+    {/* 地図の上の短い案内と凡例（常に出す）。「押す」は PC（マウス）では「クリックする」に変える */}
+    <div id="lfmap-intro" class="px-4 pb-3 pt-3 text-sm leading-relaxed text-zinc-700 md:px-6">
+      <p>
+        番号を<span data-lf-verb>押す</span>と、その区画の情報が見られます。
+        <a href="#lf-list" class="ml-1 whitespace-nowrap text-zinc-600 underline">区画の一覧（表）へ</a>
+      </p>
+      <div class="lf-legend mt-2">
+        <p class="lf-legend-head">区画</p>
+        <ul class="lf-legend-list">
+          {typesInUse.map(({ t, color }) => (
+            <li>
+              <span class="lf-dot" style={`background:${color}`} aria-hidden="true"></span>{t.label}
+            </li>
+          ))}
+        </ul>
+        {facilityLegend.length > 0 && (
+          <>
+            <p class="lf-legend-head">施設</p>
+            <ul class="lf-legend-list">
+              {facilityLegend.map((k) => (
+                <li><span class="lf-legend-icon" aria-hidden="true">{k.icon}</span>{k.label}</li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
-      <div id="lfmap-error">
-        <p>マップの読み込みに失敗しました</p>
+    </div>
+
+    <div id="lfmap-wrapper">
+      <div id="lfmap-error" hidden>
+        <p>地図を表示できませんでした。区画の一覧は下の表をご覧ください。</p>
       </div>
       <div id="lfmap"></div>
     </div>
+
+    {/* 地図の枠（popup）の中身。ブラウザの地図が番号を押されたときに写して使う */}
+    {sites.map(({ s, i, t, color, rows }) => (
+      <template id={`lfpop-s-${i}`}>
+        <div class="lf-pop">
+          <p class="lf-pop-name">{s.name}</p>
+          {s.photos.length > 0 && (
+            <div class="lf-pop-photos">
+              {s.photos.map((url) => (
+                <img src={thumbOf(url)} srcset={`${thumbOf(url)} 480w, ${url} 1600w`} sizes="240px" alt={`${s.name}の写真`} loading="lazy" decoding="async" />
+              ))}
+            </div>
+          )}
+          <p class="lf-pop-type"><span class="lf-dot" style={`background:${color}`} aria-hidden="true"></span>{t.label}</p>
+          {t.text !== null && <p class="lf-pop-text">{t.text}</p>}
+          {s.one_line !== null && <p class="lf-pop-text lf-pop-one">{s.one_line}</p>}
+          {rows.length > 0 && (
+            <dl class="lf-pop-rows">
+              {rows.map((r) => (
+                <div class="lf-pop-row"><dt>{r.k}</dt><dd>{r.v}</dd></div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </template>
+    ))}
+    {facilityGroups.map((g, i) => (
+      <template id={`lfpop-f-${i}`}>
+        <div class="lf-pop">
+          {g.items.map((f) => (
+            <div class="lf-pop-item">
+              <p class="lf-pop-name">{f.name}</p>
+              {f.photos.length > 0 && (
+                <div class="lf-pop-photos">
+                  {f.photos.map((url) => (
+                    <img src={thumbOf(url)} srcset={`${thumbOf(url)} 480w, ${url} 1600w`} sizes="240px" alt={`${f.name}の写真`} loading="lazy" decoding="async" />
+                  ))}
+                </div>
+              )}
+              {f.description !== null && <p class="lf-pop-text">{f.description}</p>}
+            </div>
+          ))}
+        </div>
+      </template>
+    ))}
+
+    {/* 区画の一覧（本文）。区分ごとの説明 → 絞り込み → 表 */}
+    <section id="lf-list" class="mx-auto max-w-6xl px-4 pb-20 pt-12 md:px-6" aria-labelledby="lf-list-heading">
+      <h2 id="lf-list-heading" class="text-xl font-semibold text-zinc-800">区画の一覧</h2>
+
+      <div class="lf-types mt-6">
+        {typesInUse.filter(({ t }) => t.text !== null).map(({ t, color, count, guests: g }) => (
+          <div class="lf-type">
+            <h3 class="lf-type-name">
+              <span class="lf-dot" style={`background:${color}`} aria-hidden="true"></span>{t.label}
+              <span class="lf-type-meta">{count}区画{g !== null && `・目安 ${g}`}</span>
+            </h3>
+            <p class="lf-type-text">{t.text}</p>
+          </div>
+        ))}
+      </div>
+
+      <div class="lf-filters mt-10" role="group" aria-label="区画の絞り込み">
+        <label class="lf-filter">
+          <span>区分</span>
+          <select id="lf-filter-type">
+            <option value="">すべて</option>
+            {typesInUse.map(({ t }) => <option value={t.code}>{t.label}</option>)}
+          </select>
+        </label>
+        <label class="lf-filter lf-filter-check">
+          <input type="checkbox" id="lf-filter-auto" />
+          <span>車の横付けができる</span>
+        </label>
+        <p id="lf-count" class="lf-count" aria-live="polite">{campMap.sites.length}区画</p>
+      </div>
+      <p class="mt-3 text-xs text-zinc-500">列の見出しを押すと並べ替えます。番号を押すと、区分の説明と区画の一言が開きます。</p>
+
+      <div class="lf-table-scroll mt-3">
+        <table class="lf-table" id="lf-table">
+          <caption class="sr-only">ライトフォレストの区画の一覧</caption>
+          <thead>
+            <tr>
+              {COLUMNS.map((c) => (
+                <th scope="col" data-col={c.key} aria-sort={c.key === "order" ? "ascending" : undefined}>
+                  <button type="button" class="lf-sort" data-sort={c.key} data-dir={c.dir} data-text={"text" in c ? "1" : undefined}>
+                    {c.label}<span class="lf-sort-mark" aria-hidden="true"></span>
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          {sites.map(({ s, i, t, color, guests: g, hasDetail }) => (
+            <tbody
+              class="lf-site"
+              id={`site-${s.site_no}`}
+              data-type={s.type}
+              data-auto={isAuto(s.type) ? "1" : "0"}
+              data-k-order={i}
+              data-k-type={keyAttr(typeIndex.get(s.type) ?? null)}
+              data-k-area={keyAttr(s.area_sqm)}
+              data-k-guests={keyAttr(t.guide_guests_max)}
+              data-k-parking={keyAttr(s.parking)}
+              data-k-tarp={keyAttr(tarpRank(s.carside_tarp))}
+              data-k-peg={keyAttr(s.peg)}
+              data-k-drain={keyAttr(stars(s.drainage))}
+              data-k-pop={keyAttr(stars(s.popularity))}
+            >
+              <tr class:list={["lf-row", { "lf-row-open": hasDetail }]}>
+                <th scope="row">
+                  {hasDetail ? (
+                    <button type="button" class="lf-open" aria-expanded="false" aria-controls={`site-${s.site_no}-detail`}>
+                      {s.site_no}<span class="lf-chev" aria-hidden="true"></span>
+                    </button>
+                  ) : (
+                    <span class="lf-no">{s.site_no}</span>
+                  )}
+                </th>
+                <td><span class="lf-dot" style={`background:${color}`} aria-hidden="true"></span>{t.label}</td>
+                <td>
+                  {s.area_sqm !== null ? sqm(s.area_sqm) : <span class="lf-none">—</span>}
+                  {s.usable_area_sqm !== null && s.usable_area_sqm !== s.area_sqm && (
+                    <span class="lf-sub">有効面積 {sqm(s.usable_area_sqm)}</span>
+                  )}
+                </td>
+                <td>{g ?? <span class="lf-none">—</span>}</td>
+                <td>{s.parking ?? <span class="lf-none">—</span>}</td>
+                <td>{s.carside_tarp ?? <span class="lf-none">—</span>}</td>
+                <td>{s.peg ?? <span class="lf-none">—</span>}</td>
+                <td>{s.drainage ?? <span class="lf-none">—</span>}</td>
+                <td>{s.popularity ?? <span class="lf-none">—</span>}</td>
+              </tr>
+              {hasDetail && (
+                <tr class="lf-detail lf-closed" id={`site-${s.site_no}-detail`}>
+                  <td colspan={COLUMNS.length}>
+                    <div class="lf-detail-inner">
+                      {t.text !== null && <p><span class="lf-detail-k">{t.label}：</span>{t.text}</p>}
+                      {s.one_line !== null && <p><span class="lf-detail-k">{s.name}：</span>{s.one_line}</p>}
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          ))}
+        </table>
+      </div>
+    </section>
   </main>
 
 </BaseLayout>
@@ -125,48 +430,69 @@ const DEFAULT_ZOOM = 17;
 
 /* ═══ Main ═══ */
 #lfmap-main {
-  height: 100vh;
-  height: 100dvh;
   padding-top: var(--header-offset);
+}
+#lfmap-intro { background: #f4f5f2; }
+
+/* ═══ 凡例 ═══ */
+.lf-legend {
   display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: #f4f5f2;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  font-size: 12px;
+  color: #3f4a42;
+}
+.lf-legend-head {
+  color: #8a8a80;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+.lf-legend-list {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  row-gap: 2px;
+  margin-right: 8px;
+}
+.lf-legend-list li { display: inline-flex; align-items: center; white-space: nowrap; }
+.lf-legend-icon { font-size: 15px; line-height: 1; margin-right: 3px; }
+/* 区分の色の丸（凡例・枠・表で共通。地図の丸と同じ白い縁） */
+.lf-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 5px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+  flex: 0 0 auto;
+  vertical-align: -1px;
 }
 
 /* ═══ Map wrapper ═══ */
 #lfmap-wrapper {
   position: relative;
-  flex: 1;
+  height: 70vh;
+  height: 70svh;
+  min-height: 340px;
+  max-height: 820px;
   overflow: hidden;
   background: #d1d5db;
-  min-height: 0;
   /* Leaflet の pane/control は z-index 400〜1000 を持つ。ここで重なり順の文脈を閉じないと
      ハンバーガーメニュー（z-[65]）やヘッダーより手前に地図が出る。 */
   isolation: isolate;
 }
 #lfmap { position: absolute; inset: 0; }
 
-#lfmap-skeleton {
+/* 出すのは Leaflet が読めなかったときだけ（hidden を外す）。hidden の間は AIおいらの本文にも入らない */
+#lfmap-error:not([hidden]) {
   position: absolute; inset: 0; z-index: 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  background: #e0e0dc;
-  color: #9ca3af;
-  font-size: 10px;
-  letter-spacing: 0.2em;
-}
-.spin-icon { animation: spin 1.2s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-#lfmap-error {
-  position: absolute; inset: 0; z-index: 1;
-  display: none;
-  align-items: center;
-  justify-content: center;
+  padding: 0 24px;
+  text-align: center;
   background: #1a2421;
   color: #c0c0c0;
   font-size: 12px;
@@ -197,67 +523,71 @@ const DEFAULT_ZOOM = 17;
 .leaflet-popup.lf-popup a.leaflet-popup-close-button:hover {
   color: #1a2421;
 }
+.lf-pop { max-height: 60vh; overflow-y: auto; }
+.lf-pop p { margin: 0; }
 .lf-pop-name {
   font-size: 14px;
   font-weight: 600;
   color: #1a2421;
+  padding-right: 14px;
 }
-.lf-pop-area {
-  display: inline-block;
-  margin-left: 6px;
-  font-size: 11px;
-  color: #8a8a80;
-}
-.lf-pop-meta {
-  margin: 6px 0 0;
-  font-size: 12px;
-  color: #555;
-  line-height: 1.6;
-}
-/* popup サブ（site_name 等） */
-.lf-pop-sub {
-  display: block;
-  margin-top: 2px;
-  font-size: 11px;
-  color: #8a8a80;
-}
-/* popup 属性行（ラベル + 値） */
-.lf-pop-rows {
+.lf-pop-photos {
+  display: flex;
+  gap: 6px;
   margin-top: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+.lf-pop-photos img {
+  flex: 0 0 auto;
+  height: 150px;
+  width: auto;
+  max-width: 230px;
+  object-fit: cover;
+  scroll-snap-align: start;
+}
+.lf-pop-type {
+  display: flex;
+  align-items: center;
+  margin-top: 6px !important;
+  font-size: 12px;
+  color: #3f4a42;
+}
+.lf-pop-text {
+  margin-top: 6px !important;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #2d3a30;
+}
+.lf-pop-one { color: #1a2421; }
+/* 見出しの列は一番長い見出し（カーサイドタープ）に合わせる */
+.lf-pop-rows {
+  margin: 8px 0 0;
   padding-top: 8px;
   border-top: 1px solid #dcdcd4;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-/* 設備popup の写真（photo_path が入ったら出る）と、同じ場所の設備の区切り */
-.lf-pop-photo {
-  display: block;
-  width: 100%;
-  max-width: 220px;
-  height: auto;
-  margin-top: 8px;
-  border-radius: 6px;
-}
-.lf-pop-sep {
-  margin: 10px 0;
-  border-top: 1px solid #dcdcd4;
-}
-.lf-pop-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 12px;
+  row-gap: 4px;
   font-size: 12px;
   line-height: 1.5;
 }
-.lf-pop-k {
-  flex: 0 0 5.5em;
+.lf-pop-row { display: contents; }
+.lf-pop-row dt {
   color: #8a8a80;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
 }
-.lf-pop-v {
-  flex: 1;
+.lf-pop-row dd {
+  margin: 0;
   color: #2d3a30;
   min-width: 0;
+}
+/* 同じ場所の施設（流しとコンセント）の区切り */
+.lf-pop-item + .lf-pop-item {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #dcdcd4;
 }
 
 /* マーカー（DivIcon） */
@@ -311,6 +641,8 @@ const DEFAULT_ZOOM = 17;
   border-radius: 3px;
 }
 
+@keyframes lf-spin { to { transform: rotate(360deg); } }
+
 /* 現在地の青ドット（divIcon） */
 .lf-loc-dot { background: transparent; border: none; }
 .lf-loc-dot-inner {
@@ -322,6 +654,167 @@ const DEFAULT_ZOOM = 17;
   border: 2.5px solid #fff;
   box-shadow: 0 0 0 4px rgba(66, 133, 244, 0.25);
 }
+
+/* ═══ 区分ごとの説明 ═══ */
+.lf-types {
+  display: grid;
+  gap: 20px 40px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+.lf-type-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+.lf-type-meta {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #71717a;
+}
+.lf-type-text {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.9;
+  color: #52525b;
+}
+
+/* ═══ 絞り込み ═══ */
+.lf-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  font-size: 13px;
+}
+.lf-filter { display: inline-flex; align-items: center; gap: 8px; }
+.lf-filter select {
+  font: inherit;
+  padding: 4px 28px 4px 8px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #a1a1aa;
+  border-radius: 0;
+  color: #27272a;
+}
+.lf-filter-check input { width: 16px; height: 16px; accent-color: #3d7a2a; }
+.lf-count { font-size: 12px; color: #71717a; }
+
+/* ═══ 区画の表 ═══ */
+.lf-table-scroll {
+  overflow-x: auto;
+  border-top: 1px solid #e4e4e7;
+  border-bottom: 1px solid #e4e4e7;
+}
+.lf-table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+.lf-table thead th {
+  background: #fafafa;
+  border-bottom: 1px solid #e4e4e7;
+  padding: 0;
+  text-align: left;
+  font-weight: 500;
+  color: #52525b;
+  white-space: nowrap;
+}
+.lf-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.lf-sort:hover { color: #18181b; }
+.lf-sort-mark { width: 0.8em; font-size: 10px; color: #a1a1aa; }
+th[aria-sort="ascending"] .lf-sort-mark::after { content: "▲"; color: #3f4a42; }
+th[aria-sort="descending"] .lf-sort-mark::after { content: "▼"; color: #3f4a42; }
+.lf-table td,
+.lf-table tbody th {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f4f4f5;
+  vertical-align: top;
+  color: #52525b;
+  white-space: nowrap;
+  text-align: left;
+  font-weight: 400;
+}
+/* 番号の列は横にずらしても残す（スマホ） */
+.lf-table thead th:first-child,
+.lf-table tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #fff;
+  box-shadow: 1px 0 0 #f4f4f5;
+}
+.lf-table thead th:first-child { background: #fafafa; }
+.lf-table tbody th { font-weight: 600; color: #27272a; min-width: 6.5em; }
+.lf-row-open { cursor: pointer; }
+.lf-row:hover td,
+.lf-row:hover th { background: #f8f8f6; }
+.lf-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.lf-chev {
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid #a1a1aa;
+  border-bottom: 1.5px solid #a1a1aa;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.15s;
+}
+.lf-open[aria-expanded="true"] .lf-chev { transform: rotate(225deg) translate(-2px, 0); }
+.lf-sub { display: block; font-size: 11px; color: #a1a1aa; }
+.lf-none { color: #d4d4d8; }
+.lf-detail td {
+  padding: 0 12px 14px;
+  white-space: normal;
+  background: #fafaf8;
+}
+.lf-detail-inner {
+  position: sticky;
+  left: 12px;
+  max-width: min(46rem, calc(100vw - 3rem));
+  padding-top: 10px;
+  font-size: 13px;
+  line-height: 1.9;
+  color: #3f3f46;
+}
+.lf-detail-inner p + p { margin-top: 6px; }
+.lf-detail-k { color: #71717a; }
+/* 閉じた行・絞り込みで外れた区画。hidden 属性は使わない（AIおいらの本文の取り出しが捨てるため） */
+.lf-closed,
+.lf-site.lf-out { display: none; }
+.lf-site { scroll-margin-top: calc(var(--header-height) + 16px); }
+.lf-site.lf-flash td,
+.lf-site.lf-flash th { background: #f1f5e9; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lf-chev { transition: none; }
+}
 </style>
 
 <script
@@ -331,26 +824,25 @@ const DEFAULT_ZOOM = 17;
   crossorigin=""
 ></script>
 
-<script is:inline define:vars={{ GEOJSON_URL, FACILITIES_URL, TILE_URL, FALLBACK_TILE_URL, LIGHTFIELD, SITE_COLORS, DEFAULT_CENTER, DEFAULT_ZOOM }}>
+<script is:inline define:vars={{ MARKERS, FACILITY_MARKERS, TILE_URL, FALLBACK_TILE_URL, LIGHTFIELD }}>
   document.addEventListener("DOMContentLoaded", function () {
-    var skeletonEl = document.getElementById("lfmap-skeleton");
-    var errorEl    = document.getElementById("lfmap-error");
-
-    function showError() {
-      if (skeletonEl) skeletonEl.remove();
-      if (errorEl) errorEl.style.display = "flex";
+    // 「押す」→ PC（マウス）では「クリックする」
+    if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      document.querySelectorAll("[data-lf-verb]").forEach(function (el) { el.textContent = "クリックする"; });
     }
 
-    if (typeof L === "undefined") { showError(); return; }
+    var errorEl = document.getElementById("lfmap-error");
+    if (typeof L === "undefined") { if (errorEl) errorEl.hidden = false; return; }
 
     var map = L.map("lfmap", {
-      center: [DEFAULT_CENTER.lat, DEFAULT_CENTER.lng],
-      zoom:   DEFAULT_ZOOM,
       zoomControl: true,
+      // ページを縦に送るときに地図が拡大縮小しないよう、ホイールは地図を押してから効かせる
+      scrollWheelZoom: false,
     });
+    map.on("click focus", function () { map.scrollWheelZoom.enable(); });
+    map.getContainer().addEventListener("mouseleave", function () { map.scrollWheelZoom.disable(); });
 
     // ── 重ね順: ベースタイル(tilePane z=200) → ライトフィールド背景(専用pane z=250) → サイト点(markerPane z=600)
-    // 背景は tilePane と overlayPane(400) の間に専用 pane を作って載せ、重ね順を安定させる。
     map.createPane("lightfieldPane");
     map.getPane("lightfieldPane").style.zIndex = 250;
     map.getPane("lightfieldPane").style.pointerEvents = "none"; // 点クリックを妨げない
@@ -378,8 +870,67 @@ const DEFAULT_ZOOM = 17;
       attribution: "里山パークおいらの森",
     }).addTo(map);
 
-    // 初期表示を場内（背景の範囲）にスナップ。点取得後に点範囲へ微調整する。
-    map.fitBounds(lightfieldBounds, { padding: [20, 20] });
+    // 枠（popup）の中身は HTML の <template> から写す
+    function popupFrom(id) {
+      return function () {
+        var tpl = document.getElementById(id);
+        var div = document.createElement("div");
+        if (tpl && tpl.content) div.appendChild(tpl.content.cloneNode(true));
+        return div;
+      };
+    }
+    // 左上のズームのボタンに枠が隠れないよう、左上は広めにあけて寄せる
+    var POPUP_OPTS = { className: "lf-popup", closeButton: true, maxWidth: 280, minWidth: 220, autoPanPaddingTopLeft: [56, 16], autoPanPaddingBottomRight: [16, 16] };
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    // 区画の印：区分の色の丸に番号。長い番号（ドッグランなど）は横長にする
+    function siteIcon(label, color) {
+      var s = String(label);
+      var h = 28;
+      var fs = s.length >= 3 ? 10 : (s.length === 2 ? 11 : 13);
+      var w = s.length <= 2 ? h : Math.max(h, Math.round(s.length * fs * 0.95) + 12);
+      var html =
+        '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" xmlns="http://www.w3.org/2000/svg">'
+        + '<rect x="1" y="1" width="' + (w - 2) + '" height="' + (h - 2) + '" rx="13" ry="13" fill="' + color + '" stroke="rgba(255,255,255,0.85)" stroke-width="1.5"/>'
+        + '<text x="' + (w / 2) + '" y="14" text-anchor="middle" dominant-baseline="central"'
+        + ' fill="white" font-family="\'Helvetica Neue\',Arial,sans-serif"'
+        + ' font-weight="700" font-size="' + fs + '">' + escapeHtml(s) + '</text>'
+        + '</svg>';
+      return L.divIcon({ className: "lf-marker", html: html, iconSize: [w, h], iconAnchor: [w / 2, h / 2], popupAnchor: [0, -h / 2] });
+    }
+
+    var siteBounds = L.latLngBounds([]);
+    MARKERS.forEach(function (m) {
+      siteBounds.extend([m.lat, m.lng]);
+      L.marker([m.lat, m.lng], { icon: siteIcon(m.no, m.color), title: m.name, alt: m.name, riseOnHover: true })
+        .bindPopup(popupFrom("lfpop-s-" + m.i), POPUP_OPTS)
+        .addTo(map);
+    });
+
+    // 施設の印（〇なし・アイコンのみ）。同じ場所の施設は1つの印に並べる
+    var FACILITY_ICON_PX = 26;
+    FACILITY_MARKERS.forEach(function (g) {
+      var w = FACILITY_ICON_PX * g.icons.length;
+      var icon = L.divIcon({
+        className: "lf-marker",
+        html: '<span class="lf-facility-icon">' + g.icons.join("") + "</span>",
+        iconSize: [w, FACILITY_ICON_PX],
+        iconAnchor: [w / 2, FACILITY_ICON_PX / 2],
+        popupAnchor: [0, -FACILITY_ICON_PX / 2],
+      });
+      L.marker([g.lat, g.lng], { icon: icon, title: g.title, alt: g.title })
+        .bindPopup(popupFrom("lfpop-f-" + g.i), POPUP_OPTS)
+        .addTo(map);
+    });
+
+    // 最初の表示：区画がすべて収まる範囲（区画が無ければ背景の範囲）
+    if (siteBounds.isValid()) map.fitBounds(siteBounds, { padding: [30, 30], maxZoom: 18 });
+    else map.fitBounds(lightfieldBounds, { padding: [20, 20] });
 
     // ── 現在地（GPS）表示 ──────────────────────────────
     // 携帯のGPSで自位置を青ドット＋精度円で表示。watchで移動に追従。
@@ -399,7 +950,7 @@ const DEFAULT_ZOOM = 17;
         + '<line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>';
       var SVG_LOADING = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"'
         + ' stroke="#4285f4" stroke-width="2.5" stroke-linecap="round"'
-        + ' style="animation:spin 0.9s linear infinite;transform-origin:center;">'
+        + ' style="animation:lf-spin 0.9s linear infinite;transform-origin:center;">'
         + '<path d="M12 3a9 9 0 1 0 9 9"/></svg>';
       var SVG_ACTIVE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"'
         + ' stroke="#4285f4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
@@ -417,7 +968,7 @@ const DEFAULT_ZOOM = 17;
           btn.title = "現在地を表示";
           btn.setAttribute("role", "button");
           btn.setAttribute("aria-label", "現在地を表示");
-          // ⑥ アイコン + 「現在地」テキスト。アイコンだけ差し替えるため span に分離。
+          // アイコン + 「現在地」テキスト。アイコンだけ差し替えるため span に分離。
           var icon = L.DomUtil.create("span", "lf-loc-icon", btn);
           icon.innerHTML = SVG_NORMAL;
           var txt = L.DomUtil.create("span", "lf-loc-text", btn);
@@ -507,211 +1058,117 @@ const DEFAULT_ZOOM = 17;
       map.on("locationfound", function (e) { locCtrl._onFound(e); });
       map.on("locationerror", function (e) { locCtrl._onError(e); });
     })();
+  });
+</script>
 
-    // site_type → 色
-    // ① 色分けは site_category（オート / 区画）ベース
-    function colorFor(siteCategory) {
-      return SITE_COLORS[siteCategory] || SITE_COLORS.default;
+<script is:inline>
+  // 区画の表：行を開く・並べ替え・絞り込み・#site-<番号> で開く
+  document.addEventListener("DOMContentLoaded", function () {
+    var table = document.getElementById("lf-table");
+    if (!table) return;
+    var sites = Array.prototype.slice.call(table.querySelectorAll("tbody.lf-site"));
+    var total = sites.length;
+
+    function setOpen(tbody, open) {
+      var btn = tbody.querySelector(".lf-open");
+      var detail = tbody.querySelector(".lf-detail");
+      if (!btn || !detail) return;
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      detail.classList.toggle("lf-closed", !open);
+    }
+    function toggle(tbody) {
+      var btn = tbody.querySelector(".lf-open");
+      if (btn) setOpen(tbody, btn.getAttribute("aria-expanded") !== "true");
     }
 
-    // ② サイト番号マーカー：〇付き数字をやめ、site_id の値をテキストで表示
-    function siteLabelIcon(label, color) {
-      var s = label != null ? String(label) : "";
-      // 文字数に応じてフォント・幅を調整（長い番号でも円内に収める）
-      var fs = s.length >= 3 ? 9 : (s.length === 2 ? 11 : 13);
-      var html =
-        '<svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">'
-        + '<circle cx="14" cy="14" r="13" fill="' + color + '" stroke="rgba(255,255,255,0.85)" stroke-width="1.5"/>'
-        + '<text x="14" y="14" text-anchor="middle" dominant-baseline="central"'
-        + ' fill="white" font-family="\'Helvetica Neue\',Arial,sans-serif"'
-        + ' font-weight="700" font-size="' + fs + '">' + escapeHtml(s) + '</text>'
-        + '</svg>';
-      return L.divIcon({
-        className: "lf-marker",
-        html: html,
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-        popupAnchor: [0, -14],
+    table.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!(t instanceof Element)) return;
+      if (t.closest(".lf-sort")) return;
+      var open = t.closest(".lf-open");
+      if (open) { toggle(open.closest("tbody")); return; }
+      // 行のどこを押しても開く（文字を選んでいるときは開かない）
+      var row = t.closest("tr.lf-row-open");
+      if (!row) return;
+      var sel = window.getSelection && window.getSelection();
+      if (sel && String(sel).length > 0) return;
+      toggle(row.closest("tbody"));
+    });
+
+    // ── 並べ替え ──
+    var ths = Array.prototype.slice.call(table.querySelectorAll("thead th"));
+    var current = { key: "order", dir: "asc" };
+    function keyOf(tbody, key) { return tbody.getAttribute("data-k-" + key) || ""; }
+    function sortBy(key, dir, isText) {
+      var sign = dir === "desc" ? -1 : 1;
+      sites.sort(function (a, b) {
+        var va = keyOf(a, key), vb = keyOf(b, key);
+        // 値の無い区画はいつも後ろ
+        if (va === "" && vb !== "") return 1;
+        if (vb === "" && va !== "") return -1;
+        var c = 0;
+        if (va !== "" && vb !== "") {
+          c = isText ? va.localeCompare(vb, "ja") : (Number(va) - Number(vb));
+        }
+        if (c !== 0) return c * sign;
+        return Number(keyOf(a, "order")) - Number(keyOf(b, "order"));
+      });
+      sites.forEach(function (tb) { table.appendChild(tb); });
+      current = { key: key, dir: dir };
+      ths.forEach(function (th) {
+        if (th.getAttribute("data-col") === key) th.setAttribute("aria-sort", dir === "desc" ? "descending" : "ascending");
+        else th.removeAttribute("aria-sort");
       });
     }
-
-    // ③ 設備アイコン（facilities）。〇なし・アイコンのみ。
-    // 同じ場所の設備は icons に複数渡して横に並べる（流しとコンセントが同座標）
-    var FACILITY_ICONS = {
-      reception: "🏠",
-      parking: "🅿️",
-      toilet: "🚻",
-      sink: "🚰",
-      power: "🔌",
-      gate: "🚪",
-      other: "📍",
-    };
-    var FACILITY_ICON_PX = 26;
-
-    function facilityIcon(icons) {
-      // 背景タイル上でも視認できるよう白縁のドロップシャドウを付与
-      var html = '<span class="lf-facility-icon">' + icons.join("") + "</span>";
-      var w = FACILITY_ICON_PX * icons.length;
-      return L.divIcon({
-        className: "lf-marker",
-        html: html,
-        iconSize: [w, FACILITY_ICON_PX],
-        iconAnchor: [w / 2, FACILITY_ICON_PX / 2],
-        popupAnchor: [0, -FACILITY_ICON_PX / 2],
+    table.querySelectorAll(".lf-sort").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var key = btn.getAttribute("data-sort");
+        var dir = key === current.key
+          ? (current.dir === "asc" ? "desc" : "asc")
+          : (btn.getAttribute("data-dir") || "asc");
+        sortBy(key, dir, btn.getAttribute("data-text") === "1");
       });
+    });
+
+    // ── 絞り込み ──
+    var typeSel = document.getElementById("lf-filter-type");
+    var autoChk = document.getElementById("lf-filter-auto");
+    var countEl = document.getElementById("lf-count");
+    function applyFilter() {
+      var type = typeSel ? typeSel.value : "";
+      var autoOnly = autoChk ? autoChk.checked : false;
+      var shown = 0;
+      sites.forEach(function (tb) {
+        var ok = (!type || tb.getAttribute("data-type") === type)
+          && (!autoOnly || tb.getAttribute("data-auto") === "1");
+        tb.classList.toggle("lf-out", !ok);
+        if (ok) shown++;
+      });
+      if (countEl) countEl.textContent = shown === total ? total + "区画" : total + "区画のうち " + shown + "区画";
     }
+    if (typeSel) typeSel.addEventListener("change", applyFilter);
+    if (autoChk) autoChk.addEventListener("change", applyFilter);
+    // 戻るで戻ったときなど、選んだままの絞り込みを表に合わせる
+    applyFilter();
 
-    function escapeHtml(s) {
-      return String(s)
-        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    // ── #site-<番号> で開く（proX の部屋からのリンク先） ──
+    function openFromHash(scroll) {
+      var id = "";
+      try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
+      if (id.indexOf("site-") !== 0) return;
+      var tb = document.getElementById(id);
+      if (!tb || !tb.classList.contains("lf-site")) return;
+      if (tb.classList.contains("lf-out")) {
+        if (typeSel) typeSel.value = "";
+        if (autoChk) autoChk.checked = false;
+        applyFilter();
+      }
+      setOpen(tb, true);
+      if (scroll) tb.scrollIntoView({ block: "start" });
+      tb.classList.add("lf-flash");
+      setTimeout(function () { tb.classList.remove("lf-flash"); }, 2000);
     }
-
-    // 値が「実質空」か（"" / null / undefined / 数値0）を判定。0は未入力扱いで非表示。
-    function hasVal(v) {
-      if (v === null || v === undefined) return false;
-      if (typeof v === "number") return v !== 0;
-      return String(v).trim() !== "" && String(v).trim() !== "0";
-    }
-
-    // 1行（ラベル + 値）。値が空ならその行ごと省略。
-    function popRow(label, value, unit) {
-      if (!hasVal(value)) return "";
-      var v = escapeHtml(value) + (unit || "");
-      return '<div class="lf-pop-row">'
-        + '<span class="lf-pop-k">' + label + "</span>"
-        + '<span class="lf-pop-v">' + v + "</span>"
-        + "</div>";
-    }
-
-    // ④ サイトpopup：タイトル=site_category + sizeclass、以下に属性を読みやすく配置
-    function popupHtml(p) {
-      p = p || {};
-
-      // タイトル: site_category & sizeclass（両方ある時は連結。片方でも可。無ければ site_name）
-      var titleParts = [];
-      if (hasVal(p.site_category)) titleParts.push(escapeHtml(p.site_category));
-      if (hasVal(p.sizeclass)) titleParts.push(escapeHtml(p.sizeclass));
-      var title = titleParts.length ? titleParts.join(" ") : escapeHtml(p.site_name || p.site_id || "サイト");
-
-      // サブ: site_name（サイト1 等）を小さく添える
-      var sub = hasVal(p.site_name) ? '<span class="lf-pop-sub">' + escapeHtml(p.site_name) + "</span>" : "";
-
-      var rows = ""
-        + popRow("面積", p.area_sqm, "㎡")
-        + popRow("有効面積", p.usable_area_sqm, "㎡")
-        + popRow("駐車スペース", p.parking_space)
-        + popRow("カーサイドタープ", p.carside_tarp)
-        + popRow("ペグ", p.peg_type)
-        + popRow("水はけ", p.drainage)
-        + popRow("人気度", p.popularity)
-        + popRow("コメント", p.notes);
-
-      var rowsHtml = rows ? '<div class="lf-pop-rows">' + rows + "</div>" : "";
-
-      return '<span class="lf-pop-name">' + title + "</span>" + sub + rowsHtml;
-    }
-
-    // ⑤ 設備popup：同じ場所の設備をまとめて1つに。
-    // 写真(photo_path)・説明(description) は値が入り次第 自動で出る（p035 時点は null）。
-    function facilityPopupHtml(items) {
-      return items
-        .map(function (p) {
-          var html = '<span class="lf-pop-name">' + escapeHtml(p.name || "設備") + "</span>";
-          if (hasVal(p.photo_path)) {
-            html +=
-              '<img class="lf-pop-photo" src="' + escapeHtml(p.photo_path) +
-              '" alt="' + escapeHtml(p.name || "") + '" loading="lazy">';
-          }
-          if (hasVal(p.description)) {
-            html += '<div class="lf-pop-rows"><div class="lf-pop-row">'
-              + '<span class="lf-pop-v">' + escapeHtml(p.description) + "</span>"
-              + "</div></div>";
-          }
-          return html;
-        })
-        .join('<div class="lf-pop-sep"></div>');
-    }
-
-    // CORS: API は origin https://oiranomori.jp 限定許可。localhost 開発では弾かれ得る。
-    // キャッシュ: API側 Cache-Control: public, max-age=300。多重fetchしない（1回のみ）。
-    fetch(GEOJSON_URL)
-      .then(function (r) {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      })
-      .then(function (geojson) {
-        var layer = L.geoJSON(geojson, {
-          // L.geoJSON は GeoJSON の [lng, lat] を自動で [lat, lng] に変換する
-          pointToLayer: function (feature, latlng) {
-            var p = (feature && feature.properties) || {};
-            // ①② site_category 色 + site_id テキストマーカー
-            var color = colorFor(p.site_category);
-            return L.marker(latlng, {
-              icon: siteLabelIcon(p.site_id, color),
-              title: p.site_name || "",
-            });
-          },
-          onEachFeature: function (feature, lyr) {
-            var p = (feature && feature.properties) || {};
-            lyr.bindPopup(popupHtml(p), { className: "lf-popup", closeButton: true });
-          },
-        }).addTo(map);
-
-        if (skeletonEl) skeletonEl.remove();
-
-        // 全点が収まるよう fitBounds（点が無ければ既定中心のまま）
-        try {
-          var b = layer.getBounds();
-          if (b.isValid()) map.fitBounds(b, { padding: [40, 40], maxZoom: 18 });
-        } catch (e) { /* noop */ }
-      })
-      .catch(function () { showError(); });
-
-    // 設備（facilities）。区画とは別 API なので独立して読む。
-    // 取得に失敗しても区画の地図は出したいので、ここでは showError を呼ばない。
-    // fitBounds は区画側だけで決める（設備は場内に収まるので広がらない）。
-    fetch(FACILITIES_URL)
-      .then(function (r) {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      })
-      .then(function (geojson) {
-        var features = (geojson && geojson.features) || [];
-
-        // 同じ場所の設備（流しとコンセントは同座標）はマーカーが重なるので、
-        // 座標でまとめて1マーカーにアイコンを並べ、popup も連結する
-        var groups = {};
-        features.forEach(function (f) {
-          var g = f && f.geometry;
-          if (!g || g.type !== "Point" || !g.coordinates) return;
-          var p = f.properties || {};
-          var lng = g.coordinates[0];
-          var lat = g.coordinates[1];
-          var key = lat.toFixed(6) + "," + lng.toFixed(6);
-          if (!groups[key]) groups[key] = { lat: lat, lng: lng, items: [] };
-          groups[key].items.push(p);
-        });
-
-        Object.keys(groups).forEach(function (key) {
-          var grp = groups[key];
-          var icons = [];
-          grp.items.forEach(function (p) {
-            var ic = FACILITY_ICONS[p.facility_type] || FACILITY_ICONS.other;
-            if (icons.indexOf(ic) === -1) icons.push(ic);
-          });
-          var title = grp.items
-            .map(function (p) { return p.name || ""; })
-            .filter(function (n) { return n !== ""; })
-            .join(" / ");
-          L.marker([grp.lat, grp.lng], { icon: facilityIcon(icons), title: title })
-            .bindPopup(facilityPopupHtml(grp.items), {
-              className: "lf-popup",
-              closeButton: true,
-            })
-            .addTo(map);
-        });
-      })
-      .catch(function () { /* 設備が出なくても区画の地図は使える */ });
+    openFromHash(true);
+    window.addEventListener("hashchange", function () { openFromHash(true); });
   });
 </script>
