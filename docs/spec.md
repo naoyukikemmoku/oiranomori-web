@@ -268,6 +268,7 @@ LP・全幅レイアウト用。BaseLayout をラップし、以下を追加す�
 | URL | レイアウト | 内容 |
 |---|---|---|
 | `/light-guide/` | PageLayout | ライトフォレスト 利用案内 |
+| `/lightforest-map/` | BaseLayout 直接使用 | 場内マップ（ライト）。材料は OirasApp の「場内マップの公開の版」をビルドのときに読んで HTML に書く（§12.1 #14・読めなければビルドを止める・ブラウザでは App を読まない）。地図の上に短い案内（「番号を押すと、その区画の情報が見られます。」・PC は「クリックすると」）と凡例（区画の丸の色＝区分ごと・施設の印）を常に出す。区画の印は区分ごとの色の丸に番号、押すと枠（名前・写真〔あれば〕・区分・区分の文・区画の一言・広さ・有効面積・目安の人数・駐車・カーサイドタープ・ペグ・水はけ・人気度、値の無い項目は出さない）。施設の枠は名前・写真（あれば）・説明（あれば）。地図の下に区画の一覧を本文として出す：区分ごとの短い説明、区分と「車の横付けができる」（区分の A）の絞り込み、表（番号・区分・広さ・目安の人数・駐車・カーサイドタープ・ペグ・水はけ・人気度、見出しで並べ替え、スマホは番号の列を固定して横にずらす）。行を押すと区分の文と区画の一言が開く（閉じていても HTML に文字として入れ、`hidden` 属性は使わない＝AIおいらの本文の取り出しが `hidden` を捨てるため）。区画ごとに `#site-<番号>` の印があり、その URL で開くと表のその区画へ移って行を開く（proX の部屋からのリンク先）。料金と内向きのメモ（notes）は出さない。背景はジオリファした絵の地図のタイル（`public/lightmap/`）と地理院タイル |
 | `/seasons/` | PageLayout | おいらの森の四季。ライトフォレストの春夏秋冬を「春の森」`#spring`・「夏の森」`#summer`・「秋の森」`#autumn`・「冬の森」`#winter` の順に並べ、泊まりたい季節を選べるようにする（ディープフォレストの内容は書かない）。各セクションは大きな写真1枚で始まり、その下に写真と短い文章のカードが並ぶ（枚数は季節ごとに違う）。虫・生き物の時期の正本（§14.4）。行事（お花見会・筍掘り・年越しのキャンプファイヤー）は「毎年やっている」と書かず、これまでの記録と「人が集まる年に開き、開く年はお知らせで案内する」を組みにして `/news/` へリンクする。禁止事項・例外・細かい価格は書かず、利用案内へリンクする（§14.3）。トップの四季スライダー（SeasonSlider）の各スライドから該当の季節へリンクする |
 
 ### ディープフォレスト系
@@ -476,6 +477,8 @@ description?: string
 3. ビルドコマンド `astro build` を実行
 4. 生成された `dist/` を CDN に配信
 
+ビルドは、ビルドのときに読む材料が読めないと止まる（Cloudflare Pages は前に成功したビルドを出し続ける）。止まるのは、お知らせ（microCMS・§5）と場内マップの公開の版（§12.1 #14）。OirasApp で場内マップの版を切り出したときと、お知らせを出したときは、それぞれの仕組みがビルドを起こす。
+
 ### サイトマップ・robots.txt
 
 | ファイル | 生成ライブラリ | 備考 |
@@ -485,10 +488,11 @@ description?: string
 
 ### 版の札（/build.json）
 
-ビルドのたびに `src/pages/build.json.ts` が `/build.json` を1回だけ静的に書き出す。中身は `{"commit":"<コミットのハッシュ>","built_at":"<ビルド時刻 ISO8601>"}`。
+ビルドのたびに `src/pages/build.json.ts` が `/build.json` を1回だけ静的に書き出す。中身は `{"commit":"<コミットのハッシュ>","built_at":"<ビルド時刻 ISO8601>","campmap_version":<番号>}`。
 
 - `commit`：Cloudflare Pages のビルド環境変数 `CF_PAGES_COMMIT_SHA`。取れない環境（ローカル）では `"local"`
 - `built_at`：ビルド時刻（UTC）。git push のビルドでも microCMS の更新で走るビルド（同じコミット）でも必ず変わる
+- `campmap_version`：そのビルドが読んだ場内マップの公開の版の番号（§12.1 #14。`/lightforest-map/` と同じ1回の読み取り）。OirasApp のマスタ編集 ＞ 場内マップ（HP）が「HP に出ている版」を確かめるのに使う
 - キャッシュさせない：`public/_headers` で `/build.json` に `Cache-Control: no-store`
 - 使い手：OirasApp が1時間おきに見て、前回と違えば HP の本文を読み直す（LINE ボットの材料。仕様の正本は OirasApp 側 `docs/spec_camp.md` §6-8）。サイトマップには載らない
 
@@ -633,7 +637,7 @@ HP（oiranomori.jp）は、OirasApp 本体（**別リポ・別ホスティング
 
 ### 12.1 接続一覧
 
-すべて静的サイト（SSG）上の**クライアント fetch**（ブラウザ実行）。ビルド時 fetch・SSR は使っていない。認証は全エンドポイントで**不要**（公開 API・APIキーをコードに持たない）。レスポンスは原則 `{ ok: boolean, ... }` 形式で、`ok:false` または取得失敗時は当該セクションのみ縮退（ページ全体は壊さない）。
+静的サイト（SSG）で、SSR は使っていない。読むときは3通り（§12.2）：①ブラウザの**クライアント fetch** だけ（下の表の多く）。②ビルド時にも読んで初期 HTML に入れ、ブラウザで最新に上書きする：`/now/`（#1・#3〜#6。`src/lib/nowWeather.ts` の `fetchNowSnapshot`）と `/forest-daily/` の一覧（`forest_daily.php`・CLAUDE.md §11）。ビルド時に読めなかった箇所は空にしてビルドを続ける。③**ビルド時だけ**読み、ブラウザでは読まない：場内マップ（#14）。読めない・形が外れているときはビルドを止める。認証は全エンドポイントで**不要**（公開 API・APIキーをコードに持たない）。レスポンスは原則 `{ ok: boolean, ... }` 形式で、`ok:false` または取得失敗時は当該セクションのみ縮退（ページ全体は壊さない）。ただし #14 は縮退せずビルドを止める。
 
 | # | エンドポイント | メソッド | 取得タイミング | 呼び出し元ファイル | 主要レスポンスフィールド | HP 側 表示先 |
 |---|---|---|---|---|---|---|
@@ -649,10 +653,11 @@ HP（oiranomori.jp）は、OirasApp 本体（**別リポ・別ホスティング
 | 10 | （App からは取らない。HP 同梱の `src/icons/weather/*.svg`） | —（ビルド時に同梱） | ビルド時に SVG を文字列で取り込み、表示時に API の `icon_key`（例 `jma_201`・`now_cloudy`）で引いて埋め込む。URL を返す `iconUrl` は廃止 | `src/lib/weatherIcon.ts`（`iconSvg`・`iconColor`）→ `src/lib/nowRender.ts`（`iconHtml`）・`src/pages/now/index.astro` | （SVG。`currentColor` 単色・viewBox 0 0 128 128） | `/now/` の各天気アイコン。ヘッダーの天気アイコンはこれを使わず、OpenWeather の画像（§2） |
 | 12 | `https://form.oiranomori.com/app/contact/submit.php` | POST（HTML form） | フォーム送信時（ユーザー操作） | `src/pages/contact/index.astro` | （リクエスト＝お問い合わせフォーム入力値。レスポンス仕様は**不明**＝OirasApp 側参照） | `/contact/` フォーム送信先 |
 | 13 | `https://oiranomori.com/app/weather/api/public/camera.php?view=…` | GET | クライアント fetch（/camera/ のタブ・条件を変えたとき）。HTTP キャッシュ 300s | `src/lib/camera.ts`（`CAMERA_API`）→ `src/pages/camera/index.astro` | `ok` / `range{first_date,last_date}` / view ごとに `slots`・`days`・`weekly`・`monthly`・`months`・`years`。写真 `still{taken_at,url,medium_url,thumb_url}`・動画 `video{url,cover_url,duration_s,frames}`。写真・動画の実体は `https://media.oiranomori.jp`（R2）を `<img>`・`<video>` で直接読む | `/camera/` 全タブ（§12.4） |
+| 14 | `https://oiranomori.com/app/camp/api/campmap_version.php` | GET | **ビルド時だけ**（ブラウザでは読まない）。1回のビルドで1回だけ読み、`/lightforest-map/` と `/build.json` が同じ結果を使う。回線・App の一時的な失敗は3回まで読み直す。読めない・`ok` が true でない・`schema` が 1 でない・区画が 30 未満・要る項目が無いか型が違う・区分が `site_types` に無い・位置が場内の外・料金や notes のキーがある、のどれかでビルドを止める（空や古い形で公開しない） | `src/lib/campMap.ts`（`loadCampMap`・`parseCampMap`）→ `src/pages/lightforest-map/index.astro`・`src/pages/build.json.ts` | `ok` / `kind`（campmap）/ `schema`（1）/ `version` / `created_at` / `sha256` / `data`（`site_types[]`〔`code`・`label`・`text`・`guide_guests_min`・`guide_guests_max`〕・`sites[]`〔`site_no`・`name`・`type`・`one_line`・`area_sqm`・`usable_area_sqm`・`parking`・`carside_tarp`・`peg`・`drainage`・`popularity`・`photos`・`lat`・`lng`〕・`facilities[]`〔`id`・`name`・`type`・`description`・`photos`・`lat`・`lng`〕）。中身と取り決めの正本は OirasApp `docs/spec_camp.md` §5-X「場内マップの公開の版」・`docs/spec_hp.md` §1-B。最後に切り出した版だけを返し、版が無いときは 503 | `/lightforest-map/` の地図（印・枠）と区画の一覧の表、`/build.json` の `campmap_version`（§8） |
 
 ### 12.2 補足・前提
 
-- **取得タイミングは全件クライアント fetch**。動的データ（気象・混雑・ライブ）のためビルド時には取り込まない。フェッチ頻度は HTTP キャッシュに委ね、HP 側は追加ポーリングしない（`/now/` の current=60s / forecast=warning=300s はコメント上の想定値）。
+- **取得タイミング**：動的データ（気象・混雑・ライブ）はクライアント fetch で読む。フェッチ頻度は HTTP キャッシュに委ね、HP 側は追加ポーリングしない（`/now/` の current=60s / forecast=warning=300s はコメント上の想定値）。`/now/` と `/forest-daily/` の一覧は、クローラーと JS 無効の環境に中身を見せるため、ビルド時にも読んで初期 HTML に入れ、ブラウザで最新に上書きする（ビルド時に読めなかった箇所は空にしてビルドを続ける）。場内マップ（#14）は OirasApp の人が切り出した版だけを出すため、ビルド時にだけ読み、読めなければビルドを止める（OirasApp は版を切り出すとビルドを起こす）。
 - **鮮度判定は HP 側**。API レスポンスの `age_seconds`（current）・`still.taken_at`（livecam）・`latest`（satellite）を使い、閾値超で警告色・停止中表示・代わりの表示に縮退する（`/now/`: STALE_WARN_S=1200 / STALE_DOWN_S=3600）。
 - **環境変数**：OirasApp 連携は**いずれも環境変数を使わない**（公開 API・URL ハードコード・APIキー不要）。HP 側で関連する `.env` 変数はない。
 - **ホスト**：API・アイコンは `oiranomori.com/app/`、フォーム送信は `form.oiranomori.com/app/`（サブドメイン）。いずれも OirasApp 本体（別リポ・別ホスティング）。
