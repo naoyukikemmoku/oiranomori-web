@@ -169,8 +169,9 @@ GA4側では cta・place・field・target をカスタムディメンション�
 
 ```
 BaseLayout
-├── PageLayout   （コンテンツページ用）
-└── LpLayout     （LP・全幅レイアウト用）
+├── PageLayout       （コンテンツページ用）
+├── LpLayout         （LP・全幅レイアウト用）
+└── FavoritesLayout  （おいらの愛用品 /favorites/ 以下用）
 ```
 
 ### BaseLayout（`src/layouts/BaseLayout.astro`）
@@ -212,6 +213,14 @@ LP・全幅レイアウト用。BaseLayout をラップし、以下を追加す�
 - Header、FloatingNav、ReserveCTA を自動インクルード
 - メインコンテナ: `pt-[var(--header-offset)]`（左右・下のパディングなし）
 
+### FavoritesLayout（`src/layouts/FavoritesLayout.astro`）
+
+おいらの愛用品（`/favorites/` とその下の1品・話のページ・§4）用。BaseLayout をラップし、以下を追加する。
+
+- Header、FloatingNav を自動インクルード。画面下に固定の「予約する」（ReserveCTA）は出さない（読み物のページ。`/forest-day/` と同じ扱い）
+- メインコンテナは PageLayout と同じ
+- 本文の下に「このページはアフィリエイトプログラムを利用しています。」を置く
+
 ### 共通コンポーネント一覧（`src/components/`）
 
 | ファイル | 役割 |
@@ -235,7 +244,7 @@ LP・全幅レイアウト用。BaseLayout をラップし、以下を追加す�
 | キャンプ場を選ぶ | ライトのサイト・区画を選ぶ、ライトフォレストで過ごす一泊、ディープフォレストで過ごす一泊、場内マップ（ライト）、おいらの森の四季、おいらの薪 |
 | 泊まる前に読む | ライトフォレスト 利用案内、ディープフォレスト 利用案内、レンタル、売店、年間パスポート・回数券、よくある質問（FAQ） |
 | おいらの森 | アクセス、周辺案内、天気・気温、今日のおいらの森、お知らせ、お問い合わせ |
-| おいらと森と | 森の住人、オイラーズ、何もしない贅沢（/forest-day/）、The 森 Chronicles（外部: note.com）、メディア・ロケ地、運営会社・関連組織、利用規約、プライバシーポリシー |
+| おいらと森と | 森の住人、オイラーズ、何もしない贅沢（/forest-day/）、おいらの愛用品（/favorites/）、The 森 Chronicles（外部: note.com）、メディア・ロケ地、運営会社・関連組織、利用規約、プライバシーポリシー |
 
 ---
 
@@ -310,6 +319,16 @@ LP・全幅レイアウト用。BaseLayout をラップし、以下を追加す�
 | `/camera/` | BaseLayout（直接使用） | 場内カメラの記録。場内カメラの写真とタイムラプスを6つのタブで見せる（§12.4） |
 | `/media/` | PageLayout | メディア掲載・ロケ地。ロケ地・撮影利用（撮れる景色 `#location`・受け入れ条件・設備・アクセス・撮影までの流れ・問い合わせ時に伝える項目）とメディア掲載実績。団体貸し切りの案内は `/sites/group/#charter` へ移設 |
 | `/forest-day/` | BaseLayout（直接使用） | 何もしない贅沢を森の中で。日帰りで森で過ごす時間を伝える読み物。料金と予約導線は最後の節「森へ行ってみる」だけに置き、画面下に固定の「予約する」（ReserveCTA）を出さないため PageLayout を使わず Header・FloatingNav を直接組む |
+| `/favorites/` | FavoritesLayout | おいらの愛用品の入口。英字の小見出し `OIRA'S FAVORITES`・題「おいらの愛用品」・ひと言、紹介文（ナオの原稿・一字も変えない・空行＝段落・改行＝`<br>`・「道具を探しに来た人が…」の3行は薄い背景の枠）、「おいらの話」（話のページのカード：題・前置き・含まれる品の分野と品数・「話を読む」。話が増えるとカードが増える）、「愛用品の一覧」（分野ごと。分野の並びは版の `fields` の順・品の無い分野は出さない。カードは品名・メーカー〔空なら出さない〕・紹介文の最初の行〔2行で切る〕で、1品のページへ） |
+| `/favorites/[favorite_id]/` | FavoritesLayout | 1品（版の品ごとに自動で出す）。分野・状態（使用中／引退）、品名、メーカー・型番（空なら出さない）、紹介文、公開した記録（日付と文・あれば）、購入先のボタン、この品が出てくる話へのリンク、入口へのリンク |
+| `/favorites/[英字の名前]/` | FavoritesLayout | おいらの話（今は `/favorites/brushcutter/` の1本）。原稿は `src/data/favorite-stories/<英字の名前>.ts`（ファイルを置くとページと入口のカードが増える）。原稿は品を `favorite_id` で呼び、品名・メーカー・型番・紹介文・購入先のボタンを版から差し込む。版に無い番号を呼んだらビルドを止める。表はスマホ幅では横にスクロールする箱に入れる。最後に入口へのリンク |
+
+おいらの愛用品（`/favorites/` 以下）に共通の決まり：
+
+- 材料は OirasApp の「HP に出す版」（`https://oiranomori.com/app/favorites/api/hp_items.php`・format 1・正本は OirasApp 側 `docs/spec_favorites.md` §8）。ビルドのときだけ読み（`src/lib/favorites.ts`・1回のビルドで1回・回線や App の一時的な失敗のときは3回まで読む）、ブラウザでは読まない。版が読めない（404 `no_snapshot`・503・500・回線）、format が 1 でない、形が外れたときはビルドを止める。App で版を切り出すと、App がビルドを起こす。
+- 購入先のボタンは「<店の名前>で見る」（新しいタブ・`rel="sponsored"`）。Amazon で商品番号があれば `https://www.amazon.co.jp/dp/<商品番号>`、それ以外は `url`。Amazon 以外の店は `url` だけを使い、行き先が決まらない購入先はボタンを出さずにビルドの記録に警告を残す（2026-12-08 ナオ決定）。アフィリエイトの ID はまだ付けない。
+- 紹介文と記録の文は改行を保つ（空行＝段落・改行＝`<br>`）。
+- 写真は版に `photos` が入ったときだけ出す（今の format 1 には無い。空の枠や仮置きは出さない）。
 
 ### お知らせ系
 
@@ -406,6 +425,9 @@ description?: string
 | `/deep/` | `TouristAttraction`, `Campground` |
 | `/deep-guide/` | `WebPage`, `WebSite` |
 | `/faq/` | `FAQPage`, `Question`, `Answer` |
+| `/favorites/` | `CollectionPage`, `WebSite`, `ItemList`, `ListItem` |
+| `/favorites/[favorite_id]/` | `WebPage`, `WebSite`, `Thing`（値段もレビューも無いので `Product` は使わない） |
+| `/favorites/[英字の名前]/` | `Article`, `Person`（おいら）, `Organization`, `WebPage`, `WebSite` |
 | `/forest-daily/` | `WebPage`, `WebSite` |
 | `/forest-day/` | `WebPage`, `WebSite` |
 | `/firewood/` | `ItemList`, `ListItem` |
