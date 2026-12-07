@@ -1,6 +1,6 @@
 # 里山パークおいらの森 HP — Claude Code 向け開発ガイド（運用フェーズ）
 
-> **Version: 1.42**（変更履歴は本ファイル末尾「変更履歴」章を参照）
+> **Version: 1.43**（変更履歴は本ファイル末尾「変更履歴」章を参照）
 
 ---
 
@@ -294,11 +294,14 @@ Codeから計測データを取得する手段はない。施策評価が必要�
 - **取得方式**: クライアントfetch（鮮度widget。ビルド時SSGから移行し、リビルドなしで最新反映）。一覧 `fetchForestDailyList(limit, offset)`、個別 `fetchForestDailyDetail(id)`
 - **書き込み主体**: HP側は read のみ。投稿は OirasApp 側で完結し、HP は read API を叩くだけ（App 側のデータストア構成・投稿方式はHPソースの範囲外）
 - **コンテンツID規則**: daily=`YYYY-MM-DD`、seasonal/special=`YYYY-MM-DD-<type>`
-- **フィールド**（`ForestDaily` 型）: id / title / body / postDate / postType(string[]) / imageUrl? / images?(string[]) / videoUrl? / tempC? / maxTempC? / minTempC? / humidity? / condition? / url?
+- **フィールド**（`ForestDaily` 型）: id / title / body / postDate / postType(string[]) / imageUrl? / images?(string[]) / videoUrl? / tempC? / maxTempC? / minTempC? / humidity? / condition? / url? / periodVideo?（`PeriodVideo` 型：kind（weekly／monthly）・from・to（期間の両端 YYYY-MM-DD）・title・mp4Url・posterUrl・durationSec）/ periodWeather?（`PeriodWeather` 型：avgTempC・avgTempNormalC・precipMm・precipNormalMm・sunshineH・sunshineNormalH・missingDays・note）
+- **映像の日の項目**: periodVideo・periodWeather は、週・月のタイムラプスを投稿した日の項目にだけある。その日は imageUrl・images が表紙の jpg（1枚）で、tempC・humidity・condition・conditionShort・maxTempC・minTempC は null。videoUrl に mp4 は入らない（videoUrl は YouTube 用のまま。App の docs/spec_sns.md §7-2）
 - **body**: プレーンテキスト。`bodyToParagraphs()` で改行→`<p>`変換はHP側が担う
 - **postType判定**: `.includes()` ベース（配列複数選択対応）。値は daily / seasonal / special / legacy（旧WPの「今日のおいらの森」）。legacy も一覧・カレンダー・個別で今の記事と同じに扱い、HP 側で postType による絞り込みはしない
 - **imageUrl欠落時**: デフォルト hero にフォールバック（videoUrl があってもサムネイルは作らない）
 - **個別ページの写真と動画**: images が2枚以上のときだけ、本文の下に2枚目以降を並べる（`extraImages()`）。videoUrl が YouTube の URL のときだけ、本文の下に埋め込む（`youtubeVideoId()`・youtube-nocookie.com）。YouTube 以外の URL は出さない
+- **個別ページの週・月の映像**: periodVideo の mp4Url が http(s) の URL のとき（`playablePeriodVideo()`）、表紙の写真の代わりに video を出す（poster＝posterUrl（無ければ imageUrl）・controls・playsinline・preload metadata・自動再生しない・音声なし・高さは画面の8割まで）。periodWeather があれば、天気の欄の場所に期間の天気を出す：見出し「11月の天気」（週は「11月29日〜12月5日の天気」・`periodLabel()`）→ note → 平均気温・雨量・日照時間をそれぞれ平年と並べた数字（小数1桁・`periodWeatherRows()`）→ missingDays が1以上なら「欠測 N日」（`periodMissingDays()`）。写真の日・legacy・YouTube の扱いは変えない
+- **一覧とトップのウィジェットの映像の日**: 一覧（`listRowHtml()`）は表紙の上に再生の三角の印を重ね（一覧では再生しない・押すと個別ページ）、天気の行を期間の平均気温と平年の1行（「11月の平均気温 8.8℃（平年 9.2℃）」・週は「11月29日〜12月5日の平均気温 …」・`periodAvgTempLine()`）に替える。トップのウィジェット（最新1件・表紙なし）は、タイトルの前に同じ印を置き、同じ1行を下に足す。ほかの日は従来どおり
 - **気象表示**: 各フィールド個別ガードで縮退対応。`flex flex-wrap` で部分欠落時もレイアウト崩れなし
 
 ---
@@ -364,3 +367,4 @@ Codeから計測データを取得する手段はない。施策評価が必要�
 | 1.40 | 2026-11-23 | spec §4.1 の最初の写真と 2 の段の記述を 1.38 のとき（2d78d97）に戻した（写真を暗くしてその上に白い字を載せる形。暗い写真に白い字は、最初の写真のほかは 2・3・4 の段）。8 の段の記述は 1.39 のまま。 |
 | 1.41 | 2026-11-24 | spec §6 の JSON-LD 実装状況の表の `/oiras/` を `Organization`, `Place`, `PostalAddress` に直した（b8aad49 で `VolunteerOpportunity` を外したため）。 |
 | 1.42 | 2026-12-07 | 場内マップ（`/lightforest-map/`）を OirasApp の「場内マップの公開の版」からビルドのときに作る形に同期：spec §4 ライトフォレスト系に `/lightforest-map/` の行（地図の案内と凡例・区画と施設の枠・区画の一覧の表・`#site-<番号>`・料金と notes は出さない）、§8 にビルドが止まる材料（お知らせ・場内マップの版）と `/build.json` の `campmap_version`、§12.1 に #14 `campmap_version.php`（ビルド時だけ・読めなければビルドを止める）を足し、§12.1 の冒頭と §12.2 の「ビルド時には読まない」を今の作り（`/now/`・`/forest-daily/` はビルド時にも読む・場内マップはビルド時だけ）に直した。地図の上の案内の2行目に前からの「予約ではサイズを選びます。区画は、当日着いた順に選べます。」を残す（ナオ）。 |
+| 1.43 | 2026-12-07 | §11 forest-daily を週・月のタイムラプスの投稿（5931178）に同期：フィールドの行に periodVideo?・periodWeather? とその中身を足し、「映像の日の項目」（imageUrl・images は表紙の jpg・今の天気の欄は null・videoUrl に mp4 は入らない。App の docs/spec_sns.md §7-2）、「個別ページの週・月の映像」（表紙の代わりに video・天気の欄の場所に期間の天気）、「一覧とトップのウィジェットの映像の日」（映像の印と期間の平均気温の1行）の行を追加。 |
