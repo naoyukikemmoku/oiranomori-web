@@ -1,5 +1,6 @@
 ---
 import FavoriteShopLinks from "../../components/favorites/FavoriteShopLinks.astro";
+import FavoriteText from "../../components/favorites/FavoriteText.astro";
 import FavoritesLayout from "../../layouts/FavoritesLayout.astro";
 import {
 	type FavoriteItem,
@@ -142,11 +143,7 @@ const linkClass =
           </div>
         )}
 
-        {it.introText && (
-          <div class="mt-8 space-y-3">
-            {textLines(it.introText).map((l) => <p class={bodyClass}>{l}</p>)}
-          </div>
-        )}
+        <FavoriteText text={it.introText} class="mt-8" />
 
         {it.logs.length > 0 && (
           <section class="mt-12">
@@ -155,9 +152,7 @@ const linkClass =
               {it.logs.map((log) => (
                 <li class="py-5">
                   <p class="text-xs tracking-[0.1em] text-zinc-500"><time datetime={log.usedOn}>{formatDate(log.usedOn)}</time></p>
-                  <div class="mt-2 space-y-2">
-                    {textLines(log.text).map((l) => <p class={bodyClass}>{l}</p>)}
-                  </div>
+                  <FavoriteText text={log.text} class="mt-2" />
                 </li>
               ))}
             </ul>
@@ -234,11 +229,7 @@ const linkClass =
                       {it.photos[0] && (
                         <img src={it.photos[0]} alt={it.name} width="1200" height="900" loading="lazy" decoding="async" class="mt-5 w-full object-cover" />
                       )}
-                      {it.introText && (
-                        <div class="mt-5 space-y-3">
-                          {textLines(it.introText).map((l) => <p class={bodyClass}>{l}</p>)}
-                        </div>
-                      )}
+                      <FavoriteText text={it.introText} class="mt-5" />
                       <FavoriteShopLinks item={it} class="mt-6" />
                     </div>
                   );

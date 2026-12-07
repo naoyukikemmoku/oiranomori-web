@@ -1,0 +1,23 @@
+---
+// 愛用品の紹介文・記録の文（改行を保つ）。空行＝段落（<p>）、段落の中の改行＝<br />。
+// 分け方は src/lib/favorites.ts の textParagraphs（入口の紹介文と同じ決まり）。文が無ければ何も出さない。
+import { textParagraphs } from "../../lib/favorites";
+
+interface Props {
+	text: string | null;
+	class?: string;
+}
+
+const { text, class: className = "" } = Astro.props;
+const paragraphs = textParagraphs(text);
+---
+
+{paragraphs.length > 0 && (
+  <div class={`space-y-5 ${className}`}>
+    {paragraphs.map((lines) => (
+      <p class="text-[15px] leading-loose text-zinc-600 md:text-base">
+        {lines.map((l, i) => <>{i > 0 && <br />}{l}</>)}
+      </p>
+    ))}
+  </div>
+)}

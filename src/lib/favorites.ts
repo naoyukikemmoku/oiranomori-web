@@ -282,13 +282,27 @@ export function shopLinks(item: FavoriteItem): ShopLink[] {
 //  文の扱い
 // ───────────────────────────────────────────────────────────────
 
-/** 改行で区切った行（空の行は除く）。紹介文・記録の文は1行＝1段落で出す（forest-daily の本文と同じ） */
-export function textLines(text: string | null): string[] {
+/**
+ * 紹介文・記録の文を段落と行に分ける（改行を保つ）。空行＝段落の区切り（<p>）、
+ * 段落の中の改行＝行の区切り（<br />）。入口の紹介文と同じ決まり。
+ */
+export function textParagraphs(text: string | null): string[][] {
 	if (!text) return [];
 	return text
-		.split(/\r?\n/)
-		.map((l) => l.trim())
-		.filter((l) => l.length > 0);
+		.replace(/\r\n?/g, "\n")
+		.split(/\n[ \t　]*\n/)
+		.map((p) =>
+			p
+				.split("\n")
+				.map((l) => l.trim())
+				.filter((l) => l.length > 0),
+		)
+		.filter((lines) => lines.length > 0);
+}
+
+/** 空でない行をすべて（meta description 用） */
+export function textLines(text: string | null): string[] {
+	return textParagraphs(text).flat();
 }
 
 /** 紹介文の最初の行（入口のカードに出す） */
