@@ -133,6 +133,11 @@ const webPageSchema = {
       formatPostDateShort,
       isDailyId,
       type ForestDaily,
+      periodLabel,
+      periodMissingDays,
+      periodPosterUrl,
+      periodWeatherRows,
+      playablePeriodVideo,
       youtubeVideoId,
     } from "../../lib/forestDaily";
     import {
@@ -812,8 +817,29 @@ const webPageSchema = {
       header.appendChild(h1);
       articleEl.appendChild(header);
 
-      // メインビジュアル（imageUrl のみ）
-      if (article.imageUrl) {
+      // メインビジュアル。週・月の映像の日（periodVideo）は表紙の写真の代わりに映像を出す
+      // （自動再生しない・音声なし）。それ以外は imageUrl の写真。
+      const periodVideo = playablePeriodVideo(article);
+      if (periodVideo) {
+        const frame = el("div", "mb-8 bg-zinc-900");
+        const video = document.createElement("video");
+        video.src = periodVideo.mp4Url;
+        const poster = periodPosterUrl(article, periodVideo);
+        if (poster) video.poster = poster;
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        // 表紙が読み込まれるまでの仮の縦横比（今の映像は 1280×960）。読み込み後は映像の比率になる。
+        video.width = 1280;
+        video.height = 960;
+        video.className = "block h-auto max-h-[80vh] w-full";
+        video.setAttribute(
+          "aria-label",
+          periodVideo.title || `${formatPostDateJa(article.postDate)}の映像`,
+        );
+        frame.appendChild(video);
+        articleEl.appendChild(frame);
+      } else if (article.imageUrl) {
         const figure = el("div", "mb-8 overflow-hidden");
         const img = document.createElement("img");
         img.src = article.imageUrl;
@@ -835,7 +861,39 @@ const webPageSchema = {
       const hasMin = article.minTempC !== undefined && article.minTempC !== null;
       const hasWeather = hasCond || hasTemp || hasHum || hasMax || hasMin;
 
-      if (hasWeather) {
+      // 週・月の映像の日は、同じ場所に期間の天気を出す（振り返りの一言＋平年と並べた数字）
+      const pw = article.periodWeather ?? null;
+      const pwRows = pw ? periodWeatherRows(pw) : [];
+      const pwNote = typeof pw?.note === "string" ? pw.note.trim() : "";
+
+      if (pw && (pwRows.length > 0 || pwNote)) {
+        const box = el("div", "mb-8 border-l-2 border-zinc-300 pl-4");
+        box.appendChild(
+          el("p", "mb-2 text-[10px] tracking-[0.2em] text-zinc-400 uppercase", "Weather"),
+        );
+        const label = periodLabel(article.periodVideo);
+        if (label) {
+          box.appendChild(el("p", "mb-2 text-xs text-zinc-700", `${label}の天気`));
+        }
+        if (pwNote) {
+          box.appendChild(el("p", "mb-3 text-sm leading-relaxed text-zinc-700", pwNote));
+        }
+        if (pwRows.length > 0) {
+          const rows = el("div", "space-y-1.5");
+          for (const r of pwRows) {
+            const p = el("p", "text-sm text-zinc-700");
+            p.appendChild(el("span", "mr-2 text-xs text-zinc-700", r.label));
+            p.appendChild(document.createTextNode(r.value));
+            rows.appendChild(p);
+          }
+          box.appendChild(rows);
+        }
+        const missing = periodMissingDays(pw);
+        if (missing > 0) {
+          box.appendChild(el("p", "mt-2 text-xs text-zinc-600", `欠測 ${missing}日`));
+        }
+        articleEl.appendChild(box);
+      } else if (hasWeather) {
         const box = el("div", "mb-8 border-l-2 border-zinc-300 pl-4");
         box.appendChild(
           el("p", "mb-2 text-[10px] tracking-[0.2em] text-zinc-400 uppercase", "Weather"),
