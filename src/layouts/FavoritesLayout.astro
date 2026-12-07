@@ -1,0 +1,27 @@
+---
+// おいらの愛用品（/favorites/ と その下の1品・話のページ）の枠。
+// 読み物のページなので、画面下に固定の「予約する」（ReserveCTA）は出さない（/forest-day/ と同じく
+// PageLayout を使わず BaseLayout＋Header＋FloatingNav を直接組む。<main> の余白は PageLayout と同じ）。
+// どのページも本文の下に「このページはアフィリエイトプログラムを利用しています。」を置く。
+import FloatingNav from "../components/FloatingNav.astro";
+import Header from "../components/Header.astro";
+import BaseLayout from "./BaseLayout.astro";
+
+const { title, description, ogType, lastUpdated } = Astro.props;
+---
+
+<BaseLayout title={title} description={description} ogType={ogType} lastUpdated={lastUpdated}>
+  <Fragment slot="head"><slot name="head" /></Fragment>
+  <Header />
+  <FloatingNav />
+
+  {/* 767px 以下では、縦タブ（FloatingNav）はスクロールに合わせて出し入れし、本文の右の余白は広げない（左右とも 16px。
+      出ている間は本文に重なる）。
+      768px 以上で本文の右端がタブにかかる幅だけ、右の余白をタブの幅のぶん広げる（floating-tab-gutter・global.css） */}
+  <main class="mx-auto max-w-6xl px-4 pb-10 pt-[calc(var(--header-offset)+1.25rem)] md:floating-tab-gutter">
+    <slot />
+    <p class="mt-16 border-t border-zinc-200 pt-6 text-xs leading-relaxed text-zinc-500 md:mt-24">
+      このページはアフィリエイトプログラムを利用しています。
+    </p>
+  </main>
+</BaseLayout>

@@ -1,0 +1,257 @@
+---
+import FavoriteShopLinks from "../../components/favorites/FavoriteShopLinks.astro";
+import FavoritesLayout from "../../layouts/FavoritesLayout.astro";
+import {
+	type FavoriteItem,
+	type FavoriteStory,
+	formatDate,
+	loadFavorites,
+	makerLine,
+	monthLabel,
+	resolveStories,
+	STATUS_LABEL,
+	storiesWith,
+	storyUpdated,
+	textLines,
+} from "../../lib/favorites";
+
+// おいらの愛用品の下のページ。2種類を同じ場所で作る：
+//   1品：/favorites/<favorite_id>/（版の品ごと）
+//   話： /favorites/<英字の名前>/（src/data/favorite-stories/<英字の名前>.ts の原稿）
+// 材料は src/lib/favorites.ts（版が読めない・知らない format・話が版に無い番号を呼んだら、ビルドが止まる）。
+export async function getStaticPaths() {
+	const fav = await loadFavorites();
+	const stories = resolveStories(fav);
+	return [
+		...fav.items.map((item) => ({
+			params: { slug: String(item.id) },
+			props: { kind: "item" as const, item },
+		})),
+		...stories.map((story) => ({
+			params: { slug: story.slug },
+			props: { kind: "story" as const, story },
+		})),
+	];
+}
+
+type Props =
+	| { kind: "item"; item: FavoriteItem }
+	| { kind: "story"; story: FavoriteStory };
+
+const props = Astro.props as Props;
+const fav = await loadFavorites();
+const stories = resolveStories(fav);
+
+const BASE = "https://oiranomori.jp/favorites/";
+const SITE = {
+	"@type": "WebSite",
+	name: "里山パークおいらの森",
+	url: "https://oiranomori.jp",
+};
+
+/** meta description 用：文をつないで 120 字前後で切る */
+function summarize(parts: (string | null)[], max = 120): string {
+	const s = parts
+		.filter((p): p is string => !!p)
+		.map((p) => textLines(p).join(""))
+		.join("");
+	return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+}
+
+let title: string;
+let description: string;
+let lastUpdated: string;
+let jsonLd: Record<string, unknown>;
+
+if (props.kind === "item") {
+	const it = props.item;
+	title = `${it.name} | おいらの愛用品 | 里山パークおいらの森`;
+	description = summarize([
+		`${it.name}${it.maker ? `（${it.maker}）` : ""}。`,
+		it.introText ?? it.logs[0]?.text ?? "おいらの愛用品。",
+	]);
+	lastUpdated = monthLabel(fav.createdAt);
+	jsonLd = {
+		"@context": "https://schema.org",
+		"@type": "WebPage",
+		name: title,
+		description,
+		url: `${BASE}${it.id}/`,
+		isPartOf: SITE,
+		about: { "@type": "Thing", name: it.name },
+	};
+} else {
+	const st = props.story;
+	const updated = storyUpdated(st, fav);
+	title = `${st.title} | おいらの愛用品 | 里山パークおいらの森`;
+	description = summarize([st.lead]);
+	lastUpdated = monthLabel(updated);
+	jsonLd = {
+		"@context": "https://schema.org",
+		"@type": "Article",
+		headline: st.title,
+		description,
+		datePublished: `${st.published}T12:00:00+09:00`,
+		dateModified: `${updated}T12:00:00+09:00`,
+		author: {
+			"@type": "Person",
+			name: "おいら",
+			url: "https://oiranomori.jp/residents/",
+		},
+		publisher: {
+			"@type": "Organization",
+			name: "里山パークおいらの森",
+			url: "https://oiranomori.jp",
+		},
+		mainEntityOfPage: { "@type": "WebPage", "@id": `${BASE}${st.slug}/` },
+		isPartOf: SITE,
+	};
+}
+
+const bodyClass = "text-[15px] leading-loose text-zinc-600 md:text-base";
+const h2Class = "text-xl font-semibold leading-snug text-zinc-800 md:text-2xl";
+const linkClass =
+	"underline underline-offset-4 text-[color:var(--light-accent)] transition hover:opacity-80";
+---
+
+<FavoritesLayout
+  title={title}
+  description={description}
+  ogType={props.kind === "story" ? "article" : "website"}
+  lastUpdated={lastUpdated}
+>
+  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
+
+  {props.kind === "item" ? (() => {
+    const it = props.item;
+    const maker = makerLine(it);
+    const related = storiesWith(stories, it);
+    return (
+      <article class="max-w-2xl pt-6 md:pt-12">
+        <p class="text-xs tracking-[0.18em] text-zinc-500">
+          {it.fieldName}<span aria-hidden="true" class="mx-2 text-zinc-300">／</span>{STATUS_LABEL[it.status]}
+        </p>
+        <h1 class="mt-3 text-2xl font-semibold leading-snug text-zinc-800 md:text-3xl">{it.name}</h1>
+        {maker && <p class="mt-3 text-sm tracking-[0.04em] text-zinc-500">{maker}</p>}
+
+        {it.photos.length > 0 && (
+          <div class="mt-8 space-y-4">
+            {it.photos.map((src, i) => (
+              <img src={src} alt={i === 0 ? it.name : ""} width="1200" height="900" loading={i === 0 ? "eager" : "lazy"} decoding="async" class="w-full object-cover" />
+            ))}
+          </div>
+        )}
+
+        {it.introText && (
+          <div class="mt-8 space-y-3">
+            {textLines(it.introText).map((l) => <p class={bodyClass}>{l}</p>)}
+          </div>
+        )}
+
+        {it.logs.length > 0 && (
+          <section class="mt-12">
+            <h2 class={h2Class}>使った記録</h2>
+            <ul class="mt-5 divide-y divide-zinc-200 border-y border-zinc-200">
+              {it.logs.map((log) => (
+                <li class="py-5">
+                  <p class="text-xs tracking-[0.1em] text-zinc-500"><time datetime={log.usedOn}>{formatDate(log.usedOn)}</time></p>
+                  <div class="mt-2 space-y-2">
+                    {textLines(log.text).map((l) => <p class={bodyClass}>{l}</p>)}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <FavoriteShopLinks item={it} class="mt-10" />
+
+        {related.length > 0 && (
+          <section class="mt-12">
+            <h2 class="text-base font-semibold text-zinc-700">この品が出てくる話</h2>
+            <ul class="mt-3 space-y-2">
+              {related.map((s) => (
+                <li class="text-[15px] md:text-base">
+                  <a href={`/favorites/${s.slug}/`} class={linkClass}>{s.title}<span aria-hidden="true">&nbsp;→</span></a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <p class="mt-12 text-[15px] md:text-base">
+          <a href="/favorites/" class={linkClass}><span aria-hidden="true">←&nbsp;</span>おいらの愛用品</a>
+        </p>
+      </article>
+    );
+  })() : (() => {
+    const st = props.story;
+    return (
+      <article class="pt-6 md:pt-12">
+        <header class="max-w-2xl">
+          <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">OIRA'S FAVORITES</p>
+          <h1 class="mt-3 text-2xl font-semibold leading-snug text-zinc-800 md:text-4xl">{st.title}</h1>
+          <p class="mt-6 text-[15px] leading-loose text-zinc-700 md:text-base">{st.lead}</p>
+        </header>
+
+        {st.blocks.map((b) =>
+          b.kind === "table" ? (
+            <section class="mt-14 md:mt-20">
+              <h2 class={h2Class}>{b.heading}</h2>
+              {/* スマホ幅では横にスクロールする箱に入れる（キーボードでも動かせるように tabindex） */}
+              <div class="mt-5 overflow-x-auto border-y border-zinc-200" tabindex="0" role="region" aria-label={`${b.heading}（横にスクロールできます）`}>
+                <table class="w-full min-w-[640px] text-sm">
+                  <thead>
+                    <tr class="border-b border-zinc-200 bg-zinc-50">
+                      <td class="px-4 py-3"></td>
+                      {b.columns.map((c) => <th scope="col" class="px-4 py-3 text-left font-medium text-zinc-600">{c}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-zinc-100">
+                    {b.rows.map((r) => (
+                      <tr>
+                        <th scope="row" class="whitespace-nowrap px-4 py-3 text-left font-medium text-zinc-700">{r.label}</th>
+                        {r.cells.map((c) => <td class="px-4 py-3 leading-relaxed text-zinc-600">{c}</td>)}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ) : (
+            <section class="mt-16 max-w-2xl md:mt-24">
+              <h2 class={h2Class}>{b.heading}</h2>
+              {b.lead && <p class={`mt-5 ${bodyClass}`}>{b.lead}</p>}
+              <div class="mt-6 divide-y divide-zinc-200 border-y border-zinc-200">
+                {b.items.map((it) => {
+                  const maker = makerLine(it);
+                  return (
+                    <div class="py-8">
+                      <h3 class="text-lg font-semibold leading-snug text-zinc-800">
+                        <a href={`/favorites/${it.id}/`} class="underline decoration-zinc-300 underline-offset-4 transition hover:text-[color:var(--light-accent)] hover:decoration-[color:var(--light-accent)]">{it.name}</a>
+                      </h3>
+                      {maker && <p class="mt-2 text-sm tracking-[0.04em] text-zinc-500">{maker}</p>}
+                      {it.photos[0] && (
+                        <img src={it.photos[0]} alt={it.name} width="1200" height="900" loading="lazy" decoding="async" class="mt-5 w-full object-cover" />
+                      )}
+                      {it.introText && (
+                        <div class="mt-5 space-y-3">
+                          {textLines(it.introText).map((l) => <p class={bodyClass}>{l}</p>)}
+                        </div>
+                      )}
+                      <FavoriteShopLinks item={it} class="mt-6" />
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )
+        )}
+
+        <p class="mt-16 text-[15px] md:text-base">
+          <a href="/favorites/" class={linkClass}><span aria-hidden="true">←&nbsp;</span>おいらの愛用品</a>
+        </p>
+      </article>
+    );
+  })()}
+</FavoritesLayout>

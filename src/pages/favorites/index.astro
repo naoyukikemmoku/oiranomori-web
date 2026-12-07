@@ -1,0 +1,167 @@
+---
+import FavoritesLayout from "../../layouts/FavoritesLayout.astro";
+import {
+	firstLine,
+	itemsByField,
+	loadFavorites,
+	monthLabel,
+	resolveStories,
+} from "../../lib/favorites";
+
+// おいらの愛用品の入口。品は OirasApp の「HP に出す版」から、話は src/data/favorite-stories/ の原稿から作る
+// （src/lib/favorites.ts。版が読めない・知らない format ならビルドが止まる）。
+const fav = await loadFavorites();
+const stories = resolveStories(fav);
+const groups = itemsByField(fav);
+
+const TITLE = "おいらの愛用品 | 里山パークおいらの森";
+const DESC =
+	"「それ、どこで買ったの？」とよく聞かれる道具の話。山の仕事、畑、キャンプ場の整備、日曜大工。里山パークおいらの森のおいらが、使ってみて気に入って手放せなくなった道具を、良いところも困るところも書きためていきます。";
+const URL = "https://oiranomori.jp/favorites/";
+
+// 紹介文はナオの原稿。一字も変えない。空行＝段落（<p>）、段落内の改行＝<br />。
+// 「道具を探しに来た人が…」の段落（3行）だけ、薄い背景の枠で目立たせる（HIGHLIGHT_START で始まる段落）。
+const INTRO = `「それ、どこで買ったの？」
+
+キャンプ場をやっていると、そんなことをよく聞かれる。
+
+おいらは山の仕事もするし、畑も耕す。キャンプ場の整備もするし、日曜大工もする。そんな暮らしをしていると、いつの間にか身の回りは道具だらけになる。
+
+道具を探すのも好きだし、使い方を工夫するのも好きだ。
+高いものを買って後悔したこともあれば、安いものが思いのほかよくて、何年も使い続けていることもある。壊れたら、また同じものを買ってしまう。そんな道具もある。
+ちょっとした道具一つで、面倒だった仕事が楽しくなることだってある。
+
+そんなおいらの愛用品を、ここに少しずつ書きためていこうと思う。
+
+世の中には、商品のスペックを比較して、おすすめランキングをつけているサイトが山ほどある。今じゃAIだって、立派な商品紹介の記事を書いてくれる。
+
+でも、山で一日中刈払機を振り回したり、泥だらけになって畑仕事をしたり、壊れた道具をなんとか直して使い続けたり。そんな経験をしてきたおいらにしか書けない話もあると思う。
+
+カタログには載っていないことも、使ってみて初めてわかることも、たくさんある。
+何が気に入っているのか、どんなところが使いにくいのか。なぜこれを選んだのか。失敗した買い物の話も含めて、道具と一緒に紹介していこうと思う。
+
+ここは林業用品の専門サイトでも、キャンプ用品のレビューサイトでもない。
+チェーンソーや農機具、キャンプ用品から、台所用品や普段の暮らしで使うものまで。特にジャンルは決めていない。
+愛用品を通じて、おいらの暮らしをちょっと覗いてもらう。そんなページだ。
+
+道具を探しに来た人が、おいらの話を読む。
+おいらの話を読みに来た人が、知らなかった道具に出会う。
+そんな場所になったら面白い。
+
+誰かの道具選びの参考になればうれしい。
+そして、ついでにおいらの小遣いにもなれば、なおうれしい。`;
+const HIGHLIGHT_START = "道具を探しに来た人が";
+
+const introParagraphs = INTRO.split(/\n\s*\n/).map((p) => ({
+	lines: p.split("\n"),
+	highlight: p.startsWith(HIGHLIGHT_START),
+}));
+if (introParagraphs.filter((p) => p.highlight).length !== 1)
+	throw new Error(
+		`[favorites] 紹介文の「${HIGHLIGHT_START}」で始まる段落が1つでない`,
+	);
+
+const latest = [
+	fav.createdAt.slice(0, 10),
+	"2026-12-08",
+	...stories.map((s) => s.updated),
+]
+	.sort()
+	.at(-1) as string;
+
+const bodyClass = "text-[15px] leading-loose text-zinc-600 md:text-base";
+const h2Class = "text-xl font-semibold leading-snug text-zinc-800 md:text-2xl";
+---
+
+<FavoritesLayout title={TITLE} description={DESC} lastUpdated={monthLabel(latest)}>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      "name": TITLE,
+      "description": DESC,
+      "url": URL,
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "里山パークおいらの森",
+        "url": "https://oiranomori.jp"
+      },
+      "mainEntity": {
+        "@type": "ItemList",
+        "itemListElement": [
+          ...stories.map((s) => ({ name: s.title, url: `${URL}${s.slug}/` })),
+          ...groups.flatMap((g) => g.items.map((it) => ({ name: it.name, url: `${URL}${it.id}/` }))),
+        ].map((e, i) => ({ "@type": "ListItem", "position": i + 1, ...e }))
+      }
+    })} />
+  </Fragment>
+
+  <header class="max-w-2xl pt-6 md:pt-12">
+    <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">OIRA'S FAVORITES</p>
+    <h1 class="mt-3 text-3xl font-semibold leading-snug text-zinc-800 md:text-4xl">おいらの愛用品</h1>
+    <p class="mt-6 text-lg leading-relaxed text-zinc-700 md:text-xl">使ってみて、気に入って、手放せなくなったもの。</p>
+  </header>
+
+  {/* 紹介文 */}
+  <div class="mt-12 max-w-2xl space-y-5 md:mt-16">
+    {introParagraphs.map((p) => (
+      p.highlight ? (
+        <p class="my-10 bg-[color:var(--forest-100)] px-6 py-7 text-[15px] leading-loose text-zinc-800 md:px-8 md:text-base">
+          {p.lines.map((l, i) => <>{i > 0 && <br />}{l}</>)}
+        </p>
+      ) : (
+        <p class={bodyClass}>
+          {p.lines.map((l, i) => <>{i > 0 && <br />}{l}</>)}
+        </p>
+      )
+    ))}
+  </div>
+
+  {/* おいらの話（話が増えたらカードが増える） */}
+  {stories.length > 0 && (
+    <section id="stories" class="mt-16 md:mt-24">
+      <h2 class={h2Class}>おいらの話</h2>
+      <ul class="mt-6 divide-y divide-zinc-200 border-y border-zinc-200 sm:grid sm:grid-cols-2 sm:gap-x-12 sm:divide-y-0">
+        {stories.map((s) => (
+          <li class="sm:border-b sm:border-zinc-200">
+            <a href={`/favorites/${s.slug}/`} class="group block py-6">
+              <span class="block text-lg font-semibold leading-snug text-zinc-800 underline decoration-zinc-300 underline-offset-4 transition group-hover:text-[color:var(--light-accent)] group-hover:decoration-[color:var(--light-accent)]">{s.title}</span>
+              <span class="mt-3 block text-sm leading-loose text-zinc-600">{s.lead}</span>
+              <span class="mt-3 block text-xs tracking-[0.08em] text-zinc-500">{s.fields.map((f) => f.name).join("・")}　{s.items.length}品</span>
+              <span class="mt-3 inline-block text-sm text-[color:var(--light-accent)] underline underline-offset-4 transition group-hover:opacity-80">
+                話を読む<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {/* 愛用品の一覧（分野の並びは版の fields の順・品の無い分野は出さない） */}
+  <section id="items" class="mt-16 md:mt-24">
+    <h2 class={h2Class}>愛用品の一覧</h2>
+    {groups.map((g) => (
+      <div class="mt-10">
+        <h3 class="text-base font-semibold text-zinc-700">{g.field.name}</h3>
+        <ul class="mt-3 divide-y divide-zinc-200 border-y border-zinc-200 sm:grid sm:grid-cols-2 sm:gap-x-12 sm:divide-y-0">
+          {g.items.map((it) => {
+            const line = firstLine(it.introText);
+            return (
+              <li class="sm:border-b sm:border-zinc-200">
+                <a href={`/favorites/${it.id}/`} class="group block py-5">
+                  {it.photos[0] && (
+                    <img src={it.photos[0]} alt="" width="800" height="600" loading="lazy" decoding="async" class="mb-4 aspect-[4/3] w-full object-cover" />
+                  )}
+                  <span class="block font-semibold leading-snug text-zinc-800 underline decoration-zinc-300 underline-offset-4 transition group-hover:text-[color:var(--light-accent)] group-hover:decoration-[color:var(--light-accent)]">{it.name}</span>
+                  {it.maker && <span class="mt-1.5 block text-xs tracking-[0.06em] text-zinc-500">{it.maker}</span>}
+                  {line && <span class="mt-2 line-clamp-2 text-sm leading-relaxed text-zinc-600">{line}</span>}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ))}
+  </section>
+</FavoritesLayout>

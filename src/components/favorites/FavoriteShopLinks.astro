@@ -1,0 +1,33 @@
+---
+// 愛用品の購入先のボタン（「<店の名前>で見る」・新しいタブ）。行き先の決め方は src/lib/favorites.ts の shopLinks。
+// 購入先が無い・行き先が決まらない品は何も出さない。
+// ボタンの形は /forest-daily/ の「予約する」と同じ（ライトの緑の地に白い字）。
+import { type FavoriteItem, shopLinks } from "../../lib/favorites";
+
+interface Props {
+	item: FavoriteItem;
+	class?: string;
+}
+
+const { item, class: className = "" } = Astro.props;
+const links = shopLinks(item);
+---
+
+{links.length > 0 && (
+  <ul class={`flex flex-wrap gap-3 ${className}`}>
+    {links.map((l) => (
+      <li>
+        <a
+          href={l.href}
+          target="_blank"
+          rel="sponsored noopener noreferrer"
+          class="inline-flex items-center gap-2 bg-[color:var(--light-accent)] px-6 py-2.5 text-xs font-semibold tracking-[0.12em] text-white transition hover:opacity-90"
+        >
+          {l.label}
+          <span aria-hidden="true">↗</span>
+          <span class="sr-only">（新しいタブで開きます）</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+)}
