@@ -237,12 +237,14 @@ const LIGHTFIELD = {
   <h1 class="sr-only">場内マップ（ライトフォレスト）</h1>
 
   <main id="lfmap-main">
-    {/* 地図の上の短い案内と凡例（常に出す）。「押す」は PC（マウス）では「クリックする」に変える */}
+    {/* 地図の上の短い案内と凡例（常に出す）。「押す」は PC（マウス）では「クリックする」に変える。
+        2行目の「予約ではサイズを選びます。…」は前のページからの文（/sites/ の文と同じ）＝新しい案内と並べて残す（2026-12-07 ナオ） */}
     <div id="lfmap-intro" class="px-4 pb-3 pt-3 text-sm leading-relaxed text-zinc-700 md:px-6">
       <p>
         番号を<span data-lf-verb>押す</span>と、その区画の情報が見られます。
         <a href="#lf-list" class="ml-1 whitespace-nowrap text-zinc-600 underline">区画の一覧（表）へ</a>
       </p>
+      <p>予約ではサイズを選びます。区画は、当日着いた順に選べます。</p>
       <div class="lf-legend mt-2">
         <p class="lf-legend-head">区画</p>
         <ul class="lf-legend-list">
