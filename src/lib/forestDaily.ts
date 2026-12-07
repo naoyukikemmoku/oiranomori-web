@@ -18,6 +18,31 @@ export type ForestDaily = {
 	condition?: string;
 	conditionShort?: string;
 	url?: string;
+	periodVideo?: PeriodVideo | null; // 週・月のタイムラプスの映像（映像を投稿した日の項目にだけある）
+	periodWeather?: PeriodWeather | null; // 映像の期間の天気（同じ日の項目にだけある）
+};
+
+// 週・月のタイムラプスの映像。音声は入っていない。videoUrl（YouTube）とは別の項目。
+export type PeriodVideo = {
+	kind: string; // weekly / monthly
+	from: string; // 期間の初日 YYYY-MM-DD
+	to: string; // 期間の最終日 YYYY-MM-DD
+	title?: string | null;
+	mp4Url: string; // 横長の mp4
+	posterUrl?: string | null; // 横長の表紙 jpg
+	durationSec?: number | null;
+};
+
+// 映像の期間の天気。数字は平年と並べて出す。無い値は null。
+export type PeriodWeather = {
+	avgTempC?: number | null;
+	avgTempNormalC?: number | null;
+	precipMm?: number | null;
+	precipNormalMm?: number | null;
+	sunshineH?: number | null;
+	sunshineNormalH?: number | null;
+	missingDays?: number | null; // 欠測の日数
+	note?: string | null; // 振り返りの一言（App が書く）
 };
 
 // OirasApp 公開 read API（GET限定・無認証・読み取り専用。CORS は oiranomori.jp 許可済み）。
@@ -92,6 +117,97 @@ export function extraImages(item: Pick<ForestDaily, "images">): string[] {
 	return list
 		.slice(1)
 		.filter((s) => typeof s === "string" && /^https?:\/\//.test(s));
+}
+
+function isHttpUrl(s: unknown): s is string {
+	return typeof s === "string" && /^https?:\/\//.test(s);
+}
+
+// 出せる映像だけを返す（mp4Url が http(s) の URL のとき）。それ以外は null＝写真の日と同じに出す。
+export function playablePeriodVideo(
+	item: Pick<ForestDaily, "periodVideo">,
+): PeriodVideo | null {
+	const v = item.periodVideo;
+	if (!v || typeof v !== "object") return null;
+	return isHttpUrl(v.mp4Url) ? v : null;
+}
+
+// 映像の表紙。posterUrl が無ければ imageUrl（どちらも無ければ undefined）。
+export function periodPosterUrl(
+	item: Pick<ForestDaily, "imageUrl">,
+	video: PeriodVideo,
+): string | undefined {
+	if (isHttpUrl(video.posterUrl)) return video.posterUrl;
+	return isHttpUrl(item.imageUrl) ? item.imageUrl : undefined;
+}
+
+function ymdParts(s: unknown): { m: number; d: number } | null {
+	if (typeof s !== "string") return null;
+	const m = s.match(/^\d{4}-(\d{2})-(\d{2})$/);
+	return m ? { m: Number(m[1]), d: Number(m[2]) } : null;
+}
+
+// 期間の呼び方。月＝「11月」、週＝「11月29日〜12月5日」。読めなければ null。
+export function periodLabel(
+	video: Pick<PeriodVideo, "kind" | "from" | "to"> | null | undefined,
+): string | null {
+	if (!video) return null;
+	const from = ymdParts(video.from);
+	if (!from) return null;
+	if (video.kind === "monthly") return `${from.m}月`;
+	const to = ymdParts(video.to);
+	if (!to) return null;
+	return `${from.m}月${from.d}日〜${to.m}月${to.d}日`;
+}
+
+// 期間の天気の数字は小数1桁にそろえる（振り返りの一言と同じ書き方。110 → 110.0）。
+function oneDecimal(n: unknown): string | null {
+	return typeof n === "number" && Number.isFinite(n) ? n.toFixed(1) : null;
+}
+
+function withNormal(
+	value: unknown,
+	normal: unknown,
+	unit: string,
+): string | null {
+	const v = oneDecimal(value);
+	if (v === null) return null;
+	const n = oneDecimal(normal);
+	return n === null ? `${v}${unit}` : `${v}${unit}（平年 ${n}${unit}）`;
+}
+
+// 個別ページの期間の天気の数字（平均気温・雨量・日照時間）。値の無い行は出さない。
+export function periodWeatherRows(
+	w: PeriodWeather,
+): { label: string; value: string }[] {
+	const rows: { label: string; value: string }[] = [];
+	const add = (label: string, value: string | null) => {
+		if (value !== null) rows.push({ label, value });
+	};
+	add("平均気温", withNormal(w.avgTempC, w.avgTempNormalC, "℃"));
+	add("雨量", withNormal(w.precipMm, w.precipNormalMm, "mm"));
+	add("日照時間", withNormal(w.sunshineH, w.sunshineNormalH, "時間"));
+	return rows;
+}
+
+// 欠測の日数（1以上のときだけ数を返す。それ以外は 0＝出さない）。
+export function periodMissingDays(w: PeriodWeather): number {
+	const n = w.missingDays;
+	return typeof n === "number" && Number.isFinite(n) && n >= 1
+		? Math.floor(n)
+		: 0;
+}
+
+// 一覧の天気の1行：「11月の平均気温 8.8℃（平年 9.2℃）」。平均気温が無ければ null（行を出さない）。
+export function periodAvgTempLine(
+	item: Pick<ForestDaily, "periodVideo" | "periodWeather">,
+): string | null {
+	const w = item.periodWeather;
+	if (!w || typeof w !== "object") return null;
+	const temp = withNormal(w.avgTempC, w.avgTempNormalC, "℃");
+	if (temp === null) return null;
+	const label = periodLabel(item.periodVideo) ?? "この期間";
+	return `${label}の平均気温 ${temp}`;
 }
 
 // YouTube の URL から動画の ID を取り出す。YouTube 以外・形の違うものは null（埋め込まない）。
