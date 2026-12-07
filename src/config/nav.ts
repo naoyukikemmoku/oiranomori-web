@@ -181,6 +181,7 @@ export const siteNav: SiteNavGroup[] = [
 			{ label: "森の住人", href: "/residents/" },
 			{ label: "オイラーズ", href: "/oiras/" },
 			{ label: "何もしない贅沢", href: "/forest-day/" },
+			{ label: "おいらの愛用品", href: "/favorites/" },
 			{
 				label: "The 森 Chronicles",
 				href: "https://note.com/oiranomori/m/m820d8cac57a3",
