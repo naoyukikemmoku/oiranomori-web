@@ -22,7 +22,7 @@ const facilities = [
 		id: "reception",
 		label: "受付・売店",
 		summary:
-			"9:00〜17:30。飲料、薪、炭、着火剤などを販売。レンタル品の受け渡しもここで。",
+			"9:00〜17:30。飲料、薪、炭、着火剤などを販売。レンタル品の受け渡しもここで。セルフレジは 6:00〜21:00 に営業します。",
 		img: lgReception,
 		alt: "新緑の木立に囲まれた木造の受付・売店",
 		links: [
@@ -100,7 +100,7 @@ const schedule = [
 	{ time: "12:00", event: "宿泊チェックアウト／通常チェックイン開始" },
 	{ time: "13:00", event: "日帰りチェックインの締め切り", noteId: "n-daytrip" },
 	{ time: "17:00", event: "チェックインリミット", noteId: "n-limit" },
-	{ time: "17:30", event: "受付での売店と薪の販売は17:30まで" },
+	{ time: "17:30", event: "受付の売店の営業終了（セルフレジは 21:00 まで営業します）" },
 	{
 		time: "18:00",
 		event: "外出門限／日帰りチェックアウト",
@@ -227,7 +227,7 @@ const rules = [
 <PageLayout
   title="ライトフォレスト 利用案内 | 里山パークおいらの森"
   description="ライトフォレストの設備と利用ルール。受付・売店、水洗トイレ、Wi-Fi、AC電源、利用時間、ゴミやペット、花火、昆虫採集まで。管理人常駐の里山キャンプ場。"
-  lastUpdated="2026年11月"
+  lastUpdated="2026年12月"
 >
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
