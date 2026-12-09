@@ -72,10 +72,11 @@ const TARP_RANK: Record<string, number> = {
 	可: 0,
 	"可(条件付き)": 1,
 	バック側のみ: 2,
-	不可: 3,
+	"4WD小型車のみ可": 3,
+	不可: 4,
 };
 const tarpRank = (v: string | null) =>
-	v === null ? null : (TARP_RANK[v] ?? 4);
+	v === null ? null : (TARP_RANK[v] ?? 5);
 // 写真の小さい写し（App の取り決め：名前の後ろに _t）
 const thumbOf = (url: string) => url.replace(/(\.[a-z0-9]+)$/i, "_t$1");
 
