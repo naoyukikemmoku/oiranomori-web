@@ -1,0 +1,55 @@
+---
+// /portal-guide/ の画面1枚：携帯の枠（黒い縁・角丸）に入れ、押すボタンの上に緑の輪を重ねる。
+// 画面の PNG は 390×844 の @2x（780×1688）。輪は元の画像のピクセルでボタンの箱（x・y・w・h）を受け取り、
+// 画像に対する % に直して置く（表示の大きさが変わってもずれない）。
+interface Props {
+	src: string;
+	alt: string;
+	caption: string;
+	ring?: { x: number; y: number; w: number; h: number };
+}
+
+const { src, alt, caption, ring } = Astro.props;
+
+const IMG_W = 780;
+const IMG_H = 1688;
+// ボタンの縁から輪までのすき間（元の画像のピクセル）
+const PAD = 14;
+
+const pct = (v: number, base: number) => `${((v / base) * 100).toFixed(3)}%`;
+const ringStyle = ring
+	? [
+			`left:${pct(ring.x - PAD, IMG_W)}`,
+			`top:${pct(ring.y - PAD, IMG_H)}`,
+			`width:${pct(ring.w + PAD * 2, IMG_W)}`,
+			`height:${pct(ring.h + PAD * 2, IMG_H)}`,
+		].join(";")
+	: "";
+---
+
+<figure class="w-[232px] shrink-0">
+	<div class="overflow-hidden rounded-[30px] border-[6px] border-zinc-900 bg-[#f4f2ea]">
+		<div class="relative">
+			<img
+				src={src}
+				alt={alt}
+				width={IMG_W}
+				height={IMG_H}
+				loading="lazy"
+				decoding="async"
+				class="block h-auto w-full"
+			/>
+			{ring && <span class="portal-ring" style={ringStyle} aria-hidden="true"></span>}
+		</div>
+	</div>
+	<figcaption class="mt-2 text-center text-xs leading-relaxed text-zinc-500">{caption}</figcaption>
+</figure>
+
+<style>
+	.portal-ring {
+		position: absolute;
+		border: 3px solid #488b37;
+		border-radius: 12px;
+		pointer-events: none;
+	}
+</style>

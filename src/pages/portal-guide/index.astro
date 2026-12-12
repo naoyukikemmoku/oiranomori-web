@@ -1,0 +1,397 @@
+---
+import PhoneShot from "../../components/portal-guide/PhoneShot.astro";
+import PageLayout from "../../layouts/PageLayout.astro";
+
+// ポータルサイトの使い方。ご予約のあとからチェックアウトまでを、本物の画面付きで時間の順に並べる。
+// 条件の正本は利用案内（/light-guide/・/deep-guide/）。ここはポータルで行うことの順番を案内する。
+
+const TITLE = "ポータルサイトの使い方 | 里山パークおいらの森";
+const DESCRIPTION = "ご予約のあとから、お帰りまで。ポータルサイトで行うことを、順に並べました。";
+
+const IMG = "/images/portal-guide";
+
+// 画面。ring は押すボタンの箱（元の画像 780×1688 のピクセル）
+const shots = {
+	before: {
+		src: `${IMG}/01-before.png`,
+		caption: "ご来場の前",
+		alt: "ご来場の前のポータルサイトの画面。ご来場までの日数とご予約内容",
+	},
+	companion: {
+		src: `${IMG}/02-before-companion.png`,
+		caption: "ご一緒の方へ",
+		alt: "ご一緒の方へのQRと、このページを送るボタン",
+		ring: { x: 40, y: 1223, w: 700, h: 102 },
+	},
+	arrival: {
+		src: `${IMG}/03-arrival.png`,
+		caption: "ご来場の日・受付の前",
+		alt: "ご来場の日のポータルサイトの画面。まずは受付へ",
+	},
+	sitein: {
+		src: `${IMG}/04-sitein.png`,
+		caption: "2 杭の QR を読んだあと",
+		alt: "杭のQRを読んだあとの画面。ここをキャンプ地とするボタン",
+		ring: { x: 40, y: 1187, w: 700, h: 103 },
+	},
+	selfreg: {
+		src: `${IMG}/05-selfreg.png`,
+		caption: "1 開く",
+		alt: "ポータルサイトのセルフレジの節。セルフレジのボタン",
+		ring: { x: 40, y: 540, w: 700, h: 103 },
+	},
+	cart: {
+		src: `${IMG}/06-selfreg-cart.png`,
+		caption: "2 読む",
+		alt: "セルフレジのカゴの画面。QRを読むボタンと、カゴに入った品",
+		ring: { x: 66, y: 280, w: 310, h: 128 },
+	},
+	lights: {
+		src: `${IMG}/07-lights.png`,
+		caption: "街灯スイッチ",
+		alt: "ポータルサイトの街灯スイッチの節。トイレの街灯と給湯付き流しの街灯のボタン",
+		ring: { x: 40, y: 362, w: 342, h: 104 },
+	},
+	checkout: {
+		src: `${IMG}/08-checkout.png`,
+		caption: "2・3 確かめの画面",
+		alt: "チェックアウトの確かめの画面。火の始末・ゴミ・忘れ物と、確認しました。チェックアウトするボタン",
+		ring: { x: 40, y: 1090, w: 700, h: 103 },
+	},
+};
+
+const toc = [
+	{ href: "#stage-1", label: "ご予約のあと" },
+	{ href: "#stage-2", label: "ご到着・受付" },
+	{ href: "#stage-3", label: "サイトイン" },
+	{ href: "#stage-4", label: "ご滞在中・セルフレジ" },
+	{ href: "#stage-5", label: "チェックアウト" },
+	{ href: "#reopen", label: "開き直すとき・お問い合わせ" },
+];
+
+const selfregSteps = [
+	{ name: "開く", body: "ポータルサイトの［セルフレジ］を押すと、カゴの画面が開きます。" },
+	{
+		name: "読む",
+		body: "［QR を読む］を押して、棚の値札の QR を読みます。1回読むと1つカゴに入ります（2袋なら2回読みます）。数はカゴの［−］［＋］でも変えられます。",
+	},
+	{
+		name: "量る",
+		body: "量り売りの薪（1kg 100円）は、秤で量ってから［薪量り売り］で秤の表示を撮ります。読み取った重さを確かめて［この重量で購入する］を押すと、カゴに入ります。秤の使い方は、薪小屋の掲示でご案内しています。",
+	},
+	{
+		name: "払う",
+		body: "ライトフォレストの受付の前にある端末の前で、払い方を選びます。端末に金額が出たら、タッチするか、端末の QR コードを決済アプリで読み取るとお支払いが済みます。会員のご予約は、カゴの画面で会員ポイント（1pt＝1円）も使えます。現金はお使いいただけません。",
+	},
+	{ name: "受け取る", body: "お支払いが済むと、スマートフォンに明細が出ます。商品はそのままお持ち帰りいただけます。" },
+];
+
+// 共通のクラス
+const stageCls = "relative pb-16 pl-10 last:pb-0";
+const dotCls =
+	"absolute left-0 top-[0.45rem] h-[15px] w-[15px] rounded-full bg-[#488B37] ring-4 ring-white";
+const h2Cls = "text-xl font-semibold text-zinc-800";
+const asideCls = "ml-3 inline-block text-sm font-normal tabular-nums tracking-normal text-zinc-500";
+const h3Cls = "text-base font-semibold text-zinc-800";
+const pCls = "mt-4 text-sm leading-loose text-zinc-600";
+const noteCls = "mt-4 space-y-1 text-xs leading-loose text-zinc-500";
+const olCls = "mt-4 space-y-3 text-sm leading-loose text-zinc-600";
+const numCls = "w-5 shrink-0 font-semibold tabular-nums text-[#488B37]";
+// 本文と画面の並び。画面が1枚の所は md から、2枚の所は lg から横に並べる
+const row1Cls = "grid gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-start";
+const row2Cls = "grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start";
+const phonesCls = "flex flex-wrap justify-center gap-6 md:justify-start";
+const deepCls = "group mt-6 bg-[#1f2820] text-white";
+const deepSummaryCls =
+	"flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 text-sm font-semibold tracking-wide [&::-webkit-details-marker]:hidden";
+const deepBodyCls = "space-y-3 px-5 pb-5 text-sm leading-loose text-zinc-200";
+const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
+---
+
+<PageLayout title={TITLE} description={DESCRIPTION} lastUpdated="2026年12月">
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": TITLE,
+      "description": DESCRIPTION,
+      "url": "https://oiranomori.jp/portal-guide/",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "里山パークおいらの森",
+        "url": "https://oiranomori.jp"
+      }
+    })} />
+  </Fragment>
+
+  <div class="mx-auto max-w-[960px]">
+    {/* ページ見出し */}
+    <div class="mb-12 border-b border-zinc-200 pb-8">
+      <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">Portal</p>
+      <h1 class="mt-3 text-3xl font-semibold text-zinc-800 md:text-4xl">ポータルサイトの使い方</h1>
+      <p class="mt-5 max-w-2xl text-base leading-loose text-zinc-600">
+        ご予約のあとから、お帰りまで。ポータルサイトで行うことを、順に並べました。画面の緑の丸が、押す所です。
+      </p>
+      <p class="mt-3 max-w-2xl text-sm leading-loose text-zinc-500">
+        ポータルサイトは、ご予約ごとの専用のページです。ご来場の前・ご来場の日・ご滞在中で、出る中身が変わります。
+      </p>
+      <nav class="mt-6 flex flex-wrap gap-2.5 text-sm" aria-label="このページの目次">
+        {toc.map((item) => (
+          <a
+            href={item.href}
+            class="inline-flex min-h-[44px] items-center rounded-full border border-zinc-300 px-4 text-zinc-600 transition hover:border-[color:var(--light-accent)] hover:text-[color:var(--light-accent)]"
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+    </div>
+
+    {/* 時間の順。左に縦の線と緑の点 */}
+    <div class="relative">
+      <span class="absolute bottom-2 left-[7px] top-2 w-px bg-[#488B37]/30" aria-hidden="true"></span>
+
+      {/* 1 ご予約のあと */}
+      <section id="stage-1" class={stageCls}>
+        <span class={dotCls} aria-hidden="true"></span>
+        <div class={row2Cls}>
+          <div>
+            <h2 class={h2Cls}>ご予約のあと</h2>
+            <p class={pCls}>
+              ポータルサイトは、ご予約のお礼のメールと、ご来場の前日のメールにあるリンクから開きます。メールが見つからないときや、お電話でのご予約などでメールが届かないときは、ご来場の日に受付でご案内します。
+            </p>
+            <p class={pCls}>
+              ご来場の前は、ご予約の内容、ご来場日の天気、道順、当日の流れを確かめられます。ご予約の変更・キャンセルの案内や、お問い合わせの窓口もここにあります。
+            </p>
+            <p class={pCls}>
+              到着予定を 12:00 より前にした宿泊のご予約は、前日の夕方（17:30 から）に、アーリーチェックイン（9:00〜）ができるかを、ポータルサイトとメールでお知らせします。
+            </p>
+            <h3 class={`${h3Cls} mt-8`}>ご一緒の方へ</h3>
+            <p class="mt-3 text-sm leading-loose text-zinc-600">
+              ご一緒の方は、ポータルサイトの下にある QR を読むと、同じページを開けます。［このページを送る］でも送れます。チェックアウトもできるページなので、送り先はご一緒の方に限ります。
+            </p>
+          </div>
+          <div class={phonesCls}>
+            <PhoneShot {...shots.before} />
+            <PhoneShot {...shots.companion} />
+          </div>
+        </div>
+      </section>
+
+      {/* 2 ご到着・受付 */}
+      <section id="stage-2" class={stageCls}>
+        <span class={dotCls} aria-hidden="true"></span>
+        <div class={row1Cls}>
+          <div>
+            <h2 class={h2Cls}>ご到着・受付</h2>
+            <p class={pCls}>
+              チェックインは 12:00〜17:00 です（アーリーチェックインができる日は 9:00 から）。日帰りは 9:00〜13:00 です。受付・売店は 9:00〜17:30 です。
+            </p>
+            <p class={pCls}>
+              到着後は、まずライトフォレストの受付でご精算いただきます。事前決済のご予約は、受付でスマートフォンをカードにかざします。受付では、ポータルサイトを使ってご案内しますので、スマートフォンをお持ちください。
+            </p>
+            <p class={pCls}>
+              ポータルサイトをまだ開いていない方も、受付でカードにかざすか、受付の QR コードを読むと開けます。スタッフがご案内します。
+            </p>
+            <details class={deepCls}>
+              <summary class={deepSummaryCls}>
+                ディープフォレストの方
+                <span class="text-lg leading-none transition-transform group-open:rotate-45" aria-hidden="true">＋</span>
+              </summary>
+              <div class={deepBodyCls}>
+                <p>受付はライトフォレストです。受付のあと、ディープフォレストへ移動します（受付から車で約7分）。ディープフォレストの場所は、受付でご案内します。</p>
+                <p>年間パスポートのご予約は、受付に寄らずに、ディープフォレストへ直接お越しいただけます。</p>
+              </div>
+            </details>
+          </div>
+          <div class={phonesCls}>
+            <PhoneShot {...shots.arrival} />
+          </div>
+        </div>
+      </section>
+
+      {/* 3 サイトイン */}
+      <section id="stage-3" class={stageCls}>
+        <span class={dotCls} aria-hidden="true"></span>
+        <div class={row1Cls}>
+          <div>
+            <h2 class={h2Cls}>サイトイン<span class={asideCls}>8:00〜21:00</span></h2>
+            <p class={pCls}>
+              受付のあと、空いているサイトを選びます。サイトは先着順です。ポータルサイトの場内マップに、選べるサイトと現在地が出ます。
+            </p>
+            <ol class={olCls}>
+              <li class="flex gap-3">
+                <span class={numCls}>1</span>
+                <span>サイトに着いたら、ポータルサイトの［QRをスキャン］を押して、杭の QR コードを読みます。</span>
+              </li>
+              <li class="flex gap-3">
+                <span class={numCls}>2</span>
+                <span>「〇番 をキャンプ地にします」と出たら、［ここをキャンプ地とする］を押します。これでサイトインです。</span>
+              </li>
+            </ol>
+            <div class={noteCls}>
+              <p>※スマートフォンのカメラで杭の QR を読んだだけでは、サイトインになりません。</p>
+              <p>※K41〜K49 は、入口にある QR を読みます。区画は自動で決まります。</p>
+              <p>※サイトが2つ以上のご予約は、受付でサイトインします。</p>
+            </div>
+            <details class={deepCls}>
+              <summary class={deepSummaryCls}>
+                ディープフォレストの方
+                <span class="text-lg leading-none transition-transform group-open:rotate-45" aria-hidden="true">＋</span>
+              </summary>
+              <div class={deepBodyCls}>
+                <p>テントを張った場所で、ポータルサイトの［ここをキャンプ地とする］を押すと、サイトインです。QR は読みません。区画（枠）は自動で決まります。</p>
+                <p>押すと、張った場所（おおよその位置）と時刻が受付に届きます。場所を移したら、もう一度押してください。送れないときは、電波の良い場所で［もう一度送る］を押してください。</p>
+                <p>受付のあとは、場内マップに現在地と、あなたのテント（青）、ほかの組のテント（オレンジ）が出ます。</p>
+              </div>
+            </details>
+          </div>
+          <div class={phonesCls}>
+            <PhoneShot {...shots.sitein} />
+          </div>
+        </div>
+      </section>
+
+      {/* 4 ご滞在中 */}
+      <section id="stage-4" class={stageCls}>
+        <span class={dotCls} aria-hidden="true"></span>
+        <h2 class={h2Cls}>ご滞在中</h2>
+        <p class={`${pCls} max-w-2xl`}>
+          サイトインのあとは、ポータルサイトの上に、あなたのサイトの番号が出ます。場内マップ、いまの森の様子、場内の時間割（ディープフォレストは決まりと日没の時刻）も、ここで見られます。
+        </p>
+
+        {/* セルフレジ */}
+        <div id="selfreg" class={`${row2Cls} mt-10`}>
+          <div>
+            <h3 class={h3Cls}>セルフレジ<span class={asideCls}>6:00〜21:00</span></h3>
+            <p class="mt-3 text-sm leading-loose text-zinc-600">
+              受付の売店（9:00〜17:30）が閉まっている時間も、ご滞在中のお客様はスマートフォンで薪・炭・着火剤などをお買い求めいただけます。お連れ様も、ポータルサイトの QR を読めばお使いいただけます。
+            </p>
+            <ol class="mt-5 divide-y divide-zinc-200 border-y border-zinc-200 text-sm leading-loose">
+              {selfregSteps.map((step, i) => (
+                <li class="grid grid-cols-[1.25rem_4.5rem_minmax(0,1fr)] gap-x-3 py-3">
+                  <span class="font-semibold tabular-nums text-[#488B37]">{i + 1}</span>
+                  <span class="font-semibold text-zinc-800">{step.name}</span>
+                  <span class="text-zinc-600">{step.body}</span>
+                </li>
+              ))}
+            </ol>
+            <div class={noteCls}>
+              <p>※値段は、カゴに入れた時点の金額で計算します。</p>
+              <p>※ご来場日の前・ご滞在の後・受付でのご精算の前・サイトインの前・営業時間の外は、［セルフレジ］が灰色になり、お使いいただけません。</p>
+              <p>※iPhone は、QR を読んだときに震えません。音と画面の表示でお知らせします（消音のときは音も鳴りません）。</p>
+              <p>※返品は、受付の営業時間（9:00〜17:30）に受付でお受けします。</p>
+            </div>
+          </div>
+          <div class={phonesCls}>
+            <PhoneShot {...shots.selfreg} />
+            <PhoneShot {...shots.cart} />
+          </div>
+        </div>
+
+        {/* 街灯のスイッチ */}
+        <div class={`${row1Cls} mt-14`}>
+          <div>
+            <h3 class={h3Cls}>街灯のスイッチ<span class={asideCls}>ライトフォレスト・21:00 から</span></h3>
+            <p class="mt-3 text-sm leading-loose text-zinc-600">
+              夜、トイレと給湯付き流しの街灯を、ポータルサイトから点けられます。［トイレの街灯］［給湯付き流しの街灯］を押すと、5分間点灯します。
+            </p>
+            <p class={pCls}>
+              使えるのは 21:00 から翌朝（5:30 か日の出の早いほう）までです。それより前は、ボタンが灰色で押せません。
+            </p>
+          </div>
+          <div class={phonesCls}>
+            <PhoneShot {...shots.lights} />
+          </div>
+        </div>
+
+        {/* 夜間・緊急のご連絡 */}
+        <div class="mt-14 max-w-2xl">
+          <h3 class={h3Cls}>夜間・緊急のご連絡</h3>
+          <p class="mt-3 text-sm leading-loose text-zinc-600">
+            サイトインのあと、ポータルサイトに夜間・緊急の連絡先が出ます。受付の時間外に、けが・事故・急な病気などで急ぎのご用があるときにお使いください。命に関わるときは、まず 119 番へ。
+          </p>
+        </div>
+      </section>
+
+      {/* 5 チェックアウト */}
+      <section id="stage-5" class={stageCls}>
+        <span class={dotCls} aria-hidden="true"></span>
+        <div class={row1Cls}>
+          <div>
+            <h2 class={h2Cls}>チェックアウト<span class={asideCls}>6:00〜12:00</span></h2>
+            <p class={pCls}>
+              宿泊のチェックアウトは 6:00〜12:00 です。ポータルサイトでチェックアウトすれば、受付に寄らずにお帰りいただけます。日帰りは 18:00 までです。
+            </p>
+            <ol class={olCls}>
+              <li class="flex gap-3">
+                <span class={numCls}>1</span>
+                <span>ポータルサイトの［チェックアウトする］を押します。</span>
+              </li>
+              <li class="flex gap-3">
+                <span class={numCls}>2</span>
+                <span>火の始末・ゴミ・忘れ物を確かめます。森の感想も、よろしければお聞かせください（書かなくてもかまいません）。</span>
+              </li>
+              <li class="flex gap-3">
+                <span class={numCls}>3</span>
+                <span>［確認しました。チェックアウトする］を押すと、お礼のページに変わります。</span>
+              </li>
+            </ol>
+            <div class={noteCls}>
+              <p>※チェックアウトのボタンは 6:00〜18:00 に押せます。</p>
+              <p>※予定より早くチェックアウトしても、返金はありません。</p>
+            </div>
+            <p class={pCls}>
+              お礼のページでは、お支払いの明細と、森の感想へのおいらからの返信が見られます。チェックアウトから 365日開けます。
+            </p>
+            <details class={deepCls}>
+              <summary class={deepSummaryCls}>
+                ディープフォレストの方
+                <span class="text-lg leading-none transition-transform group-open:rotate-45" aria-hidden="true">＋</span>
+              </summary>
+              <div class={deepBodyCls}>
+                <p>チェックアウトは 6:00〜12:00 です。ゴミ・炭・灰はすべてお持ち帰りください。薪袋・バケツなどは、ライトフォレストへ返却してください。</p>
+              </div>
+            </details>
+          </div>
+          <div class={phonesCls}>
+            <PhoneShot {...shots.checkout} />
+          </div>
+        </div>
+      </section>
+
+      {/* 6 開き直すとき・お問い合わせ（点は白抜き） */}
+      <section id="reopen" class={stageCls}>
+        <span
+          class="absolute left-0 top-[0.45rem] h-[15px] w-[15px] rounded-full border-2 border-[#488B37] bg-white ring-4 ring-white"
+          aria-hidden="true"
+        ></span>
+        {/* 縦の線はこの点で終える（点より下の線を地の色で消す） */}
+        <span class="absolute bottom-0 left-[6px] top-[1.5rem] w-[3px] bg-white" aria-hidden="true"></span>
+        <div class="max-w-2xl">
+          <h2 class={h2Cls}>開き直すとき・お問い合わせ</h2>
+          <p class={pCls}>
+            ポータルサイトは「ホーム画面に追加」かブックマークをしておくと、いつでも開き直せます。一度開いたスマートフォンなら、次の方法でも戻れます。
+          </p>
+          <ul class="mt-3 space-y-2 text-sm leading-loose text-zinc-600">
+            <li class="flex gap-1"><span aria-hidden="true">・</span><span>ライトフォレスト：サイトの杭の QR を、スマートフォンのカメラで読みます。</span></li>
+            <li class="flex gap-1"><span aria-hidden="true">・</span><span>LINE「おいらの森」のメニューの［来場後］→［ポータル］、または HP のメニューの「滞在中の方のポータル」を開きます。</span></li>
+            <li class="flex gap-1"><span aria-hidden="true">・</span><span>会員の方は、会員ページの［ポータルを開く］からも開けます（ご宿泊の日だけ）。</span></li>
+          </ul>
+          <p class={pCls}>
+            別のスマートフォンで開くときは、サイトインのあとであれば、ご予約の電話番号の下4桁で開けます。
+          </p>
+          <h3 class={`${h3Cls} mt-8`}>お問い合わせ</h3>
+          <p class="mt-3 text-sm leading-loose text-zinc-600">
+            お電話：<a href="tel:05036471047" class={`${linkCls} tabular-nums`}>050-3647-1047</a>（9:00〜18:00）。LINE の AIおいら、お問い合わせフォームも、ポータルサイトから開けます。
+          </p>
+        </div>
+      </section>
+    </div>
+
+    {/* ページの下 */}
+    <p class="mt-16 border-t border-zinc-200 pt-8 text-sm leading-loose text-zinc-600">
+      場内のきまりや設備は、<a href="/light-guide/" class={linkCls}>ライトフォレスト 利用案内</a>・<a href="/deep-guide/" class={linkCls}>ディープフォレスト 利用案内</a>でご案内しています。
+    </p>
+  </div>
+</PageLayout>
