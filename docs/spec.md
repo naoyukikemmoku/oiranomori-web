@@ -294,7 +294,7 @@ LP・全幅レイアウト用。BaseLayout をラップし、以下を追加す�
 | `/map/` | BaseLayout（直接使用） | 周辺案内（Google Maps Advanced Markers + spots.json） |
 | `/firewood/` | LpLayout | こだわりの薪販売 |
 | `/rental/` | PageLayout | レンタル品一覧 |
-| `/shop/` | PageLayout | 売店案内 |
+| `/shop/` | PageLayout | 売店案内。品の名前・値段・単位はビルドのときに App の商品マスタの版（`shop_items.php`・§12.1 #15）から入れて HTML に書く（ブラウザでは読まない）。読めなければビルドを止める。品は版の `categories` を見出しに `position` の順で並べ、薪（`firewood`）は値段を出さず `/firewood/` へリンク、値段の無い品は「時価」。量り売り（`#bulk`）は単位が g・kg・ml・L で薪でない品 |
 | `/passport/` | PageLayout | 年間パスポート・回数券 |
 
 ### 案内・サポート系
@@ -499,7 +499,7 @@ description?: string
 3. ビルドコマンド `astro build` を実行
 4. 生成された `dist/` を CDN に配信
 
-ビルドは、ビルドのときに読む材料が読めないと止まる（Cloudflare Pages は前に成功したビルドを出し続ける）。止まるのは、お知らせ（microCMS・§5）と場内マップの公開の版（§12.1 #14）。OirasApp で場内マップの版を切り出したときと、お知らせを出したときは、それぞれの仕組みがビルドを起こす。
+ビルドは、ビルドのときに読む材料が読めないと止まる（Cloudflare Pages は前に成功したビルドを出し続ける）。止まるのは、お知らせ（microCMS・§5）と場内マップの公開の版（§12.1 #14）と売店の商品マスタの版（§12.1 #15）。OirasApp で場内マップの版を切り出したときと、お知らせを出したときは、それぞれの仕組みがビルドを起こす。
 
 ### サイトマップ・robots.txt
 
@@ -659,7 +659,7 @@ HP（oiranomori.jp）は、OirasApp 本体（**別リポ・別ホスティング
 
 ### 12.1 接続一覧
 
-静的サイト（SSG）で、SSR は使っていない。読むときは3通り（§12.2）：①ブラウザの**クライアント fetch** だけ（下の表の多く）。②ビルド時にも読んで初期 HTML に入れ、ブラウザで最新に上書きする：`/now/`（#1・#3〜#6。`src/lib/nowWeather.ts` の `fetchNowSnapshot`）と `/forest-daily/` の一覧（`forest_daily.php`・CLAUDE.md §11）。ビルド時に読めなかった箇所は空にしてビルドを続ける。③**ビルド時だけ**読み、ブラウザでは読まない：場内マップ（#14）。読めない・形が外れているときはビルドを止める。認証は全エンドポイントで**不要**（公開 API・APIキーをコードに持たない）。レスポンスは原則 `{ ok: boolean, ... }` 形式で、`ok:false` または取得失敗時は当該セクションのみ縮退（ページ全体は壊さない）。ただし #14 は縮退せずビルドを止める。
+静的サイト（SSG）で、SSR は使っていない。読むときは3通り（§12.2）：①ブラウザの**クライアント fetch** だけ（下の表の多く）。②ビルド時にも読んで初期 HTML に入れ、ブラウザで最新に上書きする：`/now/`（#1・#3〜#6。`src/lib/nowWeather.ts` の `fetchNowSnapshot`）と `/forest-daily/` の一覧（`forest_daily.php`・CLAUDE.md §11）。ビルド時に読めなかった箇所は空にしてビルドを続ける。③**ビルド時だけ**読み、ブラウザでは読まない：場内マップ（#14）・売店の品（#15）。読めない・形が外れているときはビルドを止める。認証は全エンドポイントで**不要**（公開 API・APIキーをコードに持たない）。レスポンスは原則 `{ ok: boolean, ... }` 形式で、`ok:false` または取得失敗時は当該セクションのみ縮退（ページ全体は壊さない）。ただし #14・#15 は縮退せずビルドを止める。
 
 | # | エンドポイント | メソッド | 取得タイミング | 呼び出し元ファイル | 主要レスポンスフィールド | HP 側 表示先 |
 |---|---|---|---|---|---|---|
@@ -676,6 +676,7 @@ HP（oiranomori.jp）は、OirasApp 本体（**別リポ・別ホスティング
 | 12 | `https://form.oiranomori.com/app/contact/submit.php` | POST（HTML form） | フォーム送信時（ユーザー操作） | `src/pages/contact/index.astro` | （リクエスト＝お問い合わせフォーム入力値。レスポンス仕様は**不明**＝OirasApp 側参照） | `/contact/` フォーム送信先 |
 | 13 | `https://oiranomori.com/app/weather/api/public/camera.php?view=…` | GET | クライアント fetch（/camera/ のタブ・条件を変えたとき）。HTTP キャッシュ 300s | `src/lib/camera.ts`（`CAMERA_API`）→ `src/pages/camera/index.astro` | `ok` / `range{first_date,last_date}` / view ごとに `slots`・`days`・`weekly`・`monthly`・`months`・`years`。写真 `still{taken_at,url,medium_url,thumb_url}`・動画 `video{url,cover_url,duration_s,frames}`。写真・動画の実体は `https://media.oiranomori.jp`（R2）を `<img>`・`<video>` で直接読む | `/camera/` 全タブ（§12.4） |
 | 14 | `https://oiranomori.com/app/camp/api/campmap_version.php` | GET | **ビルド時だけ**（ブラウザでは読まない）。1回のビルドで1回だけ読み、`/lightforest-map/` と `/build.json` が同じ結果を使う。回線・App の一時的な失敗は3回まで読み直す。読めない・`ok` が true でない・`schema` が 1 でない・区画が 30 未満・要る項目が無いか型が違う・区分が `site_types` に無い・位置が場内の外・料金や notes のキーがある、のどれかでビルドを止める（空や古い形で公開しない） | `src/lib/campMap.ts`（`loadCampMap`・`parseCampMap`）→ `src/pages/lightforest-map/index.astro`・`src/pages/build.json.ts` | `ok` / `kind`（campmap）/ `schema`（1）/ `version` / `created_at` / `sha256` / `data`（`site_types[]`〔`code`・`label`・`text`・`guide_guests_min`・`guide_guests_max`〕・`sites[]`〔`site_no`・`name`・`type`・`one_line`・`area_sqm`・`usable_area_sqm`・`parking`・`carside_tarp`・`peg`・`drainage`・`popularity`・`photos`・`lat`・`lng`〕・`facilities[]`〔`id`・`name`・`type`・`description`・`photos`・`lat`・`lng`〕）。中身と取り決めの正本は OirasApp `docs/spec_camp.md` §5-X「場内マップの公開の版」・`docs/spec_hp.md` §1-B。最後に切り出した版だけを返し、版が無いときは 503 | `/lightforest-map/` の地図（印・枠）と区画の一覧の表、`/build.json` の `campmap_version`（§8） |
+| 15 | `https://oiranomori.com/app/camp/api/shop_items.php` | GET | **ビルド時だけ**（ブラウザでは読まない）。1回のビルドで1回だけ読む。回線・App の一時的な失敗は3回まで読み直す。読めない（404 `no_snapshot`・503・500・回線）・`ok` が true でない・`format` が 1 でない・`items` が空・`snapshot.item_count` と `items` の数が違う・品の `category` が `categories` に無い・要る項目が無いか型が違う（`price` が数でも null でもない など）、のどれかでビルドを止める | `src/lib/shopItems.ts`（`loadShopItems`・`parseShopItems`）→ `src/pages/shop/index.astro` | `ok` / `snapshot`（`id`・`created_at`・`item_count`）/ `format`（1）/ `categories[]`（分類の名前の並び）/ `items[]`（`item_id`・`name`・`category`・`position`・`price`〔税込・null あり〕・`unit_name`・`unit_decimals`・`firewood`）。取り決めの正本は OirasApp `docs/spec_register.md`・`docs/ref_apis.md` | `/shop/` の取り扱い商品・量り売りの表・JSON-LD（`ItemList`） |
 
 ### 12.2 補足・前提
 
