@@ -1,82 +1,57 @@
 ---
+import { Picture } from "astro:assets";
 import PageLayout from "../../layouts/PageLayout.astro";
+import { isBulk, loadShopItems, priceLabel, type ShopItem } from "../../lib/shopItems";
+import shopStore from "../../assets/images/shop_store.jpg";
+// ファイルの名前と写っている物が入れ替わっている（shop_fuel＝薪の棚、shop_firewood＝炭と灯油の棚）。写っている物で使う
+import shelfFirewood from "../../assets/images/shop_fuel.jpg";
+import shelfCharcoal from "../../assets/images/shop_firewood.jpg";
 
-const checkoutSteps = [
-  { step: "OPEN",    desc: "ポータルの［セルフレジ］を押すと、カゴの画面が開きます。" },
-  { step: "SCAN",    desc: "［QR を読む］を押して、棚の値札の QR を読みます。1回読むと1つカゴに入ります（2袋なら2回読みます）。数はカゴの［−］［＋］でも変えられます。" },
-  { step: "WEIGH",   desc: "量り売りの薪（1kg 100円）は、秤で量ってから［薪量り売り］で秤の表示を撮ります。読み取った重さを確かめて［この重量で購入する］を押すと、カゴに入ります。重さは 0.01kg の桁を切り捨てて計算します。秤の使い方は、薪小屋の掲示でご案内しています。" },
-  { step: "PAY",     desc: "ライトフォレストの受付の前にある端末の前で、［カードで払う］［電子マネーで払う］［QR コードで払う］のどれかを押します。端末に金額が出たら、タッチするか、端末の QR コードを決済アプリで読み取るとお支払いが済みます。ほかのお客様がお会計中のときは、スマートフォンに順番が出ます。会員のご予約は、カゴの画面で会員ポイント（1pt＝1円）も使えます。現金はお使いいただけません。" },
-  { step: "PICK UP", desc: "お支払いが済むと、スマートフォンに明細が出ます。商品はそのままお持ち帰りいただけます。" },
-];
+// 品の名前・値段・単位は App の商品マスタの版から入れる（src/lib/shopItems.ts）。ここに品名や金額を書かない
+const shop = await loadShopItems();
 
-const shopCategories = [
+// 量り売りの品の説明（item_id で引く。金額は書かない。説明の無い品は空欄）
+// 生ビールは重量(g)量り売り。泡で容積が計れないため ml に変更しないこと（spec §11.2）
+const BEER_BULK_ID = 44;
+const bulkNotes: Record<number, string> = {
+  [BEER_BULK_ID]: "マイグラス持参歓迎",
+  86: "オイルランタン用",
+  92: "家庭用20L缶から給油",
+};
+
+// 分類の下に添える一言（その分類に item_id の品があるときだけ出す。金額は書かない）
+// 生ビールの銘柄とプラカップでの販売（2026-11 にトップから移した）
+const categoryNotes: { itemId: number; text: string; link?: { href: string; text: string }; after?: string }[] = [
   {
-    emoji: "🍺",
-    title: "ドリンク",
-    lines: [
-      "ビール：生ビール、サッポロ黒ラベル、ハイネケン、コロナ、各種缶ビール",
-      "生ビール　メガ 1,000円／大 800円／中 600円／小 400円",
-      // 生ビールの銘柄とプラカップでの販売（2026-11 にトップから移した）。
-      // マイグラスの量り売りは、下の「量り売り」（#bulk）へリンクする。値段はここに書かない（単位は g。spec §11.2）
-      {
-        text: "キリン一番搾り、または晴れ風。手ぶらでも大丈夫。プラカップでの販売もあります。マイグラスを持ってきた方には、",
-        link: { href: "#bulk", text: "重さで量り売り" },
-        after: "もしています。",
-      },
-      "ハイボール・チューハイ：氷結、本絞り、翠ジンソーダ、ホワイトホース",
-      "ノンアルコール：ゼロイチ",
-      "ソフトドリンク：コカ・コーラ、ファンタ、アクエリアス、お〜いお茶、カルピス、ライフガード、龍門サイダー、タリーズコーヒー、炭酸水、ミネラルウォーター",
-    ],
-  },
-  {
-    emoji: "🔥",
-    title: "焚き火・着火",
-    lines: [
-      "着火剤、ジェル型着火剤、文化焚き付け、チャッカマスター、ハイチャッカー、マッチ",
-    ],
-  },
-  {
-    emoji: "⛽",
-    title: "燃料・ガス・炭",
-    lines: [
-      "ガス缶：CB缶（IWATANI / SOTO）、OD缶（250ml / 500ml / SOTOトリプル）",
-      "炭：木炭3kg、おが備長炭3kg、キングスフォードチャコール、ウェーバーチャコール",
-    ],
-  },
-  {
-    emoji: "🥬",
-    title: "食材",
-    lines: [
-      "食材の取り扱いは基本的にありません。食材はご持参ください。",
-    ],
-  },
-  {
-    emoji: "🕯",
-    title: "ローソク・灯り",
-    lines: [
-      "ローソク、サクラの円盤ローソク、エクストラバージンオイル",
-    ],
-  },
-  {
-    emoji: "🛠",
-    title: "消耗品・その他",
-    lines: [
-      "BBQアミ、丸アミ、乾電池（時価）、氷、マシュマロ、コーヒー生豆、蚊取り線香、ミニスウェーデントーチ、ヤギの餌",
-    ],
+    itemId: 40,
+    text: "生ビールは、キリン一番搾り、または晴れ風。手ぶらでも大丈夫。プラカップでの販売もあります。マイグラスを持ってきた方には、",
+    link: { href: "#bulk", text: "重さで量り売り" },
+    after: "もしています。",
   },
 ];
 
-const bulkSales = [
-  // 生ビールは重量(g)量り売り。泡で容積が計れないため ml に変更しないこと
-  { item: "生ビール",                 unit: "1g",  price: "¥1",   note: "マイグラス持参歓迎" },
-  { item: "パラフィンオイル（燃料用）", unit: "1g",  price: "¥3",   note: "オイルランタン用" },
-  { item: "灯油",                     unit: "1L",  price: "¥150", note: "家庭用20L缶から給油" },
+// 分類の合間の写真（その分類に item_id の品があるときだけ、品の一覧の上に出す）
+const categoryPhotos = [
+  { itemId: 64, src: shelfFirewood, alt: "売店の外の棚。色ごとに袋に詰めた薪が積まれている" },
+  { itemId: 88, src: shelfCharcoal, alt: "売店の棚に並ぶ木炭の箱とチャコールブリケット、灯油ストーブ" },
 ];
+
+const bulkItems = shop.items.filter(isBulk);
+const beerBulk = bulkItems.find((it) => it.itemId === BEER_BULK_ID);
+
+const hasId = (items: ShopItem[], id: number) => items.some((it) => it.itemId === id);
+
+const DESCRIPTION =
+  "里山パークおいらの森の売店で扱う品と値段の一覧。ビール・ソフトドリンク・ガス缶・炭・着火剤など、キャンプで足りない物の補充に。生ビール・灯油などの量り売りと、6:00〜21:00 のセルフレジもご案内します。";
+
+const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
+const accentLinkCls =
+  "text-[color:var(--light-accent)] underline underline-offset-4 transition hover:opacity-80";
 ---
 
 <PageLayout
   title="売店 | 里山パークおいらの森"
-  description="場内売店のご案内。ビール・ソフトドリンク・炭・薪など、忘れ物や現地での補充にご活用ください。"
+  description={DESCRIPTION}
   lastUpdated="2026年12月"
 >
   <Fragment slot="head">
@@ -84,112 +59,163 @@ const bulkSales = [
       "@context": "https://schema.org",
       "@type": "ItemList",
       "name": "おいらの森 売店 取り扱い商品",
-      "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "生ビール（量り売り）" },
-        { "@type": "ListItem", "position": 2, "name": "薪（場内販売）" },
-        { "@type": "ListItem", "position": 3, "name": "木炭（3kg）" },
-        { "@type": "ListItem", "position": 4, "name": "おが備長炭（3kg）" },
-        { "@type": "ListItem", "position": 5, "name": "CB缶ガス" }
-      ]
+      "itemListElement": shop.items.map((it, i) => ({
+        "@type": "ListItem",
+        "position": i + 1,
+        "name": it.name,
+      })),
     })} />
   </Fragment>
 
-  {/* ページヘッダー */}
-  <div class="mb-10 border-b border-zinc-200 pb-8">
-    <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">Shop</p>
-    <h1 class="mt-3 text-3xl font-semibold text-zinc-800 md:text-4xl">売店</h1>
-    <p class="mt-4 max-w-2xl text-base leading-loose text-zinc-600">
-      キャンプに必要なひと通りを揃えています。
-    </p>
-    <p class="mt-4 max-w-2xl text-base leading-loose text-zinc-600">
-      売店は受付にあります。営業時間は 9:00〜17:30 で、生ビールもこの時間にお出しします。イベントの日などは、時間外でもお出しすることがあります。セルフレジは 21:00 まで営業します（使い方は下の「セルフレジの使い方」をご覧ください）。
-    </p>
-  </div>
+  <div class="mx-auto max-w-[960px]">
+    {/* ページヘッダー */}
+    <div class="mb-16">
+      <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">Shop</p>
+      <h1 class="mt-3 text-3xl font-semibold text-zinc-800 md:text-4xl">売店</h1>
+      <p class="mt-4 max-w-2xl text-base leading-loose text-zinc-600">
+        キャンプに必要なひと通りを揃えています。
+      </p>
+      <Picture
+        src={shopStore}
+        formats={["avif", "webp"]}
+        widths={[640, 960, 1440, 1920]}
+        sizes="(max-width: 1000px) 100vw, 960px"
+        alt="木立の中にある売店。軒に電球が灯っている"
+        loading="eager"
+        fetchpriority="high"
+        class="mt-8 aspect-[16/9] w-full object-cover"
+      />
+      <p class="mt-8 max-w-2xl text-base leading-loose text-zinc-600">
+        売店は受付にあります。営業時間は 9:00〜17:30 で、生ビールもこの時間にお出しします。イベントの日などは、時間外でもお出しすることがあります。セルフレジは 21:00 まで営業します（<a href="#selfreg" class={linkCls}>下の「セルフレジ」</a>をご覧ください）。
+      </p>
 
-  {/* 取り扱い商品 */}
-  <section class="mb-14">
-    <h2 class="mb-6 text-xl font-semibold text-zinc-800">取り扱い商品</h2>
-    <div class="space-y-0">
-      {shopCategories.map((cat) => (
-        <div class="border-t border-zinc-200 py-6">
-          <h3 class="mb-3 text-base font-semibold text-zinc-700">
-            {cat.emoji}&nbsp;{cat.title}
-          </h3>
-          <div class="space-y-2">
-            {cat.lines.map((line) => (
-              <p class="text-sm leading-loose text-zinc-600">
-                {typeof line === "string" ? (
-                  line
-                ) : (
-                  <>{line.text}<a href={line.link.href} class="underline underline-offset-4 transition hover:text-zinc-800">{line.link.text}</a>{line.after}</>
-                )}
+      {/* お支払い */}
+      <p class="mt-6 max-w-2xl text-sm leading-loose text-zinc-600">
+        <span class="mr-3 text-xs tracking-[0.2em] text-zinc-400">お支払い</span>お支払いは、チェックインのご精算と同じ方法でお受けします。<a href="/reservation-guide/#price" class={`${accentLinkCls} whitespace-nowrap`}>使えるお支払い方法<span aria-hidden="true" class="link-arrow">&nbsp;→</span></a>
+      </p>
+    </div>
+
+    {/* 取り扱い商品 */}
+    <section id="items" class="mb-20">
+      <h2 class="text-2xl font-semibold text-zinc-800">取り扱い商品</h2>
+      <p class="mt-3 text-sm leading-loose text-zinc-500">値段はすべて税込です。</p>
+      <nav class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="商品の分類">
+        {shop.categories.map((cat, i) => (
+          <a href={`#cat-${i + 1}`} class="inline-flex min-h-[44px] items-center text-zinc-600 underline decoration-zinc-300 underline-offset-4 transition hover:text-zinc-900 hover:decoration-zinc-500">
+            {cat.name}
+          </a>
+        ))}
+      </nav>
+
+      {shop.categories.map((cat, i) => {
+        const photos = categoryPhotos.filter((p) => hasId(cat.items, p.itemId));
+        const notes = categoryNotes.filter((n) => hasId(cat.items, n.itemId));
+        const hasFirewood = cat.items.some((it) => it.firewood);
+        return (
+          <div id={`cat-${i + 1}`} class="mt-16">
+            <h3 class="flex items-baseline gap-4 text-xl font-semibold text-zinc-800">
+              <span class="text-xs font-normal tabular-nums tracking-[0.2em] text-[color:var(--light-accent)]">{String(i + 1).padStart(2, "0")}</span>
+              {cat.name}
+            </h3>
+            {photos.length > 0 && (
+              <div class={`mt-6 grid gap-3 sm:gap-5 ${photos.length > 1 ? "grid-cols-2" : ""}`}>
+                {photos.map((p) => (
+                  <Picture
+                    src={p.src}
+                    formats={["avif", "webp"]}
+                    widths={[480, 720, 960]}
+                    sizes={photos.length > 1 ? "(max-width: 1000px) 50vw, 470px" : "(max-width: 1000px) 100vw, 960px"}
+                    alt={p.alt}
+                    loading="lazy"
+                    class="aspect-[16/9] w-full object-cover"
+                  />
+                ))}
+              </div>
+            )}
+            <ul class="mt-6 grid gap-x-14 md:grid-cols-2">
+              {cat.items.map((it) => {
+                const price = priceLabel(it);
+                return (
+                  <li class="flex items-baseline gap-3 py-2.5 text-[15px] leading-relaxed">
+                    {it.firewood ? (
+                      <>
+                        <a href="/firewood/" class={`min-w-0 ${accentLinkCls}`}>{it.name}</a>
+                        <span class="ml-auto shrink-0 text-xs text-zinc-400" aria-hidden="true">→</span>
+                      </>
+                    ) : (
+                      <>
+                        <span class="min-w-0 text-zinc-700">{it.name}</span>
+                        <span class="min-w-4 flex-1 translate-y-[-0.3em] border-b border-dotted border-zinc-300" aria-hidden="true"></span>
+                        <span class="shrink-0 whitespace-nowrap tabular-nums text-zinc-800">
+                          {price ?? "時価"}
+                        </span>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            {hasFirewood && (
+              <p class="mt-4 text-sm leading-loose text-zinc-500">
+                薪の値段と買い方は、「<a href="/firewood/" class={linkCls}>こだわりの薪販売</a>」でご案内しています。
+              </p>
+            )}
+            {notes.map((n) => (
+              <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
+                {n.text}{n.link && <a href={n.link.href} class={linkCls}>{n.link.text}</a>}{n.after}
               </p>
             ))}
           </div>
-          {cat.note && (
-            <p class="mt-2 text-xs text-zinc-400">{cat.note}</p>
-          )}
-        </div>
-      ))}
-      <div class="border-t border-zinc-200" />
-    </div>
-    <p class="mt-4 text-xs leading-relaxed text-zinc-400">
-      ※ 在庫状況により売り切れの場合がございます。ご容赦ください。
+        );
+      })}
+
+      <p class="mt-12 text-xs leading-relaxed text-zinc-400">
+        ※ 在庫状況により売り切れの場合がございます。ご容赦ください。
+      </p>
+    </section>
+
+    {/* 量り売り */}
+    {bulkItems.length > 0 && (
+      <section class="mb-20">
+        {/* ほかのページと上のアルコール類の「重さで量り売り」から飛ぶ先。全体の CSS は section・div の id にしかヘッダーぶんの余白を付けないため、
+            この見出しにだけ同じ量（ヘッダーの高さ＋16px）を付ける */}
+        <h2 id="bulk" class="scroll-mt-[calc(var(--header-height)+16px)] text-2xl font-semibold text-zinc-800">量り売り</h2>
+        <p class="mt-3 mb-6 text-sm leading-loose text-zinc-500">計量販売。必要な分だけを、余さず。</p>
+        <table class="w-full text-[15px]">
+          <tbody class="divide-y divide-zinc-200 border-y border-zinc-200">
+            {bulkItems.map((it) => (
+              <tr>
+                <th scope="row" class="py-4 pr-4 text-left align-baseline font-normal text-zinc-700">
+                  {it.name}
+                  {bulkNotes[it.itemId] && (
+                    <span class="mt-0.5 block text-xs text-zinc-400 sm:hidden">{bulkNotes[it.itemId]}</span>
+                  )}
+                </th>
+                <td class="hidden py-4 pr-4 align-baseline text-sm text-zinc-400 sm:table-cell">{bulkNotes[it.itemId] ?? ""}</td>
+                <td class="whitespace-nowrap py-4 text-right align-baseline tabular-nums text-zinc-800">{priceLabel(it)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {beerBulk && beerBulk.price !== null && (
+          <p class="mt-4 text-xs leading-relaxed text-zinc-400">
+            ※ 生ビールは、泡で量(かさ)が読めないので重さで計ります。1{beerBulk.unitName}＝{beerBulk.price.toLocaleString("ja-JP")}円。
+          </p>
+        )}
+      </section>
+    )}
+
+    {/* セルフレジ（ほかのページから #selfreg でリンクされている） */}
+    <section id="selfreg" class="mb-16">
+      <h2 class="text-2xl font-semibold text-zinc-800">セルフレジ</h2>
+      <p class="mt-5 max-w-2xl text-sm leading-loose text-zinc-600">
+        受付の売店が閉まっている時間も、セルフレジは 6:00〜21:00 に営業します。ご滞在中のお客様は、ポータルからスマートフォンで薪・着火剤・木炭などをお買い求めいただけます。使い方は「<a href="/portal-guide/#selfreg" class={linkCls}>ポータルサイトの使い方</a>」でご案内しています。
+      </p>
+    </section>
+
+    {/* お問い合わせ */}
+    <p class="text-sm text-zinc-500">
+      商品の在庫・リクエストなどはスタッフまでお声がけください。
     </p>
-  </section>
-
-  {/* セルフレジの使い方 */}
-  <section id="selfreg" class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">セルフレジの使い方</h2>
-    <p class="mb-5 text-sm leading-loose text-zinc-600">
-      セルフレジは 6:00〜21:00 に営業します。受付の売店（9:00〜17:30）が閉まっている時間も、ご滞在中のお客様はスマートフォンで薪・着火剤・木炭などをお買い求めいただけます。セルフレジは、ご予約のお客様のポータルからお使いいただけます。お連れ様も、ポータルの QR を読めばお使いいただけます。
-    </p>
-    <ol class="divide-y divide-zinc-100 border-y border-zinc-200">
-      {checkoutSteps.map((s, i) => (
-        <li class="grid grid-cols-[1.5rem_5rem_1fr] items-baseline gap-4 py-5 sm:grid-cols-[1.5rem_7rem_1fr]">
-          <span class="text-sm tabular-nums text-zinc-400">{i + 1}</span>
-          <span class="text-sm font-semibold tracking-[0.14em] text-zinc-700">{s.step}</span>
-          <span class="text-sm leading-relaxed text-zinc-600">{s.desc}</span>
-        </li>
-      ))}
-    </ol>
-    <div class="mt-4 space-y-1">
-      <p class="text-xs leading-relaxed text-zinc-400">※値段は、カゴに入れた時点の金額で計算します。</p>
-      <p class="text-xs leading-relaxed text-zinc-400">※ご来場日の前・ご滞在の後・受付でのご精算の前・サイトインの前・営業時間の外は、［セルフレジ］が灰色になり、お使いいただけません。</p>
-      <p class="text-xs leading-relaxed text-zinc-400">※iPhone は、QR を読んだときに震えません。音と画面の表示でお知らせします（消音のときは音も鳴りません）。</p>
-      <p class="text-xs leading-relaxed text-zinc-400">※返品は、受付の営業時間（9:00〜17:30）に受付でお受けします。</p>
-    </div>
-  </section>
-
-  {/* 量り売り */}
-  <section class="mb-14">
-    {/* 上のドリンクの「重さで量り売り」から飛ぶ先。全体の CSS は section・div の id にしかヘッダーぶんの余白を付けないため、
-        この見出しにだけ同じ量（ヘッダーの高さ＋16px）を付ける */}
-    <h2 id="bulk" class="mb-1 scroll-mt-[calc(var(--header-height)+16px)] text-xl font-semibold text-zinc-800">⚗️&nbsp;量り売り</h2>
-    <p class="mb-5 text-sm text-zinc-500">計量販売。必要な分だけを、余さず。</p>
-    <div class="overflow-x-auto border-y border-zinc-200">
-      <table class="w-full min-w-[320px] text-sm">
-        <tbody class="divide-y divide-zinc-100">
-          {bulkSales.map((row) => (
-            <tr class="transition hover:bg-zinc-50">
-              <td class="py-3 pl-4 pr-2 text-zinc-700">{row.item}</td>
-              <td class="py-3 px-2 text-zinc-400">{row.note}</td>
-              <td class="py-3 pl-2 pr-4 text-right font-medium text-zinc-700">
-                {row.price}&thinsp;<span class="font-normal text-zinc-400">/ {row.unit}</span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    <p class="mt-4 text-xs leading-relaxed text-zinc-400">
-      ※ 生ビールは、泡で量(かさ)が読めないので重さで計ります。1g＝1円。
-    </p>
-  </section>
-
-  {/* お問い合わせ */}
-  <p class="text-sm text-zinc-500">
-    商品の在庫・リクエストなどはスタッフまでお声がけください。
-  </p>
-
+  </div>
 </PageLayout>
