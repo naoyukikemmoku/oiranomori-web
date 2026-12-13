@@ -11,7 +11,7 @@ import firewoodMoisture from "../../assets/images/firewood_moisture.jpg";
 import firewoodSplitting from "../../assets/images/firewood_splitting.jpg";
 
 const speciesCards = [
-  { name: "スギ",               bag: "黄袋", size: "40cm",    weight: "3kg",  price: "¥770",   durability: 1, power: 5, ignition: 5, ember: 1, desc: "燃えやすさNo.1。焚きつけに最適。一気に火力を上げたい時に。" },
+  { name: "スギ",               bag: "白袋", size: "40cm",    weight: "3kg",  price: "¥770",   durability: 1, power: 5, ignition: 5, ember: 1, desc: "燃えやすさNo.1。焚きつけに最適。一気に火力を上げたい時に。" },
   { name: "ヒノキ",             bag: "黄袋", size: "40cm",    weight: "3kg",  price: "¥770",   durability: 2, power: 5, ignition: 4, ember: 1, desc: "燃えやすいがスギより長持ち。割った瞬間に広がる爽やかな香りは、準備の時間を豊かにします。" },
   { name: "ヤマザクラ",         bag: "赤袋", size: "40cm",    weight: "5kg",  price: "¥880",   durability: 3, power: 4, ignition: 3, ember: 3, desc: "煙の刺激が少なく、料理（ピザ・燻製）にも。焚き火の香りに彩りを添えるオールマイティな一束。" },
   { name: "コナラ",             bag: "青袋", size: "40cm",    weight: "5kg",  price: "¥880",   durability: 4, power: 3, ignition: 2, ember: 4, desc: "「薪の王道」。密度が高く、安定した熱量が長時間続きます。迷ったらこれ。" },
@@ -103,7 +103,7 @@ const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
             title: "セルフ量り売り",
             subtitle: "広葉樹ミックス",
             price: "¥100 / kg",
-            note: "10kg 以上は100円未満切り捨て",
+            note: "10kg 未満は10円未満、10kg 以上は100円未満を切り捨てます",
             desc: "好きな薪を、必要な分だけ。少量からでもご購入いただけます。迷ったらこれが一番のおすすめです。薪棚から自分で選ぶ愉しみを。",
             img: null,
           },
