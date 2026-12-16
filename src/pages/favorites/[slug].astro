@@ -1,4 +1,6 @@
 ---
+import FavoriteGallery from "../../components/favorites/FavoriteGallery.astro";
+import FavoritePhoto from "../../components/favorites/FavoritePhoto.astro";
 import FavoriteShopLinks from "../../components/favorites/FavoriteShopLinks.astro";
 import FavoriteText from "../../components/favorites/FavoriteText.astro";
 import FavoritesLayout from "../../layouts/FavoritesLayout.astro";
@@ -9,6 +11,7 @@ import {
 	loadFavorites,
 	makerLine,
 	monthLabel,
+	otherPhotos,
 	resolveStories,
 	STATUS_LABEL,
 	storiesWith,
@@ -109,7 +112,6 @@ if (props.kind === "item") {
 	};
 }
 
-const bodyClass = "text-[15px] leading-loose text-zinc-600 md:text-base";
 const h2Class = "text-xl font-semibold leading-snug text-zinc-800 md:text-2xl";
 const linkClass =
 	"underline underline-offset-4 text-[color:var(--light-accent)] transition hover:opacity-80";
@@ -127,6 +129,7 @@ const linkClass =
     const it = props.item;
     const maker = makerLine(it);
     const related = storiesWith(stories, it);
+    const face = it.photos[0];
     return (
       <article class="max-w-2xl pt-6 md:pt-12">
         <p class="text-xs tracking-[0.18em] text-zinc-500">
@@ -135,15 +138,10 @@ const linkClass =
         <h1 class="mt-3 text-2xl font-semibold leading-snug text-zinc-800 md:text-3xl">{it.name}</h1>
         {maker && <p class="mt-3 text-sm tracking-[0.04em] text-zinc-500">{maker}</p>}
 
-        {it.photos.length > 0 && (
-          <div class="mt-8 space-y-4">
-            {it.photos.map((src, i) => (
-              <img src={src} alt={i === 0 ? it.name : ""} width="1200" height="900" loading={i === 0 ? "eager" : "lazy"} decoding="async" class="w-full object-cover" />
-            ))}
-          </div>
-        )}
+        {/* 顔の写真（photo_ids の1つ目）を大きく1枚。無ければ何も出さない */}
+        {face && <FavoritePhoto photo={face} eager class="mt-8" />}
 
-        <FavoriteText text={it.introText} class="mt-8" />
+        <FavoriteText text={it.introText} photos={fav.photos} class="mt-8" />
 
         {it.logs.length > 0 && (
           <section class="mt-12">
@@ -158,6 +156,8 @@ const linkClass =
             </ul>
           </section>
         )}
+
+        <FavoriteGallery photos={otherPhotos(it)} class="mt-12" />
 
         <FavoriteShopLinks item={it} class="mt-10" />
 
@@ -186,11 +186,13 @@ const linkClass =
         <header class="max-w-2xl">
           <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">OIRA'S FAVORITES</p>
           <h1 class="mt-3 text-2xl font-semibold leading-snug text-zinc-800 md:text-4xl">{st.title}</h1>
-          <p class="mt-6 text-[15px] leading-loose text-zinc-700 md:text-base">{st.lead}</p>
+          <FavoriteText text={st.lead} photos={fav.photos} class="mt-6" pClass="text-[15px] leading-loose text-zinc-700 md:text-base" />
         </header>
 
         {st.blocks.map((b) =>
-          b.kind === "table" ? (
+          b.kind === "text" ? (
+            <FavoriteText text={b.text} photos={fav.photos} class="mt-14 max-w-2xl md:mt-20" />
+          ) : b.kind === "table" ? (
             <section class="mt-14 md:mt-20">
               <h2 class={h2Class}>{b.heading}</h2>
               {/* スマホ幅では横にスクロールする箱に入れる（キーボードでも動かせるように tabindex） */}
@@ -213,30 +215,39 @@ const linkClass =
                 </table>
               </div>
             </section>
-          ) : (
+          ) : b.kind === "items" ? (
             <section class="mt-16 max-w-2xl md:mt-24">
               <h2 class={h2Class}>{b.heading}</h2>
-              {b.lead && <p class={`mt-5 ${bodyClass}`}>{b.lead}</p>}
+              <FavoriteText text={b.lead ?? null} photos={fav.photos} class="mt-5" />
               <div class="mt-6 divide-y divide-zinc-200 border-y border-zinc-200">
                 {b.items.map((it) => {
                   const maker = makerLine(it);
-                  return (
-                    <div class="py-8">
+                  const face = it.photos[0];
+                  const head = (
+                    <>
                       <h3 class="text-lg font-semibold leading-snug text-zinc-800">
                         <a href={`/favorites/${it.id}/`} class="underline decoration-zinc-300 underline-offset-4 transition hover:text-[color:var(--light-accent)] hover:decoration-[color:var(--light-accent)]">{it.name}</a>
                       </h3>
                       {maker && <p class="mt-2 text-sm tracking-[0.04em] text-zinc-500">{maker}</p>}
-                      {it.photos[0] && (
-                        <img src={it.photos[0]} alt={it.name} width="1200" height="900" loading="lazy" decoding="async" class="mt-5 w-full object-cover" />
-                      )}
-                      <FavoriteText text={it.introText} class="mt-5" />
+                    </>
+                  );
+                  return (
+                    <div class="py-8">
+                      {/* 品名の左に顔の写真の小さい写し（無ければ今のまま） */}
+                      {face ? (
+                        <div class="flex items-start gap-4">
+                          <img src={face.thumbUrl} alt={face.alt} width={face.thumbWidth} height={face.thumbHeight} loading="lazy" decoding="async" class="block h-auto w-16 shrink-0 md:w-20" />
+                          <div class="min-w-0">{head}</div>
+                        </div>
+                      ) : head}
+                      <FavoriteText text={it.introText} photos={fav.photos} class="mt-5" />
                       <FavoriteShopLinks item={it} class="mt-6" />
                     </div>
                   );
                 })}
               </div>
             </section>
-          )
+          ) : null
         )}
 
         <p class="mt-16 text-[15px] md:text-base">

@@ -1,0 +1,35 @@
+---
+// 愛用品の写真1枚（1品のページの顔・紹介文と話の原稿の [写真N] の行）。説明があれば写真の下に小さく。
+// 切り抜かない（写真の比率のまま）。本文の列の幅いっぱいまで・高さは画面の 8 割まで（/forest-daily/ の映像と同じ）・左に寄せる。
+// 箱の大きさは width・height から先に決まるので、読み込みでページがずれない。
+import type { FavoritePhoto } from "../../lib/favorites";
+
+interface Props {
+	photo: FavoritePhoto;
+	/** ファーストビューの写真（1品のページの顔）だけ true：先に読む */
+	eager?: boolean;
+	class?: string;
+}
+
+const { photo, eager = false, class: className = "" } = Astro.props;
+// 本文の列は 768px 以上で 672px（max-w-2xl）、それより狭いと画面の幅から左右の余白（px-4）を引いた幅
+const sizes = "(min-width: 768px) 672px, calc(100vw - 2rem)";
+---
+
+<figure class={className}>
+  <img
+    src={photo.url}
+    srcset={`${photo.thumbUrl} ${photo.thumbWidth}w, ${photo.url} ${photo.width}w`}
+    sizes={sizes}
+    alt={photo.alt}
+    width={photo.width}
+    height={photo.height}
+    loading={eager ? "eager" : "lazy"}
+    fetchpriority={eager ? "high" : undefined}
+    decoding="async"
+    class="block h-auto max-h-[80vh] w-full object-contain object-left"
+  />
+  {photo.caption && (
+    <figcaption class="mt-2 text-xs leading-relaxed tracking-[0.04em] text-zinc-500">{photo.caption}</figcaption>
+  )}
+</figure>

@@ -6,6 +6,7 @@ import {
 	loadFavorites,
 	monthLabel,
 	resolveStories,
+	textLines,
 } from "../../lib/favorites";
 
 // おいらの愛用品の入口。品は OirasApp の「HP に出す版」から、話は src/data/favorite-stories/ の原稿から作る
@@ -125,8 +126,12 @@ const h2Class = "text-xl font-semibold leading-snug text-zinc-800 md:text-2xl";
         {stories.map((s) => (
           <li class="sm:border-b sm:border-zinc-200">
             <a href={`/favorites/${s.slug}/`} class="group block py-6">
+              {/* 原稿の中の最初の [写真N] の写真の小さい写し。無ければ今のまま */}
+              {s.firstPhoto && (
+                <img src={s.firstPhoto.thumbUrl} alt={s.firstPhoto.alt} width={s.firstPhoto.thumbWidth} height={s.firstPhoto.thumbHeight} loading="lazy" decoding="async" class="mb-4 block h-auto w-full" />
+              )}
               <span class="block text-lg font-semibold leading-snug text-zinc-800 underline decoration-zinc-300 underline-offset-4 transition group-hover:text-[color:var(--light-accent)] group-hover:decoration-[color:var(--light-accent)]">{s.title}</span>
-              <span class="mt-3 block text-sm leading-loose text-zinc-600">{s.lead}</span>
+              <span class="mt-3 block text-sm leading-loose text-zinc-600">{textLines(s.lead).join("")}</span>
               <span class="mt-3 block text-xs tracking-[0.08em] text-zinc-500">{s.fields.map((f) => f.name).join("・")}　{s.items.length}品</span>
               <span class="mt-3 inline-block text-sm text-[color:var(--light-accent)] underline underline-offset-4 transition group-hover:opacity-80">
                 話を読む<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
@@ -150,8 +155,9 @@ const h2Class = "text-xl font-semibold leading-snug text-zinc-800 md:text-2xl";
             return (
               <li class="sm:border-b sm:border-zinc-200">
                 <a href={`/favorites/${it.id}/`} class="group block py-5">
+                  {/* 顔の写真（photo_ids の1つ目）の小さい写し。切り抜かない。無ければ今のまま */}
                   {it.photos[0] && (
-                    <img src={it.photos[0]} alt="" width="800" height="600" loading="lazy" decoding="async" class="mb-4 aspect-[4/3] w-full object-cover" />
+                    <img src={it.photos[0].thumbUrl} alt={it.photos[0].alt} width={it.photos[0].thumbWidth} height={it.photos[0].thumbHeight} loading="lazy" decoding="async" class="mb-4 block h-auto w-full" />
                   )}
                   <span class="block font-semibold leading-snug text-zinc-800 underline decoration-zinc-300 underline-offset-4 transition group-hover:text-[color:var(--light-accent)] group-hover:decoration-[color:var(--light-accent)]">{it.name}</span>
                   {it.maker && <span class="mt-1.5 block text-xs tracking-[0.06em] text-zinc-500">{it.maker}</span>}

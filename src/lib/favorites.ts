@@ -1,18 +1,23 @@
 // おいらの愛用品（/favorites/）の材料＝OirasApp の「HP に出す版」（愛用品の管理画面の［HP に出す版を作る］で切り出す）。
 // ビルドのときにだけ読む（ブラウザでは読まない）。読めない・知らない format・形が外れたら throw してビルドを止める
 // （空や古い形で公開しない。Cloudflare Pages は前に成功したビルドを出し続ける）。場内マップ（campMap.ts）と同じ作り。
-// 取り決めの正本は OirasApp 側：docs/spec_favorites.md §8・docs/ref_apis.md §7-4（hp_items.php）。
+// 取り決めの正本は OirasApp 側：docs/favorites/favorites_spec.md §8・§9（写真と format 2）・docs/ref_apis.md §7-4（hp_items.php）。
 // 1回のビルドで読むのは1回だけ（入口・1品・話のページが同じ版を指すように）。
 //
 // 話（/favorites/<英字の名前>/）の原稿は src/data/favorite-stories/<英字の名前>.ts に置く。
 // 原稿は品を favorite_id で呼び、品名・メーカー・型番・紹介文・購入先は版から差し込む。
-// 版に無い番号を呼んだらビルドを止める（resolveStories）。
+// 原稿の文には [写真N] の行を書ける（版の写真を番号で呼ぶ）。
+// 版に無い品の番号・写真の番号を呼んだらビルドを止める（resolveStories）。
 
+// 読む中身の形（format）。App が形を変えたら番号が上がる＝ここも合わせて直すまでビルドを止める。
+// format 2 ＝写真入り（App の既定は format 1 のままなので、?format=2 を付けて読む）
+const FORMAT = 2;
+
+// 手元の試験のときだけ、環境変数 FAVORITES_API_URL で読む先を替えられる（写真ありの仮の版を返す手元のサーバー）。
+// Cloudflare Pages には設定しない
 export const FAVORITES_URL =
-	"https://oiranomori.com/app/favorites/api/hp_items.php";
-
-// 読む中身の形（format）。App が形を変えたら番号が上がる＝ここも合わせて直すまでビルドを止める
-const FORMAT = 1;
+	process.env.FAVORITES_API_URL ||
+	`https://oiranomori.com/app/favorites/api/hp_items.php?format=${FORMAT}`;
 
 export type FavoriteStatus = "in_use" | "retired";
 
@@ -43,9 +48,25 @@ export type FavoriteItem = {
 	introText: string | null;
 	shops: FavoriteShop[];
 	logs: FavoriteLog[];
-	// 写真は後の回で App が photos のキーを足し format を上げる。今の版（format 1）には無いので空。
-	// 画面は写真があるときだけ出す（空の枠は出さない）
-	photos: string[];
+	/** その品に結びつけた公開の写真（並びの順）。1つ目が顔。無ければ空（画面は何も出さない） */
+	photos: FavoritePhoto[];
+};
+
+/** 版の写真1枚。url＝見る写し（長辺 1600）、thumbUrl＝小さい写し（長辺 600 ほど）。どちらも R2（media.oiranomori.jp） */
+export type FavoritePhoto = {
+	id: number;
+	url: string;
+	thumbUrl: string;
+	width: number;
+	height: number;
+	thumbWidth: number;
+	thumbHeight: number;
+	/** 写真の下に出す説明。空は null */
+	caption: string | null;
+	/** 結びつけた品（版に入る品だけ）。無ければ null */
+	favoriteId: number | null;
+	/** alt：説明、無ければ結びつけた品の名前、品に結びついていなければ空 */
+	alt: string;
 };
 
 export type Favorites = {
@@ -53,6 +74,8 @@ export type Favorites = {
 	createdAt: string;
 	fields: FavoriteField[];
 	items: FavoriteItem[];
+	/** 版に入った公開の写真すべて（品に結びつけていない写真も） */
+	photos: Map<number, FavoritePhoto>;
 };
 
 class FavoritesError extends Error {}
@@ -125,14 +148,40 @@ function parseLog(l: unknown, where: string): FavoriteLog {
 	};
 }
 
-function parsePhotos(o: Obj, where: string): string[] {
-	if (!("photos" in o)) return [];
-	const v = o.photos;
-	if (!Array.isArray(v)) fail(`${where} の photos が配列でない`);
-	return v.map((p, i) => {
-		if (typeof p !== "string" || !/^https:\/\/\S+$/.test(p))
-			fail(`${where} の photos[${i}] が https の URL でない`);
-		return p;
+function httpsUrl(o: Obj, k: string, where: string): string {
+	const v = str(o, k, where);
+	if (!/^https:\/\/\S+$/.test(v))
+		fail(`${where} の ${k} が https の URL でない`);
+	return v;
+}
+
+function parsePhoto(p: unknown, where: string): Omit<FavoritePhoto, "alt"> {
+	if (!isObj(p)) fail(`${where} がオブジェクトでない`);
+	if (!("favorite_id" in p)) fail(`${where} に favorite_id が無い`);
+	const fid = p.favorite_id;
+	if (
+		fid !== null &&
+		(typeof fid !== "number" || !Number.isInteger(fid) || fid < 1)
+	)
+		fail(`${where} の favorite_id が 1 以上の整数でも null でもない`);
+	return {
+		id: posInt(p, "photo_id", where),
+		url: httpsUrl(p, "url", where),
+		thumbUrl: httpsUrl(p, "thumb_url", where),
+		width: posInt(p, "width", where),
+		height: posInt(p, "height", where),
+		thumbWidth: posInt(p, "thumb_width", where),
+		thumbHeight: posInt(p, "thumb_height", where),
+		caption: strOrNull(p, "caption", where)?.trim() ?? null,
+		favoriteId: fid,
+	};
+}
+
+function parsePhotoIds(o: Obj, where: string): number[] {
+	return arr(o, "photo_ids", where).map((v, i) => {
+		if (typeof v !== "number" || !Number.isInteger(v) || v < 1)
+			fail(`${where} の photo_ids[${i}] が 1 以上の整数でない`);
+		return v;
 	});
 }
 
@@ -167,8 +216,16 @@ export function parseFavorites(body: unknown): Favorites {
 			`snapshot の item_count（${String(snap.item_count)}）と items の数（${rawItems.length}）が違う`,
 		);
 
+	const rawPhotos = arr(body, "photos", "応答");
+	if (snap.photo_count !== rawPhotos.length)
+		fail(
+			`snapshot の photo_count（${String(snap.photo_count)}）と photos の数（${rawPhotos.length}）が違う`,
+		);
+	const photoList = rawPhotos.map((p, i) => parsePhoto(p, `photos[${i}]`));
+
 	const seen = new Set<number>();
-	const items: FavoriteItem[] = rawItems.map((it, i) => {
+	const photoIdsOf = new Map<number, number[]>();
+	const parsed = rawItems.map((it, i) => {
 		const w = `items[${i}]`;
 		if (!isObj(it)) fail(`${w} がオブジェクトでない`);
 		const id = posInt(it, "favorite_id", w);
@@ -182,6 +239,7 @@ export function parseFavorites(body: unknown): Favorites {
 			fail(
 				`${w} の status が in_use でも retired でもない（${String(status)}）`,
 			);
+		photoIdsOf.set(id, parsePhotoIds(it, w));
 		return {
 			id,
 			name: str(it, "name", w),
@@ -195,11 +253,42 @@ export function parseFavorites(body: unknown): Favorites {
 				parseShop(s, `${w}.shops[${j}]`),
 			),
 			logs: arr(it, "logs", w).map((l, j) => parseLog(l, `${w}.logs[${j}]`)),
-			photos: parsePhotos(it, w),
 		};
 	});
 
-	return { snapshotId, createdAt, fields, items };
+	// 写真：番号は重ならない・結びつけた品は版に入る品・alt は説明→品名→空
+	const nameOf = new Map(parsed.map((it) => [it.id, it.name]));
+	const photos = new Map<number, FavoritePhoto>();
+	for (const p of photoList) {
+		if (photos.has(p.id)) fail(`photos の photo_id ${p.id} が重なっている`);
+		if (p.favoriteId !== null && !nameOf.has(p.favoriteId))
+			fail(`写真 ${p.id} の favorite_id ${p.favoriteId} が版の品に無い`);
+		const alt =
+			p.caption ??
+			(p.favoriteId !== null ? (nameOf.get(p.favoriteId) ?? "") : "");
+		photos.set(p.id, { ...p, alt });
+	}
+
+	const items: FavoriteItem[] = parsed.map((it) => {
+		const ids = photoIdsOf.get(it.id) ?? [];
+		if (new Set(ids).size !== ids.length)
+			fail(`品 ${it.id} の photo_ids に同じ番号が重なっている`);
+		const own = ids.map((pid) => {
+			const p = photos.get(pid);
+			if (!p) fail(`品 ${it.id} の photo_ids の写真 ${pid} が photos に無い`);
+			if (p.favoriteId !== it.id)
+				fail(
+					`品 ${it.id} の photo_ids の写真 ${pid} が別の品（${String(p.favoriteId)}）に結びついている`,
+				);
+			return p;
+		});
+		for (const pid of photoRefs(it.introText))
+			if (!photos.has(pid))
+				fail(`品 ${it.id} の紹介文が呼ぶ [写真${pid}] が photos に無い`);
+		return { ...it, photos: own };
+	});
+
+	return { snapshotId, createdAt, fields, items, photos };
 }
 
 async function fetchOnce(): Promise<unknown> {
@@ -283,8 +372,9 @@ export function shopLinks(item: FavoriteItem): ShopLink[] {
 // ───────────────────────────────────────────────────────────────
 
 /**
- * 紹介文・記録の文を段落と行に分ける（改行を保つ）。空行＝段落の区切り（<p>）、
+ * 記録の文を段落と行に分ける（改行を保つ）。空行＝段落の区切り（<p>）、
  * 段落の中の改行＝行の区切り（<br />）。入口の紹介文と同じ決まり。
+ * 記録の文は写真の行を持たない（App の写真の行は紹介文と話の原稿だけ）。紹介文・原稿は textParts
  */
 export function textParagraphs(text: string | null): string[][] {
 	if (!text) return [];
@@ -300,9 +390,63 @@ export function textParagraphs(text: string | null): string[][] {
 		.filter((lines) => lines.length > 0);
 }
 
-/** 空でない行をすべて（meta description 用） */
+// 写真の行：[写真12] だけの1行（前後の空白は可・半角の角かっこと半角の数字だけ）。
+// App の決まり（src/Favorites/FavoritesPhotos.php の MARKER_RE）と同じ式。行の途中・全角の書き方は文のまま
+const PHOTO_LINE = /^[\s\p{Z}]*\[写真([1-9][0-9]{0,8})\][\s\p{Z}]*$/u;
+
+/** その行が写真の行なら写真の番号、違えば null */
+export function photoLineId(line: string): number | null {
+	const m = PHOTO_LINE.exec(line);
+	return m ? Number(m[1]) : null;
+}
+
+export type TextPart =
+	| { kind: "p"; lines: string[] }
+	| { kind: "photo"; photoId: number };
+
+/**
+ * 紹介文・話の原稿の文を、段落と写真に分ける。空行＝段落の区切り、段落の中の改行＝行の区切り（textParagraphs と同じ）。
+ * 写真の行は段落を分ける（前の行は1つの段落・写真・後の行は次の段落）
+ */
+export function textParts(text: string | null): TextPart[] {
+	if (!text) return [];
+	const parts: TextPart[] = [];
+	let lines: string[] = [];
+	const flush = () => {
+		if (lines.length) parts.push({ kind: "p", lines });
+		lines = [];
+	};
+	for (const raw of text.replace(/\r\n?/g, "\n").split("\n")) {
+		const pid = photoLineId(raw);
+		if (pid !== null) {
+			flush();
+			parts.push({ kind: "photo", photoId: pid });
+			continue;
+		}
+		const l = raw.trim();
+		if (l === "") flush();
+		else lines.push(l);
+	}
+	flush();
+	return parts;
+}
+
+/** 文が呼んでいる写真の番号（出てくる順・重なりあり） */
+export function photoRefs(text: string | null): number[] {
+	return textParts(text).flatMap((p) =>
+		p.kind === "photo" ? [p.photoId] : [],
+	);
+}
+
+/** 1品のページの「ほかの写真」：品の写真のうち、顔（1つ目）にも紹介文の中にも使っていないもの（並びの順） */
+export function otherPhotos(item: FavoriteItem): FavoritePhoto[] {
+	const inText = new Set(photoRefs(item.introText));
+	return item.photos.slice(1).filter((p) => !inText.has(p.id));
+}
+
+/** 写真の行を除いた、空でない行をすべて（meta description・カードの文の用） */
 export function textLines(text: string | null): string[] {
-	return textParagraphs(text).flat();
+	return textParts(text).flatMap((p) => (p.kind === "p" ? p.lines : []));
 }
 
 /** 紹介文の最初の行（入口のカードに出す） */
@@ -355,7 +499,7 @@ export type StoryTable = {
 	rows: { label: string; cells: string[] }[];
 };
 
-/** 品を番号（favorite_id）で呼ぶ節 */
+/** 品を番号（favorite_id）で呼ぶ節。lead には [写真N] の行を書ける */
 export type StoryItems = {
 	kind: "items";
 	heading: string;
@@ -363,10 +507,14 @@ export type StoryItems = {
 	items: number[];
 };
 
-export type StoryBlock = StoryTable | StoryItems;
+/** 文と写真だけ（[写真N] の行を書ける。空行＝段落の区切り） */
+export type StoryText = { kind: "text"; text: string };
+
+export type StoryBlock = StoryTable | StoryItems | StoryText;
 
 export type FavoriteStoryDraft = {
 	title: string;
+	/** 前置き（[写真N] の行を書ける） */
 	lead: string;
 	/** 公開した日（YYYY-MM-DD） */
 	published: string;
@@ -377,11 +525,14 @@ export type FavoriteStoryDraft = {
 
 export type ResolvedBlock =
 	| StoryTable
+	| StoryText
 	| (Omit<StoryItems, "items"> & { kind: "items"; items: FavoriteItem[] });
 
 export type FavoriteStory = Omit<FavoriteStoryDraft, "blocks"> & {
 	slug: string;
 	blocks: ResolvedBlock[];
+	/** 原稿の中の最初の [写真N] の写真（前置き→ブロックの順。品の紹介文の中の写真は数えない）。入口の話のカードに出す */
+	firstPhoto: FavoritePhoto | null;
 	/** 話に出てくる品（重なりなし・出てくる順） */
 	items: FavoriteItem[];
 	/** 話に出てくる品の分野（版の fields の順） */
@@ -417,7 +568,15 @@ export function resolveStories(fav: Favorites): FavoriteStory[] {
 				storyFail(slug, `${k} が YYYY-MM-DD でない`);
 		const seen = new Set<number>();
 		const used: FavoriteItem[] = [];
+		// 原稿の文が呼ぶ写真（前置き→ブロックの順）。版に無い番号はビルドを止める（品の番号と同じ）
+		const refs: number[] = [...photoRefs(d.lead)];
 		const blocks: ResolvedBlock[] = d.blocks.map((b, i) => {
+			if (b.kind === "text") {
+				if (typeof b.text !== "string" || b.text.trim() === "")
+					storyFail(slug, `blocks[${i}] の text が空`);
+				refs.push(...photoRefs(b.text));
+				return b;
+			}
 			if (b.kind === "table") {
 				for (const r of b.rows)
 					if (r.cells.length !== b.columns.length)
@@ -427,6 +586,7 @@ export function resolveStories(fav: Favorites): FavoriteStory[] {
 						);
 				return b;
 			}
+			refs.push(...photoRefs(b.lead ?? null));
 			const items = b.items.map((id) => {
 				const it = byId.get(id);
 				if (!it) storyFail(slug, `品 ${id} が版（${fav.snapshotId}）に無い`);
@@ -438,6 +598,9 @@ export function resolveStories(fav: Favorites): FavoriteStory[] {
 			});
 			return { ...b, items };
 		});
+		for (const pid of refs)
+			if (!fav.photos.has(pid))
+				storyFail(slug, `[写真${pid}] が版（${fav.snapshotId}）の写真に無い`);
 		const fieldCodes = new Set(used.map((it) => it.field));
 		return {
 			slug,
@@ -446,6 +609,7 @@ export function resolveStories(fav: Favorites): FavoriteStory[] {
 			published: d.published,
 			updated: d.updated,
 			blocks,
+			firstPhoto: refs.length ? (fav.photos.get(refs[0]) ?? null) : null,
 			items: used,
 			fields: fav.fields.filter((f) => fieldCodes.has(f.code)),
 		};

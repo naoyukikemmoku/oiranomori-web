@@ -1,0 +1,94 @@
+---
+// 1品のページの「ほかの写真」：顔にも紹介文の中にも使っていない品の写真を、小さい写しで並べる（高さをそろえて横に・折り返す）。
+// 押すと大きく見る：JavaScript が動けばページの上に <dialog>（Esc・「閉じる」・写真の外を押すと閉じる・閉じたら押した写真に戻る）。
+// JavaScript が無ければ、リンクで見る写しが開く。写真が無ければ見出しごと出さない。
+import type { FavoritePhoto } from "../../lib/favorites";
+
+interface Props {
+	photos: FavoritePhoto[];
+	class?: string;
+}
+
+const { photos, class: className = "" } = Astro.props;
+---
+
+{photos.length > 0 && (
+  <section class={className}>
+    <h2 class="text-base font-semibold text-zinc-700">ほかの写真</h2>
+    <ul class="mt-4 flex flex-wrap gap-2">
+      {photos.map((p, i) => (
+        <li>
+          <a
+            href={p.url}
+            class="block transition hover:opacity-80"
+            aria-label={`写真を大きく見る（${i + 1}枚目）${p.caption ? `：${p.caption}` : ""}`}
+            data-fav-photo
+            data-width={p.width}
+            data-height={p.height}
+            data-alt={p.alt}
+            data-caption={p.caption ?? ""}
+          >
+            <img
+              src={p.thumbUrl}
+              alt={p.alt}
+              width={p.thumbWidth}
+              height={p.thumbHeight}
+              loading="lazy"
+              decoding="async"
+              class="block h-24 w-auto md:h-36"
+            />
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <dialog
+      id="fav-viewer"
+      aria-label="写真"
+      class="m-auto max-h-[95vh] w-[calc(100%-2rem)] max-w-5xl bg-transparent p-0 text-zinc-100 backdrop:bg-black/85"
+    >
+      <p class="flex justify-end">
+        <button id="fav-viewer-close" type="button" class="px-1 py-2 text-sm tracking-[0.1em] text-zinc-300 underline underline-offset-4 hover:text-white">閉じる</button>
+      </p>
+      <img id="fav-viewer-img" alt="" class="mx-auto block h-auto max-h-[80vh] w-auto max-w-full" />
+      <p id="fav-viewer-caption" class="mt-2 text-sm leading-relaxed tracking-[0.04em]"></p>
+    </dialog>
+  </section>
+)}
+
+<script>
+  const viewer = document.getElementById("fav-viewer") as HTMLDialogElement | null;
+  const img = document.getElementById("fav-viewer-img") as HTMLImageElement | null;
+  const caption = document.getElementById("fav-viewer-caption");
+  let opener: HTMLElement | null = null;
+
+  if (viewer && img && caption && typeof viewer.showModal === "function") {
+    document.querySelectorAll<HTMLAnchorElement>("a[data-fav-photo]").forEach((a) => {
+      a.addEventListener("click", (e) => {
+        // 新しいタブで開く操作（Ctrl・⌘・中ボタン）はリンクのまま
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        opener = a;
+        img.src = a.href;
+        img.width = Number(a.dataset.width);
+        img.height = Number(a.dataset.height);
+        img.alt = a.dataset.alt ?? "";
+        const text = a.dataset.caption ?? "";
+        caption.textContent = text;
+        caption.hidden = text === "";
+        viewer.setAttribute("aria-label", text || "写真");
+        viewer.showModal();
+      });
+    });
+    viewer.addEventListener("close", () => {
+      img.removeAttribute("src");
+      opener?.focus();
+      opener = null;
+    });
+    // 写真の外（暗い地）を押すと閉じる
+    viewer.addEventListener("click", (e) => {
+      if (e.target === viewer) viewer.close();
+    });
+    document.getElementById("fav-viewer-close")?.addEventListener("click", () => viewer.close());
+  }
+</script>
