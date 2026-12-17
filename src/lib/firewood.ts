@@ -1,11 +1,11 @@
 // こだわりの薪販売（/firewood/）の値段の材料＝OirasApp の商品マスタの「版」（src/lib/shopItems.ts と同じ版）。
 // 品名・値段・単位は版から入れる。ページに手で書くのは、item_id ごとの長さ・★・説明の文と、小割りの「透明袋」だけ。
-// 決まり（2026-12-17 ナオ決定・docs/spec.md §8）：
+// 決まり（2026-12-17 ナオ決定・docs/spec.md §4 の /firewood/ の行）：
 // - 薪の種類の札は、版の薪の品（firewood true）のうち単位が「袋」の品だけ。手書きの表に無い袋の品は名前と値段だけの札にする。
 //   袋でない品（今は 75 プレミア薪・77 スウェーデントーチ製作費）は札に出さず、ビルドのログに出す。版に無い札は出さない（止めない）。
 // - 「薪の買い方」01 量り売りは 64・65、03 ネット売りの「¥◯ 〜」は 66〜72 の一番安い値段（73 小割り針葉樹は入れない）。
 //   ある品だけで出し、01 または 03 の値段が1つも無ければビルドを止める。
-// - 64〜73 が版にあって値段が空か 0、または 64・65 の単位が kg でなければビルドを止める。
+// - 64〜73 が版にあって値段が空か 0、または単位が 64・65＝kg／66〜73＝袋 と違えばビルドを止める。
 
 import type { ShopItem, ShopItems } from "./shopItems";
 
@@ -13,8 +13,10 @@ import type { ShopItem, ShopItems } from "./shopItems";
 export const BULK_IDS = [64, 65] as const;
 /** 03 樹種別ネット売りの「¥◯ 〜」を作る品（66〜72。73 小割り針葉樹は入れない） */
 export const NET_IDS = [66, 67, 68, 69, 70, 71, 72] as const;
+/** 66〜72 と 73 小割り針葉樹（単位が袋でなければビルドを止める） */
+const BAG_IDS = [...NET_IDS, 73];
 /** 値段が空か 0 ならビルドを止める品 */
-const CHECKED_IDS = [...BULK_IDS, ...NET_IDS, 73];
+const CHECKED_IDS = [...BULK_IDS, ...BAG_IDS];
 /** スウェーデントーチの切り込み（FAQ の「薪代＋¥◯」） */
 export const TORCH_ID = 77;
 
@@ -66,6 +68,13 @@ export function buildFirewood<H>(
 		const it = byId.get(id);
 		if (it && (it.price === null || it.price <= 0))
 			fail(`item_id ${id}（${it.name}）の値段が空か 0`);
+	}
+	for (const id of BAG_IDS) {
+		const it = byId.get(id);
+		if (it && it.unitName !== BAG)
+			fail(
+				`item_id ${id}（${it.name}）の単位が袋でない（${it.unitName ?? "なし"}）`,
+			);
 	}
 
 	const isBag = (it: ShopItem) => it.unitName === BAG;
