@@ -23,6 +23,8 @@ export type ShopItem = {
 	unitName: string | null;
 	unitDecimals: number | null;
 	firewood: boolean;
+	// セルフレジで実際に買える品（App の版の selfreg）
+	selfreg: boolean;
 };
 
 export type ShopCategory = { name: string; items: ShopItem[] };
@@ -149,6 +151,9 @@ export function parseShopItems(body: unknown): ShopItems {
 		const firewood = has(it, "firewood", w);
 		if (typeof firewood !== "boolean")
 			fail(`${w} の firewood が true でも false でもない`);
+		const selfreg = has(it, "selfreg", w);
+		if (typeof selfreg !== "boolean")
+			fail(`${w} の selfreg が true でも false でもない`);
 		return {
 			itemId,
 			name: str(it, "name", w),
@@ -158,6 +163,7 @@ export function parseShopItems(body: unknown): ShopItems {
 			unitName: strOrNull(it, "unit_name", w),
 			unitDecimals: intOrNull(it, "unit_decimals", w, 0),
 			firewood,
+			selfreg,
 		};
 	});
 

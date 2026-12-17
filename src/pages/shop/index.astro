@@ -45,6 +45,8 @@ const DESCRIPTION =
   "里山パークおいらの森の売店で扱う品と値段の一覧。ビール・ソフトドリンク・ガス缶・炭・着火剤など、キャンプで足りない物の補充に。生ビール・灯油などの量り売りと、6:00〜21:00 のセルフレジもご案内します。";
 
 const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
+// セルフレジで買える品の印。色は --light-accent-hover（白地で 5.22:1・CLAUDE.md §6 の 4.5:1 以上。2026-12-18 ナオ）
+const selfregMarkCls = "ml-2 whitespace-nowrap text-xs text-[color:var(--light-accent-hover)]";
 const accentLinkCls =
   "text-[color:var(--light-accent)] underline underline-offset-4 transition hover:opacity-80";
 ---
@@ -139,12 +141,18 @@ const accentLinkCls =
                   <li class="flex items-baseline gap-3 py-2.5 text-[15px] leading-relaxed">
                     {it.firewood ? (
                       <>
-                        <a href="/firewood/" class={`min-w-0 ${accentLinkCls}`}>{it.name}</a>
+                        <span class="min-w-0">
+                          <a href="/firewood/" class={accentLinkCls}>{it.name}</a>
+                          {it.selfreg && <span class={selfregMarkCls}>セルフレジ</span>}
+                        </span>
                         <span class="ml-auto shrink-0 text-xs text-zinc-400" aria-hidden="true">→</span>
                       </>
                     ) : (
                       <>
-                        <span class="min-w-0 text-zinc-700">{it.name}</span>
+                        <span class="min-w-0 text-zinc-700">
+                          {it.name}
+                          {it.selfreg && <span class={selfregMarkCls}>セルフレジ</span>}
+                        </span>
                         <span class="min-w-4 flex-1 translate-y-[-0.3em] border-b border-dotted border-zinc-300" aria-hidden="true"></span>
                         <span class="shrink-0 whitespace-nowrap tabular-nums text-zinc-800">
                           {price ?? "時価"}
