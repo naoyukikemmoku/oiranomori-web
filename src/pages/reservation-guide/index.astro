@@ -33,6 +33,7 @@ const steps = [
     no: "5",
     title: "ポータルサイトのご案内メール",
     desc: "ご予約のあと、専用のポータルサイトのご案内をメールでお送りします。ご来場の前日の夕方にも、到着予定とアーリーチェックインの可否、ポータルサイトのリンクをまとめたメールをお送りします。天気や当日の流れは、ポータルサイトにまとめています。",
+    link: { href: "/portal-guide/", text: "ポータルページの使い方" },
   },
 ];
 ---
@@ -40,7 +41,7 @@ const steps = [
 <PageLayout
   title="予約ガイド | 里山パークおいらの森"
   description="はじめての方向け予約ガイド。オンライン予約の手順・会員登録のメリット・キャンセルポリシーをわかりやすく解説しています。"
-  lastUpdated="2026年11月"
+  lastUpdated="2026年12月"
 >
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
@@ -172,7 +173,12 @@ const steps = [
           <p class="text-2xl font-semibold text-zinc-200 leading-none">{step.no}</p>
           <div>
             <p class="font-semibold text-zinc-800">{step.title}</p>
-            <p class="mt-2 text-sm leading-loose text-zinc-600">{step.desc}</p>
+            <p class="mt-2 text-sm leading-loose text-zinc-600">
+              {step.desc}
+              {step.link && (
+                <a href={step.link.href} class="ml-1 underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">{step.link.text} →</a>
+              )}
+            </p>
           </div>
         </div>
       ))}
