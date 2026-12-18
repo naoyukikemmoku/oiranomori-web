@@ -134,6 +134,7 @@ export const siteNav: SiteNavGroup[] = [
 			// 会員の入口は App の会員ページ（中にログインと proX の新規登録への導線がある）。同じタブで開く
 			{ label: "会員ページ", href: APP_MEMBER_URL },
 			{ label: "滞在中の方のポータル", href: "/s/portal" },
+			{ label: "ポータルページの使い方", href: "/portal-guide/" },
 			{ label: "キャンセルポリシー", href: "/policy/#cancel", menu: false },
 		],
 	},
