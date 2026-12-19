@@ -150,7 +150,7 @@ const linkClass =
               {it.logs.map((log) => (
                 <li class="py-5">
                   <p class="text-xs tracking-[0.1em] text-zinc-500"><time datetime={log.usedOn}>{formatDate(log.usedOn)}</time></p>
-                  <FavoriteText text={log.text} class="mt-2" />
+                  <FavoriteText text={log.text} photos={fav.photos} class="mt-2" />
                 </li>
               ))}
             </ul>

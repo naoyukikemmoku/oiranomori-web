@@ -285,6 +285,12 @@ export function parseFavorites(body: unknown): Favorites {
 		for (const pid of photoRefs(it.introText))
 			if (!photos.has(pid))
 				fail(`品 ${it.id} の紹介文が呼ぶ [写真${pid}] が photos に無い`);
+		for (const log of it.logs)
+			for (const pid of photoRefs(log.text))
+				if (!photos.has(pid))
+					fail(
+						`品 ${it.id} の記録 ${log.logId} の文が呼ぶ [写真${pid}] が photos に無い`,
+					);
 		return { ...it, photos: own };
 	});
 
@@ -372,9 +378,9 @@ export function shopLinks(item: FavoriteItem): ShopLink[] {
 // ───────────────────────────────────────────────────────────────
 
 /**
- * 記録の文を段落と行に分ける（改行を保つ）。空行＝段落の区切り（<p>）、
- * 段落の中の改行＝行の区切り（<br />）。入口の紹介文と同じ決まり。
- * 記録の文は写真の行を持たない（App の写真の行は紹介文と話の原稿だけ）。紹介文・原稿は textParts
+ * 文を段落と行に分ける（改行を保つ）。空行＝段落の区切り（<p>）、
+ * 段落の中の改行＝行の区切り（<br />）。写真の行は見ない（ただの行のまま）。
+ * 品の紹介文・記録の文・話の原稿は、写真の行を写真にする textParts を使う（FavoriteText に photos を渡す）
  */
 export function textParagraphs(text: string | null): string[][] {
 	if (!text) return [];
@@ -405,7 +411,7 @@ export type TextPart =
 	| { kind: "photo"; photoId: number };
 
 /**
- * 紹介文・話の原稿の文を、段落と写真に分ける。空行＝段落の区切り、段落の中の改行＝行の区切り（textParagraphs と同じ）。
+ * 品の紹介文・記録の文・話の原稿の文を、段落と写真に分ける。空行＝段落の区切り、段落の中の改行＝行の区切り（textParagraphs と同じ）。
  * 写真の行は段落を分ける（前の行は1つの段落・写真・後の行は次の段落）
  */
 export function textParts(text: string | null): TextPart[] {
@@ -438,9 +444,12 @@ export function photoRefs(text: string | null): number[] {
 	);
 }
 
-/** 1品のページの「ほかの写真」：品の写真のうち、顔（1つ目）にも紹介文の中にも使っていないもの（並びの順） */
+/** 1品のページの「ほかの写真」：品の写真のうち、顔（1つ目）にも、紹介文と公開した記録の文の写真の行にも使っていないもの（並びの順） */
 export function otherPhotos(item: FavoriteItem): FavoritePhoto[] {
-	const inText = new Set(photoRefs(item.introText));
+	const inText = new Set([
+		...photoRefs(item.introText),
+		...item.logs.flatMap((log) => photoRefs(log.text)),
+	]);
 	return item.photos.slice(1).filter((p) => !inText.has(p.id));
 }
 
