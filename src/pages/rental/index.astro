@@ -1,99 +1,15 @@
 ---
-import PageLayout from "../../layouts/PageLayout.astro";
 import { Picture } from "astro:assets";
 import rentalFurniture from "../../assets/images/rental_furniture.jpg";
 import rentalWinter from "../../assets/images/rental_winter.jpg";
+import PageLayout from "../../layouts/PageLayout.astro";
+import { loadRentalItems, rentalPriceLabel } from "../../lib/rentalItems";
 
-// after は、品目の表の下に書く一文（冬期限定の薪ストーブ対応テントの文は、2026-11 にトップから移した）
-const rentalCategories = [
-  {
-    emoji: "🏕",
-    title: "テント・タープ",
-    items: [
-      { name: "Coleman ツーリングドーム",  price: "¥2,700" },
-      { name: "Snowpeak アメニティドームL", price: "¥6,100" },
-      { name: "Snowpeak ヘキサイーズ",     price: "¥6,700" },
-      { name: "BUNDOK ソロベースEX",       price: "¥4,100" },
-      { name: "OneTigris コニファー",      price: "¥3,800" },
-      { name: "DOD ショウネンテントTC",    price: "¥4,900" },
-      { name: "DDタープ",                 price: "¥1,100" },
-      { name: "DDハンモック",              price: "¥1,100" },
-    ],
-  },
-  {
-    emoji: "💤",
-    title: "寝具",
-    items: [
-      { name: "シュラフ（3シーズン）",        price: "¥1,100" },
-      { name: "シュラフ（寒冷地用 Coleman）", price: "¥3,000" },
-      { name: "キャンピングベッド",            price: "¥1,100" },
-      { name: "マット",                       price: "¥300" },
-    ],
-  },
-  {
-    emoji: "💡",
-    title: "照明",
-    items: [
-      { name: "LEDランタン",              price: "¥220" },
-      { name: "ガソリンランタン（Coleman）", price: "¥900" },
-      { name: "オイルランタン",            price: "¥500" },
-      { name: "LEDヘッドライト",           price: "¥110" },
-      { name: "ランタンスタンド",          price: "¥300" },
-    ],
-  },
-  {
-    emoji: "🪑",
-    title: "家具",
-    items: [
-      { name: "キャンピングチェア",  price: "¥300" },
-      { name: "キャンピングテーブル", price: "¥500" },
-    ],
-  },
-  {
-    emoji: "🍳",
-    title: "調理ギア",
-    items: [
-      { name: "BBQコンロ",                price: "¥1,100" },
-      { name: "七輪（燃料付）",            price: "¥1,500" },
-      { name: "コッヘルセット（6人用）",    price: "¥1,000" },
-      { name: "シェラケトル",              price: "¥200" },
-      { name: "ハンドルケトル",            price: "¥200" },
-      { name: "肉厚ミニ鉄板",              price: "¥100" },
-      { name: "カセットコンロ（ガス買取）", price: "¥900" },
-      { name: "ホットサンドメーカー",       price: "¥300" },
-      { name: "タイ焼きメーカー",          price: "¥300" },
-      { name: "コーヒーロースターセット",   price: "¥1,500" },
-    ],
-  },
-  {
-    emoji: "🔥",
-    title: "焚き火",
-    items: [
-      { name: "Colemanファイアーディスク",   price: "¥800" },
-      { name: "Colemanボンファイアーツール", price: "¥300" },
-      { name: "火消し壺",                   price: "¥500" },
-      { name: "ログスプリッター（受付で使う場合）", price: "無料" },
-      { name: "ログスプリッター（サイトに持っていく場合）", price: "¥500" },
-    ],
-  },
-  {
-    emoji: "❄️",
-    title: "冬期限定",
-    items: [
-      { name: "薪ストーブ",  price: "¥1,800" },
-      { name: "石油ストーブ", price: "¥1,100" },
-    ],
-    note: "冬期のみの取り扱いです",
-    after: "薪ストーブ対応テントのレンタルはないため、お持ちいただくか、テント外でご使用ください。",
-  },
-  {
-    emoji: "🧊",
-    title: "その他",
-    items: [
-      { name: "クーラーボックス", price: "¥500" },
-    ],
-  },
-];
+// 品の名前・値段・説明は App の商品マスタの版から入れる（src/lib/rentalItems.ts）。ここに品名や金額を書かない
+const rental = await loadRentalItems();
+
+// 薪ストーブの写真を置く見出し（版にこの見出しが無いときは写真を出さない）
+const WOOD_STOVE_GROUP = "薪ストーブ";
 
 const setupService = [
   { label: "設営（大型テント・作業の目安40分）", price: "¥2,000" },
@@ -104,7 +20,7 @@ const setupService = [
 ];
 
 const returnRules: { title: string; body?: string; items?: string[] }[] = [
-  { title: "返却時間", body: "翌朝11:00までにライトフォレストの受付へお持ちください。" },
+  { title: "返却時間", body: "使う最後の夜の翌朝11:00までに、ライトフォレストの受付へお持ちください。日帰りの方は17:00までにお返しください。" },
   {
     title: "片付け・清掃",
     items: [
@@ -122,21 +38,18 @@ const returnRules: { title: string; body?: string; items?: string[] }[] = [
 <PageLayout
   title="キャンプ用品レンタル | 里山パークおいらの森"
   description="テント・寝具・ランタン・調理器具・焚き火台など、キャンプ道具をレンタルできます。装備が揃っていなくても、身ひとつでお越しいただけます。"
-  lastUpdated="2026年11月"
+  lastUpdated="2026年12月"
 >
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
       "@context": "https://schema.org",
       "@type": "ItemList",
       "name": "おいらの森 レンタル用品",
-      "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Coleman ツーリングドーム（テント）" },
-        { "@type": "ListItem", "position": 2, "name": "シュラフ（3シーズン）" },
-        { "@type": "ListItem", "position": 3, "name": "LEDランタン" },
-        { "@type": "ListItem", "position": 4, "name": "BBQコンロ" },
-        { "@type": "ListItem", "position": 5, "name": "Coleman ファイアーディスク（焚き火台）" },
-        { "@type": "ListItem", "position": 6, "name": "薪ストーブ（冬期限定）" }
-      ]
+      "itemListElement": rental.items.map((it, i) => ({
+        "@type": "ListItem",
+        "position": i + 1,
+        "name": it.name,
+      })),
     })} />
   </Fragment>
 
@@ -153,22 +66,17 @@ const returnRules: { title: string; body?: string; items?: string[] }[] = [
   {/* お申し込み方法 */}
   <section class="mb-14">
     <h2 class="mb-5 text-xl font-semibold text-zinc-800">お申し込み方法</h2>
-    <dl class="divide-y divide-zinc-100 border-y border-zinc-200 text-sm">
-      <div class="grid grid-cols-[7rem_1fr] gap-4 py-4 sm:grid-cols-[10rem_1fr]">
-        <dt class="font-semibold text-zinc-700">テント</dt>
-        <dd class="leading-loose text-zinc-600">予約システムのオプション項目から選択してください。ディープフォレストでは、テントのレンタルはご利用いただけません。</dd>
-      </div>
-      <div class="grid grid-cols-[7rem_1fr] gap-4 py-4 sm:grid-cols-[10rem_1fr]">
-        <dt class="font-semibold text-zinc-700">その他の道具</dt>
-        <dd class="leading-loose text-zinc-600">
-          予約のときの「施設へのリクエスト」欄に、ご希望のアイテムを書いてください。
-          当日受付でのリクエストも可能ですが、数に限りがありますので事前のご連絡をおすすめします。
-        </dd>
-      </div>
-    </dl>
+    <div class="max-w-2xl space-y-4 text-sm leading-loose text-zinc-600">
+      <p>
+        ご予約のあと、<a href="/portal-guide/" class="underline underline-offset-2 text-zinc-700 transition hover:text-zinc-900">ポータルサイト</a>の［レンタルを申し込む］から、使う日と数を選んでお申し込みいただけます。受付でも承りますが、数に限りがありますので、事前のお申し込みをおすすめします。
+      </p>
+      <p>
+        ディープフォレストでは、ポータルサイトからのお申し込みと、テントのレンタルはご利用いただけません。ほかの品は受付でお申し付けください。
+      </p>
+    </div>
   </section>
 
-  {/* レンタルアイテム */}
+  {/* レンタルアイテム（App の版の見出しの順・その中は position の順） */}
   <section class="mb-14">
     <h2 class="mb-2 text-xl font-semibold text-zinc-800">レンタルアイテム</h2>
     <Picture
@@ -179,32 +87,39 @@ const returnRules: { title: string; body?: string; items?: string[] }[] = [
       sizes="(max-width: 768px) 100vw, 28rem"
       class="mb-5 aspect-[4/3] w-full max-w-2xl object-cover"
     />
-    <p class="mb-6 text-xs text-zinc-400">※ 価格は1泊あたり（税込）です。</p>
+    <p class="mb-6 text-xs text-zinc-500">※ 価格は税込です。</p>
 
     <div class="space-y-0">
-      {rentalCategories.map((cat) => (
+      {rental.groups.map((group) => (
         <div class="border-t border-zinc-200 pt-6 pb-2">
-          <h3 class="mb-3 text-base font-semibold text-zinc-700">
-            {cat.emoji}&nbsp;{cat.title}
-          </h3>
-          {cat.note && (
-            <p class="mb-2 text-xs text-zinc-400">{cat.note}</p>
+          <h3 class="mb-3 text-base font-semibold text-zinc-700">{group.name}</h3>
+          {group.name === WOOD_STOVE_GROUP && (
+            <Picture
+              src={rentalWinter}
+              formats={["avif", "webp"]}
+              alt="テント内で火が入った薪ストーブと湯沸かし用の鍋"
+              loading="lazy"
+              sizes="(max-width: 768px) 100vw, 28rem"
+              class="mb-4 aspect-[4/3] w-full max-w-2xl object-cover"
+            />
           )}
           <div class="overflow-x-auto">
             <table class="w-full min-w-[280px] text-sm">
               <tbody class="divide-y divide-zinc-100">
-                {cat.items.map((item) => (
+                {group.items.map((item) => (
                   <tr class="transition hover:bg-zinc-50">
-                    <td class="py-2.5 pr-4 text-zinc-600">{item.name}</td>
-                    <td class="py-2.5 text-right font-medium tabular-nums text-zinc-700">{item.price}</td>
+                    <td class="py-2.5 pr-4 align-top text-zinc-600">
+                      {item.name}
+                      {item.description && (
+                        <span class="mt-1 block whitespace-pre-line text-xs leading-relaxed text-zinc-500">{item.description}</span>
+                      )}
+                    </td>
+                    <td class="whitespace-nowrap py-2.5 text-right align-top font-medium tabular-nums text-zinc-700">{rentalPriceLabel(item)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {cat.after && (
-            <p class="mt-2 pb-2 text-sm leading-loose text-zinc-600">{cat.after}</p>
-          )}
         </div>
       ))}
       <div class="border-t border-zinc-200" />
@@ -214,14 +129,6 @@ const returnRules: { title: string; body?: string; items?: string[] }[] = [
   {/* テント設営・撤収サービス */}
   <section class="mb-14">
     <h2 class="mb-2 text-xl font-semibold text-zinc-800">テント設営・撤収サービス</h2>
-    <Picture
-      src={rentalWinter}
-      formats={["avif", "webp"]}
-      alt="テント内で火が入った薪ストーブと湯沸かし用の鍋"
-      loading="lazy"
-      sizes="(max-width: 768px) 100vw, 28rem"
-      class="mb-5 aspect-[4/3] w-full max-w-2xl object-cover"
-    />
     <p class="mb-5 text-sm text-zinc-500">ご自身での設営・撤収が難しい方向けのサービスです。持ち込んだテントでも頼めます。予約のときに、オプションで追加してください。対応時間は 8:00〜17:00 です。</p>
     <div class="overflow-x-auto border-y border-zinc-200">
       <table class="w-full min-w-[280px] text-sm">
