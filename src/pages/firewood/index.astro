@@ -100,7 +100,7 @@ const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
       <div class="mt-8 border-l-4 border-[color:var(--light-accent)] pl-5">
         <p class="text-sm font-semibold text-zinc-700">セルフレジ対応 — 21:00 まで営業します</p>
         <p class="mt-1 text-sm leading-loose text-zinc-600">
-          受付の売店は 17:30 に営業を終えますが、セルフレジは 6:00〜21:00 に営業します。ご滞在中のお客様は、ポータルからスマートフォンでお買い求めいただけます。使い方は、「<a href="/portal-guide/#selfreg" class="underline underline-offset-4 transition hover:text-zinc-800">ポータルサイトの使い方</a>」でご案内しています。
+          受付の売店は 17:30 に営業を終えますが、セルフレジは 6:00〜21:00 に営業します。ご滞在中のお客様は、ポータルからスマートフォンでお買い求めいただけます。使い方は、「<a href="/portal-guide/#selfreg" class="underline underline-offset-4 transition hover:text-zinc-800">ポータルページの使い方</a>」でご案内しています。
         </p>
       </div>
 
@@ -218,7 +218,7 @@ const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
           { no: "2", title: "風袋引き",   desc: "「風袋」ボタンを押し、秤のディスプレイの重量を0（ゼロ）にします。" },
           { no: "3", title: "薪を選ぶ",   desc: "好きな薪を棚から選んで薪バッグに詰め、秤にのせます。" },
           { no: "4", title: "計量",       desc: "ポータルのセルフレジを開き、［薪量り売り］で秤の表示を撮るとAIがディスプレイを読み取り重さを表示します。重さを確かめて［この重量で購入する］を押すと、カゴに入ります。" },
-          { no: "5", title: "精算",       desc: "受付の前にある端末でお支払いいただけます（カード・電子マネー・QR コード。現金はお使いいただけません）。会員のご予約は、カゴの画面で会員ポイント（1pt＝1円）も使えます。セルフレジは 6:00〜21:00 に営業します。くわしい使い方は、「", link: { text: "ポータルサイトの使い方", href: "/portal-guide/#selfreg" }, after: "」でご案内しています。" },
+          { no: "5", title: "精算",       desc: "受付の前にある端末でお支払いいただけます（カード・電子マネー・QR コード。現金はお使いいただけません）。会員のご予約は、カゴの画面で会員ポイント（1pt＝1円）も使えます。セルフレジは 6:00〜21:00 に営業します。くわしい使い方は、「", link: { text: "ポータルページの使い方", href: "/portal-guide/#selfreg" }, after: "」でご案内しています。" },
           { no: "6", title: "薪バッグ",   desc: "薪バッグはお帰りまでにたたんで元の場所に戻してください。" },
         ].map((step) => (
           <div class="grid grid-cols-[2.5rem_1fr] gap-4 py-6">

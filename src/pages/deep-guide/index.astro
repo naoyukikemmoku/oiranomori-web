@@ -67,7 +67,7 @@ const facilities = [
   { label: "直火・焚き火", value: "可。直火をする方は受付で直火の案内を受けてください。落葉・落枝はご自由にお使いください。木についている枯れ枝や積んである丸太は燃やさないでください。こぼした炭は拾ってください。", avail: true  },
   { label: "灰",        value: "灰はご自身で持ち帰ってください（ディープに灰捨て場はありません）。灰を入れて運べる入れ物（火消し壺・灰入れバケツ・袋など）をお持ちください。お持ちでない方は、受付で灰入れバケツをレンタルできます（1泊500円）。", avail: false },
   { label: "ハンモック", value: "可。ディープこそ、ハンモックの似合うフィールドはありません。",                         avail: true  },
-  { label: "携帯電波",  value: "広場周辺はauが問題なし、ドコモ・ソフトバンクはやや弱め。山のテン場は3社とも入ります。楽天モバイルは全域で圏外です。", avail: true  },
+  { label: "携帯電波",  value: "広場周辺はauが問題なし、ドコモ・ソフトバンクはやや弱め。山のテン場は3社とも入ります。楽天モバイルは全域で圏外です。", avail: true, href: "/portal-guide/#no-phone", linkText: "スマートフォンが使えないとき" },
   { label: "AC電源",   value: "なし。発電機の持ち込み・使用禁止。",                                                    avail: false },
   { label: "駐車場",    value: "1予約につき1台まで広場駐車可（先着計4台）。必ず枠の中に駐車してください。以降は下駐車場を利用。", avail: true  },
   { label: "売店",      value: "なし（受付はライトフォレスト）。薪の持ち込み可。",                               avail: false },
@@ -231,9 +231,9 @@ const facilities = [
     </p>
     <ol class="mt-5 divide-y divide-zinc-800 border-y border-zinc-700 text-sm">
       {[
-        { title: "受付", body: "現地払いのご予約は、受付でご精算いただきます。事前決済のご予約は、受付でスマートフォンをカードにかざします。ディープフォレストの場所は、案内用紙（地図）をお渡ししてご案内します。利用方法とポータルサイトについてもご案内します。受付には、スマートフォンをお持ちください。" },
+        { title: "受付", body: "現地払いのご予約は、受付でご精算いただきます。事前決済のご予約は、受付でスマートフォンをカードにかざします。ディープフォレストの場所は、案内用紙（地図）をお渡ししてご案内します。利用方法とポータルページについてもご案内します。受付には、スマートフォンをお持ちください。" },
         { title: "ディープフォレストへ", body: "受付から車で約7分です。" },
-        { title: "サイトイン", body: "テントを張った場所で、ポータルサイトの［ここをキャンプ地とする］を押すと、サイトインできます。押すと、サイトインと同時に、張った場所（おおよその位置）と時刻が受付に届きます。" },
+        { title: "サイトイン", body: "テントを張った場所で、ポータルページの［ここをキャンプ地とする］を押すと、サイトインできます。押すと、サイトインと同時に、張った場所（おおよその位置）と時刻が受付に届きます。" },
       ].map((step, i) => (
         <li class="grid grid-cols-[2rem_1fr] gap-4 py-5">
           <span class="font-semibold tabular-nums text-zinc-500">{i + 1}</span>
@@ -289,7 +289,7 @@ const facilities = [
   <section id="checkout" class="mb-14">
     <h2 class="mb-5 text-xl font-semibold text-white">チェックアウト・延長</h2>
     <p class="text-sm leading-loose text-zinc-300">
-      チェックアウトは6:00〜12:00です。ポータルサイトから行えるため、受付に寄る必要はありません。
+      チェックアウトは6:00〜12:00です。ポータルページから行えるため、受付に寄る必要はありません。
     </p>
     <p class="mt-3 text-sm">
       <a href="/portal-guide/#stage-4" class="text-zinc-400 underline underline-offset-2 transition hover:text-zinc-200">
@@ -331,7 +331,14 @@ const facilities = [
             ></span>
             {item.label}
           </dt>
-          <dd class="text-zinc-300">{item.value}</dd>
+          <dd class="text-zinc-300">
+            {item.value}
+            {item.href && (
+              <a href={item.href} class="ml-2 text-xs text-zinc-400 underline underline-offset-2 transition hover:text-zinc-200">
+                {item.linkText} →
+              </a>
+            )}
+          </dd>
         </div>
       ))}
     </dl>
