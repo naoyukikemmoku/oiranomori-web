@@ -134,7 +134,7 @@ const selfregSteps = [
 	},
 	{
 		name: "量る",
-		body: "量り売りの薪（1kg 100円）は、秤で量ってから［薪量り売り］で秤の表示を撮ります。読み取った重さを確かめて［この重量で購入する］を押すと、カゴに入ります。10kg 未満は10円単位、10kg 以上は100円単位で端数は切り捨てます。秤の使い方は、薪小屋の掲示でご案内しています。",
+		body: "量り売りの薪（1kg 100円）は、秤で量ってから［薪の量り売り］で秤の表示を撮ります。読み取った重さを確かめて［この重量で購入する］を押すと、カゴに入ります。秤の使い方は、薪小屋の掲示でご案内しています。",
 	},
 	{
 		name: "払う",
@@ -162,6 +162,13 @@ const deepCls = "group mt-6 bg-[#1f2820] text-white";
 const deepSummaryCls =
 	"flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 text-sm font-semibold tracking-wide [&::-webkit-details-marker]:hidden";
 const deepBodyCls = "space-y-3 px-5 pb-5 text-sm leading-loose text-zinc-200";
+// 細かい注意・年間パスポートの方の折りたたみ（地の上に置く。枠・背景なし）
+const moreCls = "group mt-4";
+const moreSummaryCls =
+	"inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-xs text-zinc-500 transition hover:text-zinc-800 [&::-webkit-details-marker]:hidden";
+const passSummaryCls =
+	"inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-800 transition hover:text-[#488B37] [&::-webkit-details-marker]:hidden";
+const plusCls = "text-base leading-none text-[#488B37] transition-transform group-open:rotate-45";
 const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
 ---
 
@@ -208,6 +215,9 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
       <h2 id="flow-heading" class={h2Cls}>使い方を知りたい方へ</h2>
       <p class="mt-3 text-sm leading-loose text-zinc-600">
         ご来場の前からお帰りまで、順に並べました。画面の緑の丸が、押す所です。
+      </p>
+      <p class="mt-3 text-sm leading-loose text-zinc-600">
+        初めての方は、まず<a href="#sitein" class={linkCls}>サイトイン</a>と<a href="#stage-4" class={linkCls}>チェックアウト</a>をご覧ください。ほかは、必要になったときにどうぞ。
       </p>
       <ol class="mt-6 max-w-xl">
         {flow.map((f, i) => (
@@ -276,10 +286,7 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
           <div>
             <h3 class={h3Cls}>受付</h3>
             <p class="mt-3 text-sm leading-loose text-zinc-600">
-              チェックインは 12:00〜17:00 です（アーリーチェックインができる日は 9:00 から）。日帰りは 9:00〜13:00 です。受付・売店は 9:00〜17:30 です。
-            </p>
-            <p class={pCls}>
-              到着したら、まずライトフォレストの受付でご精算いただきます。事前決済のご予約は、受付に置いてある読み取り用のカードに、スマートフォンをかざします。受付では、ポータルページを使ってご案内しますので、スマートフォンをお持ちください。
+              到着したら、まずライトフォレストの受付でご精算いただきます（受付の時間は<a href="/light-guide/#schedule" class={linkCls}>利用案内</a>にあります）。事前決済のご予約は、受付に置いてある読み取り用のカードに、スマートフォンをかざします。受付では、ポータルページを使ってご案内しますので、スマートフォンをお持ちください。
             </p>
             <p class={pCls}>
               ポータルページをまだ開いていない方も、受付の読み取り用のカードにかざすか、受付の QR コードを読むと開けます。スタッフがご案内します。
@@ -301,7 +308,7 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
         </div>
 
         {/* サイトイン */}
-        <div class={`${row1Cls} mt-14`}>
+        <div id="sitein" class={`${row1Cls} mt-14`}>
           <div>
             <h3 class={h3Cls}>サイトイン</h3>
             <p class="mt-3 text-sm leading-loose text-zinc-600">
@@ -319,10 +326,17 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
             </ol>
             <div class={noteCls}>
               <p>※杭の QR は、ポータルページの［QRをスキャン］で読みます。スマートフォンのカメラで読むと、ポータルページが開くだけで、サイトインにはなりません。</p>
-              <p>※サイトインのボタンは、ご来場の日の 8:00〜21:00 に使えます。</p>
-              <p>※K41〜K49 は、入口にある QR を読みます。区画は自動で決まります。</p>
-              <p>※サイトが2つ以上のご予約は、受付でサイトインします。</p>
             </div>
+            <details class={moreCls}>
+              <summary class={moreSummaryCls}>
+                くわしく<span class={plusCls} aria-hidden="true">＋</span>
+              </summary>
+              <div class="space-y-1 text-xs leading-loose text-zinc-500">
+                <p>※サイトインのボタンは、ご来場の日の 8:00〜21:00 に使えます。</p>
+                <p>※K41〜K49 は、入口にある QR を読みます。区画は自動で決まります。</p>
+                <p>※サイトが2つ以上のご予約は、受付でサイトインします。</p>
+              </div>
+            </details>
             <details class={deepCls}>
               <summary class={deepSummaryCls}>
                 ディープフォレストの方
@@ -365,29 +379,41 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
                 </li>
               ))}
             </ol>
-            <div class={noteCls}>
-              <p>※値段は、カゴに入れた時点の金額で計算します。</p>
-              <p>※ご来場日の前・ご滞在の後・受付でのご精算の前・サイトインの前・営業時間の外は、［セルフレジ］が灰色になり、お使いいただけません。</p>
-              <p>※iPhone は、QR を読んだときに震えません。音と画面の表示でお知らせします（消音のときは音も鳴りません）。</p>
-              <p>※返品は、受付の営業時間（9:00〜17:30）に受付でお受けします。</p>
-            </div>
-            {/* 年間パスポートの薪（/passport/#benefits からここへリンク） */}
-            <h4 id="selfreg-pass" class="mt-8 text-sm font-semibold text-zinc-800">年間パスポートの薪</h4>
-            <p class="mt-3 text-sm leading-loose text-zinc-600">
-              年間パスポートのご予約は、量り売りの薪が1泊ごとに決まった量まで無料になります。量はグレードによって違います（<a href="/passport/#benefits" class={linkCls}>年間パスポートのページの特典</a>にあります）。
-            </p>
-            <p class="mt-3 text-sm leading-loose text-zinc-600">
-              泊数分をまとめて使えて、何回かに分けて持って行くこともできます。残りの量は、セルフレジのカゴの画面とお会計の後の画面に出ます。
-            </p>
-            <p class="mt-3 text-sm leading-loose text-zinc-600">
-              無料の分も、秤で量ってセルフレジでお会計します。薪がどれだけ使われているかを記録するためです。
-            </p>
-            <p class="mt-3 text-sm leading-loose text-zinc-600">
-              無料の分に収まったときは、受付の端末を通さずに［0円で会計を完了する］で終わります。超えた分だけを、受付の端末で払います。
-            </p>
-            <p class="mt-3 text-sm leading-loose text-zinc-600">
-              無料になるのは量り売りの薪だけで、袋の薪や木炭・着火剤は対象外です。
-            </p>
+            <details class={moreCls}>
+              <summary class={moreSummaryCls}>
+                くわしく<span class={plusCls} aria-hidden="true">＋</span>
+              </summary>
+              <div class="space-y-1 text-xs leading-loose text-zinc-500">
+                <p>※量り売りの薪の金額は、10kg 未満は10円単位、10kg 以上は100円単位で端数を切り捨てます。</p>
+                <p>※値段は、カゴに入れた時点の金額で計算します。</p>
+                <p>※ご来場日の前・ご滞在の後・受付でのご精算の前・サイトインの前・営業時間の外は、［セルフレジ］が灰色になり、お使いいただけません。</p>
+                <p>※iPhone は、QR を読んだときに震えません。音と画面の表示でお知らせします（消音のときは音も鳴りません）。</p>
+                <p>※返品は、受付の営業時間（9:00〜17:30）に受付でお受けします。</p>
+              </div>
+            </details>
+            {/* 年間パスポートの薪（/passport/#benefits からここへリンク。閉じていても、リンクで来たら開く＝ページの下のスクリプト） */}
+            <details id="selfreg-pass" class={`${moreCls} scroll-mt-24`}>
+              <summary class={passSummaryCls}>
+                年間パスポートの方の薪<span class={plusCls} aria-hidden="true">＋</span>
+              </summary>
+              <div class="space-y-3 text-sm leading-loose text-zinc-600">
+                <p>
+                  年間パスポートのご予約は、量り売りの薪が1泊ごとに決まった量まで無料になります。量はグレードによって違います（<a href="/passport/#benefits" class={linkCls}>年間パスポートのページの特典</a>にあります）。
+                </p>
+                <p>
+                  泊数分をまとめて使えて、何回かに分けて持って行くこともできます。残りの量は、セルフレジのカゴの画面とお会計の後の画面に出ます。
+                </p>
+                <p>
+                  無料の分も、秤で量ってセルフレジでお会計します。薪がどれだけ使われているかを記録するためです。
+                </p>
+                <p>
+                  無料の分に収まったときは、受付の端末を通さずに［0円で会計を完了する］で終わります。超えた分だけを、受付の端末で払います。
+                </p>
+                <p>
+                  無料になるのは量り売りの薪だけで、袋の薪や木炭・着火剤は対象外です。
+                </p>
+              </div>
+            </details>
           </div>
           <div class={phonesCls}>
             <PhoneShot {...shots.selfreg} />
@@ -446,16 +472,8 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
             <div class={noteCls}>
               <p>※6:00 より前は、ボタンが押せません。</p>
               <p>※予定より早くチェックアウトしても、返金はありません。</p>
+              <p>※ディープフォレストのチェックアウトの決まり（ゴミ・灰の持ち帰り、薪袋などの返却）は、<a href="/deep-guide/#checkout" class={linkCls}>ディープフォレスト 利用案内</a>にあります。</p>
             </div>
-            <details class={deepCls}>
-              <summary class={deepSummaryCls}>
-                ディープフォレストの方
-                <span class="text-lg leading-none transition-transform group-open:rotate-45" aria-hidden="true">＋</span>
-              </summary>
-              <div class={deepBodyCls}>
-                <p>チェックアウトは 6:00〜12:00 です。ゴミ・炭・灰はすべてお持ち帰りください。薪袋・バケツなどは、ライトフォレストへ返却してください。</p>
-              </div>
-            </details>
           </div>
           <div class={phonesCls}>
             <PhoneShot {...shots.checkout} />
@@ -528,4 +546,21 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
       場内のきまりや設備は、<a href="/light-guide/" class={linkCls}>ライトフォレスト 利用案内</a>・<a href="/deep-guide/" class={linkCls}>ディープフォレスト 利用案内</a>でご案内しています。
     </p>
   </div>
+
+  {/* リンクで閉じた折りたたみ（#selfreg-pass など）に来たら開く */}
+  <script is:inline>
+    (() => {
+      const openTarget = () => {
+        const id = decodeURIComponent(location.hash.slice(1));
+        const el = id && document.getElementById(id);
+        const box = el && el.closest("details");
+        if (box && !box.open) {
+          box.open = true;
+          el.scrollIntoView();
+        }
+      };
+      openTarget();
+      window.addEventListener("hashchange", openTarget);
+    })();
+  </script>
 </PageLayout>
