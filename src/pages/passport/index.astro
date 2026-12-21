@@ -47,7 +47,7 @@ const repeatPrices = [
 <PageLayout
   title="年間パスポート・回数券 | 里山パークおいらの森"
   description="通えば通うほどお得になる年間パスポート・回数券制度。会員ランクに応じた割引で、おいらの森をもっと自分の場所に。"
-  lastUpdated="2026年11月"
+  lastUpdated="2026年12月"
 >
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
@@ -275,6 +275,10 @@ const repeatPrices = [
         </div>
       ))}
     </div>
+    {/* 薪の受け取り方。手順の正本はポータルページの使い方のセルフレジの項 */}
+    <p class="mt-6 text-sm leading-loose text-zinc-600">
+      薪は、セルフレジの量り売りで受け取ります。量った重さから泊数分が自動で引かれ、超えた分だけをお支払いいただきます。受け取り方は、<a href="/portal-guide/#selfreg-pass" class="underline underline-offset-2 transition hover:text-zinc-800">ポータルページの使い方のセルフレジの項</a>にあります。
+    </p>
   </section>
 
   {/* 回数券 */}
