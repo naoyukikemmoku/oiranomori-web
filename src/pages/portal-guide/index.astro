@@ -216,9 +216,6 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
       <p class="mt-3 text-sm leading-loose text-zinc-600">
         ご来場の前からお帰りまで、順に並べました。画面の緑の丸が、押す所です。
       </p>
-      <p class="mt-3 text-sm leading-loose text-zinc-600">
-        初めての方は、まず<a href="#sitein" class={linkCls}>サイトイン</a>と<a href="#stage-4" class={linkCls}>チェックアウト</a>をご覧ください。ほかは、必要になったときにどうぞ。
-      </p>
       <ol class="mt-6 max-w-xl">
         {flow.map((f, i) => (
           <li>
@@ -235,7 +232,10 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
           </li>
         ))}
       </ol>
-      <div class="mt-5 flex flex-wrap gap-x-6">
+      <p class="mt-5 text-sm leading-loose text-zinc-600">
+        初めての方は、まず<a href="#sitein" class={linkCls}>サイトイン</a>と<a href="#stage-4" class={linkCls}>チェックアウト</a>をご覧ください。ほかは、必要になったときにどうぞ。
+      </p>
+      <div class="mt-3 flex flex-wrap gap-x-6">
         <a href="#reopen" class={`inline-flex min-h-[44px] items-center text-xs text-zinc-500 ${linkCls}`}>
           ポータルページを開き直すとき・お問い合わせ
         </a>
