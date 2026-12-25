@@ -1,12 +1,11 @@
-// 自前天気アイコン解決（インライン方式）。API が返す icon_key（"jma_201" / "now_cloudy"）から
-// HP 同梱の SVG 文字列を引く。クロスオリジン mask の CORS 問題・ブラウザ差を避けるため、
-// アイコン SVG（src/icons/weather/*.svg）をビルド時に raw 文字列で取り込みバンドルへ同梱し、
-// 呼び出し側で innerHTML としてインライン展開する（currentColor がネイティブに効く）。
+// /now/ の天気アイコン（自作の10種・インライン方式）。API が返す icon_key（"jma_201" / "now_cloudy"）を
+// 10種のどれかにまとめ、HP 同梱の SVG 文字列を引く。SVG はビルド時に raw 文字列で取り込みバンドルへ同梱し、
+// 呼び出し側で innerHTML としてインライン展開する。
 //
-// 旧 jmaTelops.ts（気象庁 SVG 直リンク＋118 コードマップ）／URL 返しの iconUrl は廃止。
-// 118→アイコンの丸めは VPS 側で解決済みのため、HP 側のマップは不要。
+// 雲の色は SVG の中で var(--cld) を使う。展開先の祖先に --cld を置けば、地の色に合わせて変わる
+// （値は場面ごとの色の組・spec §4 の /now/）。雲以外（太陽・月・雨・雪・雷）の色は SVG に固定。
+// ヘッダーの天気アイコンはこれを使わない（OpenWeather の画像のまま）。
 
-// Vite(Astro) のビルド時に同梱 SVG を raw 文字列で全取り込み（クライアントバンドルに含める）
 const modules = import.meta.glob("../icons/weather/*.svg", {
 	query: "?raw",
 	import: "default",
@@ -15,66 +14,91 @@ const modules = import.meta.glob("../icons/weather/*.svg", {
 
 const ICONS: Record<string, string> = {};
 for (const [path, raw] of Object.entries(modules)) {
-	const key = path.split("/").pop()!.replace(".svg", ""); // 例: jma_201 / now_cloudy
+	const key = path.split("/").pop()?.replace(".svg", "") ?? ""; // 例: sun / moonpart
 	ICONS[key] = raw;
 }
 
-/** icon_key → インライン用 SVG 文字列。未知/未取り込みは null（呼び出し側で非表示）。 */
-export function iconSvg(iconKey: string | null | undefined): string | null {
+export type SkyIcon =
+	| "sun"
+	| "moon"
+	| "part"
+	| "moonpart"
+	| "sunrain"
+	| "cloud"
+	| "rain"
+	| "snow"
+	| "fog"
+	| "thunder";
+
+// 気象庁の天気コード → 10種。表に無いコードは百の位で丸める（1=晴れ・2=くもり・3=雨・4=雪）。
+const JMA: Record<string, SkyIcon> = {
+	"100": "sun",
+	"101": "part",
+	"110": "part",
+	"201": "part",
+	"210": "part",
+	"102": "sunrain",
+	"112": "sunrain",
+	"311": "sunrain",
+	"200": "cloud",
+	"202": "rain",
+	"212": "rain",
+	"300": "rain",
+	"301": "rain",
+	"302": "rain",
+	"308": "rain",
+	"313": "rain",
+	"303": "snow",
+	"314": "snow",
+	"104": "snow",
+	"115": "snow",
+	"204": "snow",
+	"215": "snow",
+};
+
+const NOW: Record<string, SkyIcon> = {
+	now_clear: "sun",
+	now_partly: "part",
+	now_cloudy: "cloud",
+	now_rain: "rain",
+	now_snow: "snow",
+	now_fog: "fog",
+	now_thunder: "thunder",
+};
+
+/** icon_key → 10種の名前。night=true なら sun→moon・part→moonpart。未知は null（描かない）。 */
+export function skyIcon(
+	iconKey: string | null | undefined,
+	night = false,
+): SkyIcon | null {
 	if (!iconKey) return null;
-	return ICONS[iconKey] ?? null;
+	let icon: SkyIcon | null = null;
+	if (iconKey.startsWith("jma_")) {
+		const code = iconKey.slice(4);
+		icon = JMA[code] ?? null;
+		if (!icon) {
+			const h = code.slice(0, 1);
+			icon =
+				h === "1"
+					? "sun"
+					: h === "2"
+						? "cloud"
+						: h === "3"
+							? "rain"
+							: h === "4"
+								? "snow"
+								: null;
+		}
+	} else {
+		icon = NOW[iconKey] ?? null;
+	}
+	if (night && icon === "sun") return "moon";
+	if (night && icon === "part") return "moonpart";
+	return icon;
 }
 
-// 天気カテゴリ別の着色。SVG は currentColor 単色設計なので、展開先コンテナの color に
-// この値を当てるだけで全描画点が色付く。HEX はサイトトーン（zinc・アースカラー）に
-// 馴染むよう彩度を抑えた。雪は薄水色寄りの白＝白背景で沈まない明度に調整。
-const ICON_COLORS = {
-	sunny: "#c2683f", // 晴：朱色（落ち着いたテラコッタ）
-	cloudy: "#71717a", // 曇：zinc-500 グレー
-	rain: "#5b8aa6", // 雨：水色（くすませた青）
-	snow: "#9db8c9", // 雪：薄水色寄りの白
-	thunder: "#c98a2b", // 雷：山吹/橙
-	unknown: "#71717a", // 不明：グレー
-} as const;
-
-/**
- * icon_key から天気カテゴリ色（HEX）を解決する。
- * jma_ は百の位、now_ は語で大分類し、主たる天気で振る。
- * now_partly（晴時々曇）は晴に寄せる。
- */
-export function iconColor(iconKey: string | null | undefined): string {
-	if (!iconKey) return ICON_COLORS.unknown;
-
-	if (iconKey.startsWith("jma_")) {
-		const hundreds = iconKey.slice(4, 5); // "jma_201" → "2"
-		switch (hundreds) {
-			case "1":
-				return ICON_COLORS.sunny;
-			case "2":
-				return ICON_COLORS.cloudy;
-			case "3":
-				return ICON_COLORS.rain;
-			case "4":
-				return ICON_COLORS.snow;
-			default:
-				return ICON_COLORS.unknown;
-		}
-	}
-
-	switch (iconKey) {
-		case "now_clear":
-		case "now_partly": // 晴時々曇 → 晴に寄せる
-			return ICON_COLORS.sunny;
-		case "now_cloudy":
-		case "now_fog":
-			return ICON_COLORS.cloudy;
-		case "now_rain":
-			return ICON_COLORS.rain;
-		case "now_snow":
-			return ICON_COLORS.snow;
-		case "now_thunder":
-			return ICON_COLORS.thunder;
-		default:
-			return ICON_COLORS.unknown;
-	}
+/** 10種の名前 → インライン用 SVG 文字列。 */
+export function iconSvg(icon: SkyIcon | null): string | null {
+	if (!icon) return null;
+	return ICONS[icon] ?? null;
 }
