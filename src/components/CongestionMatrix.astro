@@ -1,6 +1,6 @@
 ---
 // ライトフォレスト向け 空き状況マトリクス（トップ index.astro、プランギャラリー直前に埋め込み）。
-// 行＝ライトフォレスト(light)とその下にサイト区分(light.types)ごとの残数、ドッグラン(dogrun)。列＝日付。
+// 行＝ライトフォレスト(light)とその下にサイト区分(light.types)、ドッグラン(dogrun)。列＝日付。セルは App の label の記号と色。
 // 区分の名前・並びは App の応答のまま（HP に書かない）。応答に無いエリアの行は出さない（日付列は残っているエリアから取る）。
 // 動的データのためクライアント（可視時）取得。サーバー側では骨組みのみ描画。
 import { RESERVE_FALLBACK_URL } from "../lib/availability";
@@ -59,7 +59,7 @@ import { RESERVE_FALLBACK_URL } from "../lib/availability";
           data-congestion-table
         >
           <caption class="sr-only">
-            ライトフォレスト各エリアの日別空き状況。残数と混み具合の目安。
+            ライトフォレスト各エリアの日別空き状況。混み具合の目安。
           </caption>
           <thead data-congestion-head></thead>
           <tbody data-congestion-body></tbody>
@@ -67,12 +67,11 @@ import { RESERVE_FALLBACK_URL } from "../lib/availability";
       </div>
 
       <ul class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-500" aria-hidden="true">
-        <li class="flex items-center gap-1.5"><span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-sm leading-none" style="background:#c9d4c2;color:#28331f">◎</span>空いている</li>
-        <li class="flex items-center gap-1.5"><span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-sm leading-none" style="background:#cdd8c4;color:#28331f">○</span>ゆとりあり</li>
-        <li class="flex items-center gap-1.5"><span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-sm leading-none" style="background:#e6d9ad;color:#3a2a14">◇</span>やや混雑</li>
-        <li class="flex items-center gap-1.5"><span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-sm leading-none" style="background:#d8a86b;color:#3a2a14">△</span>混雑</li>
-        <li class="flex items-center gap-1.5"><span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-sm leading-none" style="background:#b56b5a;color:#fff">×</span>満</li>
-        <li class="flex items-center gap-1.5"><span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] leading-none" style="background:#5c6158;color:#fff">休</span>休み</li>
+        <li class="flex items-center gap-1.5 whitespace-nowrap"><span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-sm leading-none" style="background:#cdd8c4;color:#28331f">○</span>ゆったり過ごせる</li>
+        <li class="flex items-center gap-1.5 whitespace-nowrap"><span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-sm leading-none" style="background:#e6d9ad;color:#3a2a14">◇</span>ほどよくにぎわう</li>
+        <li class="flex items-center gap-1.5 whitespace-nowrap"><span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-sm leading-none" style="background:#d8a86b;color:#3a2a14">△</span>にぎわっている</li>
+        <li class="flex items-center gap-1.5 whitespace-nowrap"><span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-sm leading-none" style="background:#b56b5a;color:#fff">×</span>満</li>
+        <li class="flex items-center gap-1.5 whitespace-nowrap"><span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] leading-none" style="background:#5c6158;color:#fff">休</span>休み</li>
       </ul>
 
       <p class="mt-5 text-xs leading-loose text-zinc-500">
@@ -104,37 +103,25 @@ import { RESERVE_FALLBACK_URL } from "../lib/availability";
       { key: "dogrun", label: "ドッグラン" },
     ];
 
-    // ラベル → 背景色・文字色。light の混雑度を暖色グラデで。
-    const STYLE: Record<string, { bg: string; fg: string }> = {
-      満サイト: { bg: "#b56b5a", fg: "#fff" },
-      満: { bg: "#b56b5a", fg: "#fff" },
-      混雑: { bg: "#d8a86b", fg: "#3a2a14" },
-      混雑気味: { bg: "#e6d9ad", fg: "#3a2a14" },
-      ゆったり: { bg: "#cdd8c4", fg: "#28331f" },
-      ガラガラ: { bg: "#c9d4c2", fg: "#28331f" },
-      予約なし: { bg: "#dfe4d8", fg: "#3a4233" },
-      空き: { bg: "#c9d4c2", fg: "#28331f" },
+    // App の label → 記号・お客さんに見せる言葉・背景色・文字色。
+    // light（全体と区分）は App が予約の数で切った4段（ゆったり／混雑気味／混雑／満サイト）。段の判定は HP でしない。
+    // App の label は内部の印なので、画面・title・読み上げには出さず、word を出す。dogrun は 空き／満。
+    const MARK: Record<string, { sym: string; word: string; bg: string; fg: string }> = {
+      ゆったり: { sym: "○", word: "ゆったり過ごせる", bg: "#cdd8c4", fg: "#28331f" },
+      混雑気味: { sym: "◇", word: "ほどよくにぎわう", bg: "#e6d9ad", fg: "#3a2a14" },
+      混雑: { sym: "△", word: "にぎわっている", bg: "#d8a86b", fg: "#3a2a14" },
+      満サイト: { sym: "×", word: "満", bg: "#b56b5a", fg: "#fff" },
+      空き: { sym: "○", word: "空き", bg: "#c9d4c2", fg: "#28331f" },
+      満: { sym: "×", word: "満", bg: "#b56b5a", fg: "#fff" },
     };
+    // 上の対応に無い label（来ない想定の保険）：中立の色に「-」。言葉は出さない。
+    const UNKNOWN_MARK = { sym: "-", word: "", bg: "#dfe4d8", fg: "#3a4233" };
 
-    // 売り止め（休み）の日。満（×）と見分けるため、暖色の外の灰色に「休」。
-    const CLOSED_STYLE = { bg: "#5c6158", fg: "#fff" };
-    const CLOSED_SYMBOL = "休";
+    // 売り止め（休み）の日。label より優先。満（×）と見分けるため、暖色の外の灰色に「休」。
+    const CLOSED_MARK = { sym: "休", word: "休み", bg: "#5c6158", fg: "#fff" };
 
-    // ラベル → 記号。エリアサマリ行のセルに表示（背景色は STYLE を維持）。
-    const SYMBOL: Record<string, string> = {
-      予約なし: "◎",
-      ガラガラ: "◎",
-      ゆったり: "○",
-      混雑気味: "◇",
-      混雑: "△",
-      満サイト: "×",
-      空き: "○",
-      満: "×",
-    };
-
-    // 区分の行のセルの色は既存 STYLE を流用。remain=0→満サイト色、remain>0→予約なし色（中立の空き）。
-    const typeStyle = (remain: number) =>
-      remain === 0 ? STYLE["満サイト"] : STYLE["予約なし"];
+    const markFor = (d: { label?: string; closed?: boolean }) =>
+      d.closed ? CLOSED_MARK : (MARK[String(d.label ?? "")] ?? UNKNOWN_MARK);
 
     // 区分の名前は App の文字列をそのまま innerHTML・title に入れるため、HTML の特殊文字を逃がす。
     const esc = (s: string) =>
@@ -192,26 +179,23 @@ import { RESERVE_FALLBACK_URL } from "../lib/availability";
         const area = data.areas[row.key];
         const byDate = new Map((area?.days ?? []).map((d) => [d.date, d]));
         const rowTh = `<th scope="row" class="sticky left-0 z-10 whitespace-nowrap bg-[#eef0eb] px-3 py-2 text-sm font-medium text-zinc-700 shadow-[6px_0_6px_-4px_rgba(0,0,0,0.12)]">${row.label}</th>`;
-        // エリアサマリ行：セルは記号表示（背景色は STYLE 維持）。
+        // エリアの行：記号と色。title・読み上げは見せる言葉（残数・App の label は出さない）。
         const cells = dates
           .map((iso) => {
             const cell = byDate.get(iso);
             if (!cell) {
               return '<td class="px-1 py-1"><span class="block h-9 rounded-md bg-[#e3e7df]"></span></td>';
             }
-            if (cell.closed) {
-              const title = `${row.label} ${fmtDate(iso)}：休み`;
-              return `<td class="px-1 py-1"><span class="flex h-9 flex-col items-center justify-center rounded-md text-sm leading-tight" style="background:${CLOSED_STYLE.bg};color:${CLOSED_STYLE.fg}" title="${title}"><span aria-hidden="true" class="font-medium">${CLOSED_SYMBOL}</span><span class="sr-only">休み</span></span></td>`;
-            }
-            const s = STYLE[cell.label] ?? { bg: "#dfe4d8", fg: "#3a4233" };
-            const sym = SYMBOL[cell.label] ?? "-";
-            const title = `${row.label} ${fmtDate(iso)}：${cell.label}（残り${cell.remain}）`;
-            return `<td class="px-1 py-1"><span class="flex h-9 flex-col items-center justify-center rounded-md text-base leading-tight" style="background:${s.bg};color:${s.fg}" title="${title}"><span aria-hidden="true" class="font-medium">${sym}</span><span class="sr-only">${cell.label} 残り${cell.remain}</span></span></td>`;
+            const mk = markFor(cell);
+            const title = mk.word ? `${row.label} ${fmtDate(iso)}：${mk.word}` : `${row.label} ${fmtDate(iso)}`;
+            const size = cell.closed ? "text-sm" : "text-base";
+            const sr = mk.word ? `<span class="sr-only">${mk.word}</span>` : "";
+            return `<td class="px-1 py-1"><span class="flex h-9 flex-col items-center justify-center rounded-md ${size} leading-tight" style="background:${mk.bg};color:${mk.fg}" title="${title}"><span aria-hidden="true" class="font-medium">${mk.sym}</span>${sr}</span></td>`;
           })
           .join("");
         const summaryRow = `<tr>${rowTh}${cells}</tr>`;
 
-        // サイト区分の行（light のみ・常時展開・App の応答の順）。残数を数字で表示。
+        // サイト区分の行（light のみ・常時展開・App の応答の順）。エリアの行と同じ対応の記号を、低い行に小さく出す。
         const typeRows = (area?.types ?? [])
           .map((tp) => {
             const label = esc(String(tp.label ?? ""));
@@ -225,14 +209,11 @@ import { RESERVE_FALLBACK_URL } from "../lib/availability";
                 if (!d) {
                   return '<td class="px-1 py-0.5"><span class="block h-6 rounded bg-[#e3e7df]"></span></td>';
                 }
-                if (d.closed) {
-                  const title = `${label} ${fmtDate(iso)}：休み`;
-                  return `<td class="px-1 py-0.5"><span class="flex h-6 items-center justify-center rounded text-[11px] leading-none" style="background:${CLOSED_STYLE.bg};color:${CLOSED_STYLE.fg}" title="${title}"><span aria-hidden="true">${CLOSED_SYMBOL}</span><span class="sr-only">${label} 休み</span></span></td>`;
-                }
-                const remain = Number(d.remain);
-                const ss = typeStyle(remain);
-                const title = `${label} ${fmtDate(iso)}：残り${remain}`;
-                return `<td class="px-1 py-0.5"><span class="flex h-6 items-center justify-center rounded text-[11px] leading-none" style="background:${ss.bg};color:${ss.fg}" title="${title}"><span aria-hidden="true">${remain}</span><span class="sr-only">${label} 残り${remain}</span></span></td>`;
+                const mk = markFor(d);
+                const title = mk.word ? `${label} ${fmtDate(iso)}：${mk.word}` : `${label} ${fmtDate(iso)}`;
+                const size = d.closed ? "text-[11px]" : "text-xs";
+                const sr = mk.word ? `<span class="sr-only">${label} ${mk.word}</span>` : "";
+                return `<td class="px-1 py-0.5"><span class="flex h-6 items-center justify-center rounded ${size} leading-none" style="background:${mk.bg};color:${mk.fg}" title="${title}"><span aria-hidden="true">${mk.sym}</span>${sr}</span></td>`;
               })
               .join("");
             return `<tr>${subTh}${subCells}</tr>`;

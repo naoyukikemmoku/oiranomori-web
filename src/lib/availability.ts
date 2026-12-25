@@ -28,7 +28,8 @@ export type AvailabilityType = {
 	code: string;
 	label: string;
 	capacity: number;
-	days: { date: string; remain: number; closed?: boolean }[];
+	// label は全体（light.days）と同じ4段（LIGHT_LABELS）。
+	days: { date: string; remain: number; label?: string; closed?: boolean }[];
 };
 
 export type AvailabilityArea = {
@@ -45,14 +46,13 @@ export type AvailabilityResponse = {
 };
 
 // ラベル全種（色／記号マッピング用の正本）。サーバーが返す文字列と一致させる。
-// light：満→空きの順で混雑度が下がる。
+// light（全体と区分）：App が予約の数で切った4段。満→空きの順。App の内部の印で、お客さんには見せない
+// （トップの表は記号と別の言葉で出す・CongestionMatrix の MARK）。
 export const LIGHT_LABELS = [
 	"満サイト",
 	"混雑",
 	"混雑気味",
 	"ゆったり",
-	"ガラガラ",
-	"予約なし",
 ] as const;
 
 // deep：静けさの濃淡。満→誰もいない の順。
