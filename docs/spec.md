@@ -348,7 +348,7 @@ LP・全幅レイアウト用。BaseLayout をラップし、以下を追加す�
 
 ### spots.json（`src/data/spots.json`）
 
-周辺案内（`/map/`）で使用するスポットデータ。座標系は WGS84。`/map/` が使うのは `home` と周辺のカテゴリ（`food`・`bath`・`shopping`・`sightseeing`・`emergency`）だけで、場内のカテゴリ（`light`・`auto`・`block`・`solo`・`facility_power`）は使っていない（ファイルには残している）。場内マップ（`/lightforest-map/`）は spots.json を使わない。
+周辺案内（`/map/`）で使用するスポットデータ。座標系は WGS84。`/map/` が使うのは `home` と周辺のカテゴリ（`food`・`bath`・`shopping`・`sightseeing`・`emergency`）だけで、場内のカテゴリ（`light`・`facility_power`）は使っていない（ファイルには残している）。区画（旧 `auto`・`block`・`solo`）は 2026-12-25 に消した。区画の正本は場内マップの公開の版（§12.1 #14・§13.2）で、場内マップ（`/lightforest-map/`）は spots.json を使わない。
 
 **カテゴリ一覧**
 
@@ -356,9 +356,6 @@ LP・全幅レイアウト用。BaseLayout をラップし、以下を追加す�
 |---|---|
 | `home` | おいらの森本体（1件）|
 | `light` | 場内施設（受付・トイレ・洗い場等、4件）|
-| `auto` | オートサイト（1〜37 + A〜E の番号サイト、32件）|
-| `block` | ブロックサイト（11, C の2件）|
-| `solo` | ソロサイト（1〜9 の9件）|
 | `facility_power` | コンセント設置場所（4件）|
 | `food` | 周辺飲食店（14件）|
 | `bath` | 周辺温泉施設（11件）|
@@ -676,7 +673,7 @@ HP（oiranomori.jp）は、OirasApp 本体（**別リポ・別ホスティング
 | 10 | （App からは取らない。HP 同梱の `src/icons/weather/*.svg`） | —（ビルド時に同梱） | ビルド時に SVG を文字列で取り込み、API の `icon_key`（例 `jma_201`・`now_cloudy`）を10個のアイコン（sun・moon・part・moonpart・sunrain・cloud・rain・snow・fog・thunder）に振り分けて埋め込む。夜は sun→moon・part→moonpart（写真の上の今の天気は日の入りから日の出までの間、今日／今夜・あす・あさっては今夜の枠〔`kind` が `tonight`〕だけ。もっと詳しい天気の中と週間天気予報は切り替えない）。今夜の枠の「〜のち〜」のコードは、後半の天気のコードに置き換えてから振り分ける（§12.5）。URL を返す `iconUrl` は廃止 | `src/lib/weatherIcon.ts`（`skyIcon`・`iconSvg`）→ `src/lib/nowRender.ts`（`iconHtml`）・`src/pages/now/index.astro` | （SVG。viewBox 0 0 64 64。雲の色は背景に合わせて CSS の `--cld`。読み上げの名前は API の天気の文〔`weather_text`・`weather.text`〕） | `/now/` の各天気アイコン。ヘッダーの天気アイコンはこれを使わず、OpenWeather の画像（§2） |
 | 12 | `https://form.oiranomori.com/app/contact/submit.php` | POST（HTML form） | フォーム送信時（ユーザー操作） | `src/pages/contact/index.astro` | （リクエスト＝お問い合わせフォーム入力値。レスポンス仕様は**不明**＝OirasApp 側参照） | `/contact/` フォーム送信先 |
 | 13 | `https://oiranomori.com/app/weather/api/public/camera.php?view=…` | GET | クライアント fetch（/camera/ のタブ・条件を変えたとき。/now/ は今日のおいらの森の昨日・先週・先月のタブ用に、ページを開いたときと「最新に更新」を押したときに、今月から1か月ずつさかのぼって `view=month` を読む。日・週・月の映像が3つとも見つかるか、記録の始まり〔`range.first_date`〕の月まで来たらやめる〔念のため24か月まで〕）。HTTP キャッシュ 300s | `src/lib/camera.ts`（`CAMERA_API`）→ `src/pages/camera/index.astro`・`src/pages/now/index.astro` | `ok` / `range{first_date,last_date}` / view ごとに `slots`・`days`・`weekly`・`monthly`・`months`・`years`。写真 `still{taken_at,url,medium_url,thumb_url}`・動画 `video{url,cover_url,duration_s,frames}`。写真・動画の実体は `https://media.oiranomori.jp`（R2）を `<img>`・`<video>` で直接読む | `/camera/` 全タブ（§12.4）・`/now/` の今日のおいらの森（タイムラプスの表紙と映像。§12.5） |
-| 14 | `https://oiranomori.com/app/camp/api/campmap_version.php` | GET | **ビルド時だけ**（ブラウザでは読まない）。1回のビルドで1回だけ読み、`/lightforest-map/` と `/build.json` が同じ結果を使う。回線・App の一時的な失敗は3回まで読み直す。読めない・`ok` が true でない・`schema` が 1 でない・区画が 30 未満・要る項目が無いか型が違う・区分が `site_types` に無い・位置が場内の外・料金や notes のキーがある、のどれかでビルドを止める（空や古い形で公開しない） | `src/lib/campMap.ts`（`loadCampMap`・`parseCampMap`）→ `src/pages/lightforest-map/index.astro`・`src/pages/build.json.ts` | `ok` / `kind`（campmap）/ `schema`（1）/ `version` / `created_at` / `sha256` / `data`（`site_types[]`〔`code`・`label`・`text`・`guide_guests_min`・`guide_guests_max`〕・`sites[]`〔`site_no`・`name`・`type`・`one_line`・`area_sqm`・`usable_area_sqm`・`parking`・`carside_tarp`・`peg`・`drainage`・`popularity`・`photos`・`lat`・`lng`〕・`facilities[]`〔`id`・`name`・`type`・`description`・`photos`・`lat`・`lng`〕）。中身と取り決めの正本は OirasApp `docs/spec_camp.md` §5-X「場内マップの公開の版」・`docs/spec_hp.md` §1-B。最後に切り出した版だけを返し、版が無いときは 503 | `/lightforest-map/` の地図（印・枠）と区画の一覧の表、`/build.json` の `campmap_version`（§8） |
+| 14 | `https://oiranomori.com/app/camp/api/campmap_version.php` | GET | **ビルド時だけ**（ブラウザでは読まない）。1回のビルドで1回だけ読み、`/lightforest-map/`・`/build.json`・`/sites/`・`/sites/solo/`・`/sites/duo/`・`/sites/family/`・`/sites/group/`・`/light-guide/` が同じ結果を使う。回線・App の一時的な失敗は3回まで読み直す。読めない・`ok` が true でない・`schema` が 1 でない・区画が 30 未満・要る項目が無いか型が違う・区分が `site_types` に無い・位置が場内の外・料金や notes のキーがある、のどれかでビルドを止める（空や古い形で公開しない） | `src/lib/campMap.ts`（`loadCampMap`・`parseCampMap`・`guestGuideLabel`・`siteCounts`）→ `src/pages/lightforest-map/index.astro`・`src/pages/build.json.ts`・`src/components/SiteTypeTable.astro`（/sites/ と客層ページ4つ）・`src/pages/sites/index.astro`・`src/pages/light-guide/index.astro`（区画の数） | `ok` / `kind`（campmap）/ `schema`（1）/ `version` / `created_at` / `sha256` / `data`（`site_types[]`〔`code`・`label`・`text`・`guide_guests_min`・`guide_guests_max`〕・`sites[]`〔`site_no`・`name`・`type`・`one_line`・`area_sqm`・`usable_area_sqm`・`parking`・`carside_tarp`・`peg`・`drainage`・`popularity`・`photos`・`lat`・`lng`〕・`facilities[]`〔`id`・`name`・`type`・`description`・`photos`・`lat`・`lng`〕）。中身と取り決めの正本は OirasApp `docs/spec_camp.md` §5-X「場内マップの公開の版」・`docs/spec_hp.md` §1-B。最後に切り出した版だけを返し、版が無いときは 503 | `/lightforest-map/` の地図（印・枠）と区画の一覧の表、`/build.json` の `campmap_version`（§8）、`/sites/#size` と客層ページ（solo・duo・family・group）の区分の表（§13.3）、`/sites/` の全区画・車の横付けの区画の数、`/light-guide/#sites` の区画の数 |
 | 15 | `https://oiranomori.com/app/camp/api/shop_items.php` | GET | **ビルド時だけ**（ブラウザでは読まない）。1回のビルドで1回だけ読む。回線・App の一時的な失敗は3回まで読み直す。読めない（404 `no_snapshot`・503・500・回線）・`ok` が true でない・`format` が 1 でない・`items` が空・`snapshot.item_count` と `items` の数が違う・品の `category` が `categories` に無い・要る項目が無いか型が違う（`price` が数でも null でもない など）、のどれかでビルドを止める | `src/lib/shopItems.ts`（`loadShopItems`・`parseShopItems`）→ `src/pages/shop/index.astro`・`src/lib/firewood.ts`（`buildFirewood`）→ `src/pages/firewood/index.astro` | `ok` / `snapshot`（`id`・`created_at`・`item_count`）/ `format`（1）/ `categories[]`（分類の名前の並び）/ `items[]`（`item_id`・`name`・`category`・`position`・`price`〔税込・null あり〕・`unit_name`・`unit_decimals`・`firewood`・`selfreg`〔セルフレジで買える品・bool・2026-12-18〜〕。薪の品も値段と単位が入る〔2026-12-13〜〕・/shop/ は薪の値段を出さない）。取り決めの正本は OirasApp `docs/spec_register.md`・`docs/ref_apis.md` | `/shop/` の取り扱い商品・量り売りの表・セルフレジの印・JSON-LD（`ItemList`）。`/firewood/` の薪の札・「薪の買い方」の値段・FAQ のスウェーデントーチの値段 |
 | 16 | `https://oiranomori.com/app/camp/api/rental_items.php` | GET | **ビルド時だけ**（ブラウザでは読まない）。1回のビルドで1回だけ読む。回線・App の一時的な失敗は3回まで読み直す。読めない（404 `no_snapshot`・404 `no_items`・503・500・回線）・`ok` が true でない・`format` が 1 でない・`groups` が空・`items` が空・`snapshot.item_count` と `items` の数が違う・品の `group` が `groups` に無い・`charge` が `per_night`／`per_stay` でない・要る項目が無いか型が違う・値段のある品が1つも無い、のどれかでビルドを止める | `src/lib/rentalItems.ts`（`loadRentalItems`・`parseRentalItems`・`rentalPriceLabel`）→ `src/pages/rental/index.astro` | `ok` / `snapshot`（`id`・`created_at`・`item_count`〔レンタル品の数〕）/ `format`（1）/ `groups[]`（見出しの並び＝ポータルの申し込みのページと同じ）/ `items[]`（`item_id`・`name`・`group`・`position`〔見出しの中の並び・1から〕・`price`〔税込・null＝価格指定〕・`charge`〔`per_night`＝1泊ごと／`per_stay`＝1回のご滞在〕・`description`〔null か文字・改行あり〕）。売店（#15）と同じ版のレンタル品だけ。取り決めの正本は OirasApp `docs/ref_apis.md`・`src/Pricing/HpShop.php::publicRentalResponse` | `/rental/` のレンタルアイテム（見出し・品・値段・説明・薪ストーブの写真の位置）・JSON-LD（`ItemList`） |
 
@@ -767,39 +764,33 @@ HP（oiranomori.jp）は、OirasApp 本体（**別リポ・別ホスティング
 ### 13.1 目的
 proX 側にしかない区画紹介を自社ドメインに持ち、予約コンバージョンを自社で完結させる。CV上の課題は「サイズ区分が多く、客がどれを選べばよいか分からず離脱する」こと。これを解く導線を主目的とし、SEO集客はその入口に位置づける。
 
-### 13.2 3層モデル
+### 13.2 区分と区画の正本
+- 区分は proX の部屋と同じ7区分＋ドッグラン：コンパクトW・コンパクトK・コンパクトA・スタンダードK・スタンダードA・ラージA・グランドA・ドッグラン。予約は区分（proX の部屋）を選び、区画は当日着いた順に選ぶ。
+- 区分の名前・説明・目安の人数と、区画（番号・区分・広さ・位置など）の正本は、OirasApp の「場内マップの公開の版」（`src/lib/campMap.ts` の `loadCampMap()`・§12.1 #14。取り決めは App 側 `docs/spec_camp.md` §5-X・`docs/spec_hp.md` §1-B）。HP に書き写さない＝区分の表（説明の文・目安の人数）と区画の数は版から作る。各ページの本文で区分名を挙げて選び方を案内する文（「大きめの2ルームテントならラージA」など）は、そのページの文として書いてよい（区分の説明の写しにはしない）。
+- 区画は46：オートサイト31（区分のコードの最後が A。ドッグランを除く）、区画サイト14（K と W）、ドッグラン1。数は版から数えて出す（`siteCounts()`）。
+- 区分名はカタカナでハイフンなし（コンパクトW）。区画の呼び方は場内マップに合わせる（「1番」「サイトA」「K41」）。「オートサイト」「区画サイト」は、車を横付けできるかどうかの種類とプラン名として使う。目安の人数は「目安 1〜2名」の形で書き（`guestGuideLabel()`）、上限・定員に読める書き方をしない。
 
-| 層 | 役割 | レンダリング | index |
-|---|---|---|---|
-| ① 客層ページ（SEO入口） | 検索を受け、人数→推奨サイズに変換 | ビルド時SSG | 対象 |
-| ② サイズ区分（予約の本体） | 予約単位。空き・予約導線 | client-fetch | 非対象 |
-| ③ 個別区画（納得材料） | 選んだサイズの内訳。写真・寸法・人気・属性 | client-fetch | 非対象 |
+### 13.3 ページの組み立て
 
-動線：検索 →（①着地）人数から推奨サイズ提示 →（②）空き＋予約 →（③）サイズ内の個別区画をプレビュー。予約単位は②のみ。③は選択対象でなく内訳表示。
-
-### 13.3 データモデル（App側・正本）
-
-確定しているのは2テーブルとその親子関係。
-
-| テーブル | 役割 | 主フィールド |
+| ページ | 役割 | 区分の表（`SiteTypeTable`） |
 |---|---|---|
-| サイズ区分マスタ | 予約単位。proX room と対応 | size_code / capacity範囲 / proX_room_id |
-| 個別区画マスタ（35） | サイズの内訳・実物 | site_id / size_code(FK) / 寸法 / 写真 / 人気 / 属性タグ[] |
+| `/sites/`（ハブ） | 人数・道具・条件から区分を選ぶ。`#size`「サイズ別の目安」に区分の表 | ドッグランを除く7区分（版の並び） |
+| `/sites/solo/` | ソロ | コンパクトW・K・A |
+| `/sites/duo/` | デュオ・カップル | コンパクトK・A・スタンダードK・A |
+| `/sites/family/` | ファミリー | コンパクトA・スタンダードA・ラージA |
+| `/sites/group/` | グループ・ソログル・貸切 | ラージA・グランドA＋版に無い「貸切」の行 |
+| `/sites/dogrun/` | ドッグラン | （表なし） |
+| `/lightforest-map/` | 区画ごとの位置・広さ・設備（地図と一覧） | （区画の一覧が本体） |
 
-- 個別区画は size_code で親（サイズ区分マスタ）を参照する。
-- 1区画は複数の客層ページに出現してよい（③は非index のためカニバらない）。
-- 属性タグ例：電源 / ハンモック / 軍幕 / 連結可 / 水はけ。
+- 区分の表はビルドのときに版から HTML に書く。列は 区分／目安の人数／説明（版の text をそのまま）。有効面積は出さない（同じ区分でも広さに幅があるため）。表の下から場内マップの一覧（`/lightforest-map/#lf-list`）へ送る。スマホ幅（sm 未満）では、説明をその行の下に全幅で出す。
+- 版が読めない・形が外れたときはビルドを止める（`campMap.ts` の決まりのまま）。版に無い区分を表に出そうとしたときもビルドを止める。
+- 個別区画のページは作らない（区画ごとの情報は `/lightforest-map/` にまとめる）。
 
 ### 13.4 URL構造
 - `/sites/`（ハブ：人数・スタイルから選ぶ抽出UIの入口）
 - `/sites/<客層>/` … `solo` / `duo` / `family` / `group` / `dogrun`
-- 属性は客層ページ内のフィルタUI。独立URLにしない（薄ページ回避）。例外はドッグラン＝検索熱と差別化で独立1ページ。
+- 属性（電源・ハンモック・連結など）は独立URLにしない（薄ページ回避）。例外はドッグラン＝検索熱と差別化で独立1ページ。区画を区分や車の横付けで絞り込むのは場内マップの一覧（`/lightforest-map/`）。
 - 旧構想の `/sites/<区画>`・`/sites/<attr>` は廃止（客層で束ね、個別区画はページ化しない方針へ転換）。
-
-### 13.5 SSG / client-fetch 切り分け
-- ①のSEO本文（h1/h2/meta/JSON-LD/骨子）＝ビルド時SSG。検索対象。
-- ②③＝client-fetch（App公開読みAPI、forest-daily と同方式）。
-- 個別区画ごとのページ生成（`getStaticPaths`）は行わない。客層ページを静的生成し、内部を動的描画する。
 
 ---
 
