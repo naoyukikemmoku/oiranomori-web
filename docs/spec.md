@@ -267,7 +267,7 @@ LP・全幅レイアウト用。BaseLayout をラップし、以下を追加す�
 | 3 | 四季 | SeasonSlider コンポーネント（`id="season"`） | 4枚のスライド。各スライドから `/seasons/` の該当の季節へ。下の帯から `/seasons/` へ |
 | 4 | ライトの一泊 | `id="bonfire"` / eyebrow: `A NIGHT IN THE LIGHT FOREST` | 焚き火の夜の写真に白い字。`/stay-light/` へ案内する |
 | 5 | サイトを選ぶ | `id="sites"` / eyebrow: `SITES` | 人数・過ごし方から `/sites/` と客層の5ページ（solo・duo・family・group・dogrun）へ。写真は付けない。料金は「人数の料金とサイトの料金の合計」の1行と `/reservation-guide/#price` へのリンクだけで、金額は書かない |
-| 6 | プラン一覧 | `id="plans"` / eyebrow: `PLAN` | プランごとのカード（ProX の各プランへ）。プラン名・価格・単位は写真に重ねず、写真の下の明るい地に書く。価格は `src/data/planPrices.ts`。チェックイン・チェックアウトの時刻は一覧の上に一度だけ書く。野営っぽくキャンプとソロ割りオートサイトの写真は仮（もとの写真が夜のため、`/sites/` の昼の写真を使っている） |
+| 6 | プラン一覧 | `id="plans"` / eyebrow: `PLAN` | プランごとのカード（ProX の各プランへ）。プラン名・価格・単位は写真に重ねず、写真の下の明るい地に書く。価格は `src/data/planPrices.ts`。チェックイン・チェックアウトの時刻は一覧の上に一度だけ書く。野営っぽくキャンプの写真は仮（もとの写真が夜のため、`/sites/` の昼の写真を使っている） |
 | 7 | 混み具合カレンダー | CongestionMatrix コンポーネント | — |
 | 8 | おいらの森の、ここがいい | `id="good-to-know"` / eyebrow: `OIRA NO MORI` | 写真を使わない帯。おいらの森のよいところを、1項目1行とリンクで伝える（管理人が家族で隣に住む・女性のソロキャンプ歓迎／アーリーチェックイン無料・朝9時から／水洗トイレ／通年営業・冬キャンプ・年越しキャンプ／林業家おいらの薪・生ビールの量り売り／温泉とスーパーまで車で10分ほど／クマの生息域から離れた里山）。例外・細かい条件はリンク先（§14.4 の正本ページ）にだけ書く |
 | 9 | 今日のおいらの森・天気・お知らせ | `id="forest-daily-widget"`・`id="forest-now"`・`id="news"` | 最後に置く。今日のおいらの森は最新1件と一覧へのリンク（取得できないときは段ごと隠す）。天気は `/now/` へ案内。お知らせは OshiraseList コンポーネント（最新3件） |
@@ -543,6 +543,7 @@ description?: string
 | 用途 | URL |
 |---|---|
 | プラン別予約 | `https://www.489pro-x.com/ja/s/oiranomori/search/?plans={id}&show=plan` |
+| 日帰り（デイキャンプ）予約 | `https://www.489pro-x.com/ja/s/oiranomori/search/?path=daycamp&nights=0`（`src/config/nav.ts` の `PROX_DAYCAMP_URL`。プラン別予約の形（plans=14）は1泊の条件で開き0件になるため使わない） |
 | プラン一覧 | `https://www.489pro-x.com/ja/s/oiranomori/planlist/` |
 | ご予約確認 | 489pro-x.com の確認ページ |
 | 会員ページ | `https://oiranomori.com/app/member/`（OirasApp。中にログインと proX の新規登録への導線がある。ヘッダー・メニュー・フッターから同じタブで開く） |
