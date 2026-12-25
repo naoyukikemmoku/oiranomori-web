@@ -1,6 +1,6 @@
 # 里山パークおいらの森 — サイト仕様書
 
-最終更新：2026年5月9日
+最終更新：2026年12月25日
 
 ---
 
@@ -227,12 +227,12 @@ LP・全幅レイアウト用。BaseLayout をラップし、以下を追加す�
 |---|---|
 | `Header.astro` | スティッキーヘッダー。ロゴ、ライト/ディープ切替（PC はロゴと同じ段の中央、スマホはその下の段に横幅いっぱい）、天気・気温の表示（OirasApp の `current.php`・§12.1 #2）、ハンバーガーメニュー呼び出し。スクロールダウンで自動非表示。切替の名前には一言を添える（ライトフォレスト「林間キャンプ場」・ディープフォレスト「大人だけの野営地」。文言は `src/config/nav.ts` の `topSwitch`）。一言は名前より小さい字で、リンクの中に入れる。PC は名前と同じ行に並べ、ヘッダーの高さを変えない（1024px 未満は入りきらないので画面からは隠し、読み上げには残す）。スマホは名前の下の2行目に出し、その分だけヘッダーが高くなるので `--header-height`（`src/styles/global.css`）を合わせる。読み上げでは「ライトフォレスト 林間キャンプ場」のように続けて読まれる。切替でどちらの森を選んだ状態にするかは、`src/config/nav.ts` のページの一覧で決める：ライトの一覧（`LIGHT_PAGE_PATHS`：`/`・`/stay-light/`・`/light-guide/`・`/lightforest-map/`・`/seasons/`・`/sites/` と `/sites/` 配下の客層ページ）では「ライトフォレスト」、ディープの一覧（`DEEP_PAGE_PATHS`：`/deep/`・`/deep-guide/`・`/stay-deep/`）では「ディープフォレスト」。片方の森だけのページはその森を選んだ状態にし、両方の森に共通のページ（`/forest-day/`・`/firewood/`・`/residents/`・`/faq/`・`/reservation-guide/` など）はどちらの一覧にも入れず、どちらも選ばない（§14.1 の「今どちらの森を見ているか」）。 |
 | `HamburgerMenu.astro` | 右スライドアウトのサイドメニュー。5グループのナビゲーション（項目は `src/config/nav.ts` の `siteNav`。`menu: false` の項目はフッターだけに出す）。オーバーレイクリック・ESC キーで閉じる。 |
-| `FloatingNav.astro` | 右端の縦タブ。5つの決まったタブ（ライト `/`・L利用案内 `/light-guide/`・ディープ `/deep/`・D利用案内 `/deep-guide/`・天気 `/now/`）で、今いるページのタブを選んだ状態にする。768px 以上では、画面の右端の上下の真ん中にいつも出す。767px 以下では、ヘッダーの下から画面下の「予約する」（`/now/` は更新のボタン）の上までの間の上下の真ん中に置き（入りきらない低い画面では、ヘッダーの下に付けて下へはみ出させる）、スクロールに合わせて出し入れする：ページを開いたときは出ている。下へ 40px 動かすと右へ滑って消え、上へ 40px 動かすとページの途中でも出る。ページの先頭と最後で引っぱったときの戻り（iPhone のバウンド）は数えない。消えている間は押せず、キーボードでも選べない（キーボードで縦タブに移ったときは出す）。「動きを減らす」設定の端末では、滑らせずにそのまま出し入れする。メニューを開いている間は切り替えない。767px 以下では本文の右の余白を広げないので、出ている間は本文に重なる。動きは `src/lib/floatingReveal.ts`、置き方と滑らせ方は `src/styles/global.css`。 |
+| `FloatingNav.astro` | 右端の縦タブ。5つの決まったタブ（ライト `/`・L利用案内 `/light-guide/`・ディープ `/deep/`・D利用案内 `/deep-guide/`・天気 `/now/`）で、今いるページのタブを選んだ状態にする。768px 以上では、画面の右端の上下の真ん中にいつも出す。767px 以下では、ヘッダーの下から画面下の「予約する」の上までの間の上下の真ん中に置き（入りきらない低い画面では、ヘッダーの下に付けて下へはみ出させる）、スクロールに合わせて出し入れする：ページを開いたときは出ている。下へ 40px 動かすと右へ滑って消え、上へ 40px 動かすとページの途中でも出る。ページの先頭と最後で引っぱったときの戻り（iPhone のバウンド）は数えない。消えている間は押せず、キーボードでも選べない（キーボードで縦タブに移ったときは出す）。「動きを減らす」設定の端末では、滑らせずにそのまま出し入れする。メニューを開いている間は切り替えない。767px 以下では本文の右の余白を広げないので、出ている間は本文に重なる。動きは `src/lib/floatingReveal.ts`、置き方と滑らせ方は `src/styles/global.css`。 |
 | `ReserveCTA.astro` | 画面下部固定の予約 CTA ボタン。外部予約サイト（489pro-x.com）へリンク。このボタンがあるページは、フッターの最後の行がボタンに隠れないよう、フッターの下に余白を足す（`src/styles/global.css`）。767px 以下では、縦タブ（`FloatingNav.astro`）と一緒にスクロールに合わせて出し入れし、下へ滑って消える（決まりは `FloatingNav.astro` の行と同じ）。768px 以上ではいつも出す。 |
 | `OshiraseList.astro` | microCMS から取得したお知らせを表示。ホームでは最新3件。日付・カテゴリバッジ・タイトル・サブタイトルを表示。 |
 | `SeasonSlider.astro` | 4枚の森の四季画像カルーセル。6秒間隔で自動回転。前後ボタンとプログレスバーあり。各スライドから `/seasons/` の該当の季節（`#spring`・`#summer`・`#autumn`・`#winter`）へリンクする。 |
 | `Footer.astro` | 5グループのナビゲーション（`siteNav` の全項目。PC は1行に横並び、スマホは2列） + SNS リンク + コピーライト。`lastUpdated` prop を受け取り表示。 |
-| `LiveCam.astro` | ライブカメラの枠（`#livecam`）。`/now/` から切り出し、`/now/` と `/camera/` の今日のタブで使う。動きは `src/lib/livecam.ts`（読み込みは使う側のページが呼ぶ）。見出しと外側の class だけ props で変えられる。1ページに1つ（§12.3）。 |
+| `LiveCam.astro` | ライブカメラの枠（`#livecam`）。`/camera/` の今日のタブで使う。`/now/` はこの部品を使わず、同じ id の枠を自分で置いて `src/lib/livecam.ts` の動きをそのまま使う（§12.3）。動きは `src/lib/livecam.ts`（読み込みは使う側のページが呼ぶ）。見出しと外側の class だけ props で変えられる。1ページに1つ（§12.3）。 |
 
 ### フッターナビゲーション構成（5グループ）
 
@@ -315,7 +315,7 @@ LP・全幅レイアウト用。BaseLayout をラップし、以下を追加す�
 | `/about/` | PageLayout | 運営会社・関連組織 |
 | `/residents/` | BaseLayout（直接使用） | 森の住人（おいら・おかみの紹介） |
 | `/oiras/` | LpLayout | OIRAS（ボランティア・活動参加者向け） |
-| `/now/` | BaseLayout（直接使用） | 森のいま。ライブカメラ（`#livecam`）の下に `/camera/` へのリンク |
+| `/now/` | BaseLayout（直接使用） | 那須烏山市・おいらの森の天気。上から：①写真と今の天気（場面ごとの写真・受付の気温・東京との差・風・今日／今夜・あす・あさって）②注意報・警報の帯（台風の1行を含む）③おいらの天気解説 ④今日のおいらの森（場内カメラ `#livecam`・最新の記事・`/camera/` へのリンク）⑤週間天気予報（あすから7日・週間天気解説・近い土曜の空きを見るボタン）⑥もっと詳しい天気（開け閉めする5項目）⑦お楽しみ ⑧おすすめのプラン ⑨ディープフォレストへ ⑩出典。場面と書き方は §12.5 |
 | `/camera/` | BaseLayout（直接使用） | 場内カメラの記録。場内カメラの写真とタイムラプスを6つのタブで見せる（§12.4） |
 | `/media/` | PageLayout | メディア掲載・ロケ地。ロケ地・撮影利用（撮れる景色 `#location`・受け入れ条件・設備・アクセス・撮影までの流れ・問い合わせ時に伝える項目）とメディア掲載実績。団体貸し切りの案内は `/sites/group/#charter` へ移設 |
 | `/forest-day/` | BaseLayout（直接使用） | 何もしない贅沢を森の中で。日帰りで森で過ごす時間を伝える読み物。料金と予約導線は最後の節「森へ行ってみる」だけに置き、画面下に固定の「予約する」（ReserveCTA）を出さないため PageLayout を使わず Header・FloatingNav を直接組む |
@@ -664,18 +664,18 @@ HP（oiranomori.jp）は、OirasApp 本体（**別リポ・別ホスティング
 
 | # | エンドポイント | メソッド | 取得タイミング | 呼び出し元ファイル | 主要レスポンスフィールド | HP 側 表示先 |
 |---|---|---|---|---|---|---|
-| 1 | `https://oiranomori.com/app/weather/api/public/current.php` | GET | クライアント fetch（ページ init 時・「更新」ボタン）。HTTP キャッシュ 60s 想定、追加ポーリングなし | `src/pages/now/index.astro`（API.current） | `ok` / `stations.uketsuke`（`temp_c`・`humidity`・`observed_at`・`age_seconds`・`icon_key`・`weather{code,icon,text,main}`）/ `stations.amedas_karasuyama` | `/now/` A4「現地の今」（受付棟・アメダス） |
+| 1 | `https://oiranomori.com/app/weather/api/public/current.php` | GET | クライアント fetch（ページ init 時・「更新」ボタン）。HTTP キャッシュ 60s 想定、追加ポーリングなし | `src/pages/now/index.astro`（API.current） | `ok` / `stations.uketsuke`（`temp_c`・`humidity`・`observed_at`・`age_seconds`・`icon_key`・`weather{code,icon,text,main}`）/ `stations.amedas_karasuyama` | `/now/` の写真の上の今の天気（受付の気温・東京との差・那須烏山アメダスの風）と、もっと詳しい天気の「那須烏山と、近くの街の気温」（受付棟・アメダス・近くの街）。受付の `icon_key` で場面を決める（§12.5） |
 | 2 | `https://oiranomori.com/app/weather/api/public/current.php` | GET | クライアント fetch（ヘッダー初期化時）。失敗時は 6時間以内の localStorage フォールバック | `src/components/Header.astro` | `ok` / `stations.uketsuke.temp_c` / `observed_at` / `weather{code,icon,text,main}` | 全ページ共通ヘッダーの気温・天気アイコン表示 |
-| 3 | `https://oiranomori.com/app/weather/api/public/forecast.php` | GET | クライアント fetch（init・更新ボタン）。HTTP キャッシュ 300s 想定 | `src/pages/now/index.astro`（API.forecast） | `ok` / `frames[]`（`date`・`kind`・`icon_key`・`pop`・`temp_max`・`temp_min`）/ `today` / `tomorrow`（frames 無時フォールバック）/ `weekly[]` | `/now/` A1「直近予報」＋週間予報カード |
-| 4 | `https://oiranomori.com/app/weather/api/public/warning.php` | GET | クライアント fetch（init・更新ボタン）。HTTP キャッシュ 300s 想定 | `src/pages/now/index.astro`（API.warning） | `ok` / `warnings[]`（`level`(emergency/warning/advisory)・`name`・`text`・`code`） | `/now/` A3「警報・注意報」バッジ |
-| 5 | `https://oiranomori.com/app/weather/api/public/advisory.php` | GET | クライアント fetch（init・更新ボタン） | `src/pages/now/index.astro`（API.advisory） | `ok` / `current.body`（解説テキスト）/ `weekly.body` / `weekly.target_date` | `/now/` A1「おいらの天気解説」「おいらの週間天気解説」 |
-| 6 | `https://oiranomori.com/app/weather/api/public/timeseries.php?range={range}` | GET | クライアント fetch（A5 初回ロード・range ボタン押下で再取得）。range 既定 `1w` | `src/pages/now/index.astro`（API.timeseries・`loadTrend`） | `ok` / 時系列データ（`drawTrend` に渡すグラフ用系列。詳細フィールドは**不明**＝OirasApp 側スキーマ参照） | `/now/` A5「気温トレンド」グラフ |
+| 3 | `https://oiranomori.com/app/weather/api/public/forecast.php` | GET | クライアント fetch（init・更新ボタン）。HTTP キャッシュ 300s 想定 | `src/pages/now/index.astro`（API.forecast） | `ok` / `frames[]`（`date`・`kind`・`icon_key`・`pop`・`temp_max`・`temp_min`）/ `today` / `tomorrow`（frames 無時フォールバック）/ `weekly[]` | `/now/` の写真の上の今日／今夜・あす・あさって（`frames`）と、週間天気予報（`weekly`。あすから7日・欠けた値は同じ日付の `frames` で補い、それも無ければ「—」）。`frames[0].icon_key` で場面を決める（§12.5） |
+| 4 | `https://oiranomori.com/app/weather/api/public/warning.php` | GET | クライアント fetch（init・更新ボタン）。HTTP キャッシュ 300s 想定 | `src/pages/now/index.astro`（API.warning） | `ok` / `warnings[]`（`level`(emergency/warning/advisory)・`name`・`text`・`code`） | `/now/` の注意報・警報の帯（§12.5） |
+| 5 | `https://oiranomori.com/app/weather/api/public/advisory.php` | GET | クライアント fetch（init・更新ボタン） | `src/pages/now/index.astro`（API.advisory） | `ok` / `current.body`（解説テキスト）/ `weekly.body` / `weekly.target_date` | `/now/` の「おいらの天気解説」（`current.body`。無ければ段ごと出さない）と、週間天気予報の下の「おいらの週間天気解説」（`weekly.body`。`weekly.target_date` を「気象庁M月D日発表の予報から」と出す） |
+| 6 | `https://oiranomori.com/app/weather/api/public/timeseries.php?range={range}` | GET | クライアント fetch（ページを開いたとき・range ボタン押下で再取得）。range 既定 `1w` | `src/pages/now/index.astro`（API.timeseries・`loadTrend`） | `ok` / 時系列データ（`drawTrend` に渡すグラフ用系列。詳細フィールドは**不明**＝OirasApp 側スキーマ参照） | `/now/` のもっと詳しい天気の「気温の変わり方」グラフ |
 | 7 | `https://oiranomori.com/app/weather/api/public/livecam.php` | GET | クライアント fetch（/now/ は init・更新ボタン、/camera/ は今日のタブを最初に開いたとき）。`ok` を前提しない専用フェッチ | `src/lib/livecam.ts`（`LIVECAM_API`・`fetchLivecam`）。呼ぶのは `src/pages/now/index.astro` と `src/pages/camera/index.astro` | `hls_url` / `still`（`url`・`taken_at`。無ければ `null`）/ `is_night` / `next_sunrise` / `generated_at` | `/now/`・`/camera/` のライブカメラ枠（静止画 or 代わりの表示 → タップで HLS の映像。§12.3） |
-| 8 | `https://oiranomori.com/app/weather/api/public/satellite.php?hours=72` | GET | クライアント fetch（A6 衛星タブ初期化時） | `src/pages/now/index.astro`（SAT_API） | `ok` / `frames[]`（`datetime`・`url`）/ `latest` | `/now/` A6「衛星」タブ（コマ送り画像） |
+| 8 | `https://oiranomori.com/app/weather/api/public/satellite.php?hours=72` | GET | クライアント fetch（もっと詳しい天気の「天気図、衛星画像、台風」を開き、衛星画像のタブを初めて選んだとき） | `src/pages/now/index.astro`（SAT_API） | `ok` / `frames[]`（`datetime`・`url`）/ `latest` | `/now/` のもっと詳しい天気の衛星画像のタブ（コマ送り画像） |
 | 9 | `https://oiranomori.com/app/camp/api/congestion.php?from=YYYY-MM-DD&days=N` | GET | クライアント fetch（コンポーネント可視時）。`from` 省略=当日JST／`days` 省略=120（1〜366クランプ）。CORS は本番で oiranomori.jp 許可済み（GET/OPTIONS, max-age=300） | `src/lib/availability.ts`（`buildCongestionUrl`）→ `src/components/CongestionMatrix.astro` / `src/components/SilenceCalendar.astro` | `ok` / `range{from,days}` / `areas`（`auto`/`kukaku`/`deep`/`dogrun` 各 `capacity`・`days[]{date,remain,label,closed}`・`sizes?`〔`days[]{date,remain,closed}`〕。`closed`＝売り止めの日（OirasApp の stop_sells・proX を含む行）で、remain・label より優先して「休み」と出す。SilenceCalendar は休みの日を静かな日に数えない） | トップ AVAILABILITY 節（CongestionMatrix）・`/deep/` Silence（SilenceCalendar） |
-| 10 | （App からは取らない。HP 同梱の `src/icons/weather/*.svg`） | —（ビルド時に同梱） | ビルド時に SVG を文字列で取り込み、表示時に API の `icon_key`（例 `jma_201`・`now_cloudy`）で引いて埋め込む。URL を返す `iconUrl` は廃止 | `src/lib/weatherIcon.ts`（`iconSvg`・`iconColor`）→ `src/lib/nowRender.ts`（`iconHtml`）・`src/pages/now/index.astro` | （SVG。`currentColor` 単色・viewBox 0 0 128 128） | `/now/` の各天気アイコン。ヘッダーの天気アイコンはこれを使わず、OpenWeather の画像（§2） |
+| 10 | （App からは取らない。HP 同梱の `src/icons/weather/*.svg`） | —（ビルド時に同梱） | ビルド時に SVG を文字列で取り込み、API の `icon_key`（例 `jma_201`・`now_cloudy`）を10個のアイコン（sun・moon・part・moonpart・sunrain・cloud・rain・snow・fog・thunder）に振り分けて埋め込む。夜は sun→moon・part→moonpart（写真の上の今の天気は日の入りから日の出までの間、今日／今夜・あす・あさっては今夜の枠〔`kind` が `tonight`〕だけ。もっと詳しい天気の中と週間天気予報は切り替えない）。URL を返す `iconUrl` は廃止 | `src/lib/weatherIcon.ts`（`skyIcon`・`iconSvg`）→ `src/lib/nowRender.ts`（`iconHtml`）・`src/pages/now/index.astro` | （SVG。viewBox 0 0 64 64。雲の色は背景に合わせて CSS の `--cld`。読み上げの名前は API の天気の文〔`weather_text`・`weather.text`〕） | `/now/` の各天気アイコン。ヘッダーの天気アイコンはこれを使わず、OpenWeather の画像（§2） |
 | 12 | `https://form.oiranomori.com/app/contact/submit.php` | POST（HTML form） | フォーム送信時（ユーザー操作） | `src/pages/contact/index.astro` | （リクエスト＝お問い合わせフォーム入力値。レスポンス仕様は**不明**＝OirasApp 側参照） | `/contact/` フォーム送信先 |
-| 13 | `https://oiranomori.com/app/weather/api/public/camera.php?view=…` | GET | クライアント fetch（/camera/ のタブ・条件を変えたとき）。HTTP キャッシュ 300s | `src/lib/camera.ts`（`CAMERA_API`）→ `src/pages/camera/index.astro` | `ok` / `range{first_date,last_date}` / view ごとに `slots`・`days`・`weekly`・`monthly`・`months`・`years`。写真 `still{taken_at,url,medium_url,thumb_url}`・動画 `video{url,cover_url,duration_s,frames}`。写真・動画の実体は `https://media.oiranomori.jp`（R2）を `<img>`・`<video>` で直接読む | `/camera/` 全タブ（§12.4） |
+| 13 | `https://oiranomori.com/app/weather/api/public/camera.php?view=…` | GET | クライアント fetch（/camera/ のタブ・条件を変えたとき。/now/ は今日のおいらの森の昨日・先週・先月のタブ用に、ページを開いたときと「最新に更新」を押したときに、今月・先月・先々月の `view=month` を読む）。HTTP キャッシュ 300s | `src/lib/camera.ts`（`CAMERA_API`）→ `src/pages/camera/index.astro`・`src/pages/now/index.astro` | `ok` / `range{first_date,last_date}` / view ごとに `slots`・`days`・`weekly`・`monthly`・`months`・`years`。写真 `still{taken_at,url,medium_url,thumb_url}`・動画 `video{url,cover_url,duration_s,frames}`。写真・動画の実体は `https://media.oiranomori.jp`（R2）を `<img>`・`<video>` で直接読む | `/camera/` 全タブ（§12.4）・`/now/` の今日のおいらの森（タイムラプスの表紙と映像。§12.5） |
 | 14 | `https://oiranomori.com/app/camp/api/campmap_version.php` | GET | **ビルド時だけ**（ブラウザでは読まない）。1回のビルドで1回だけ読み、`/lightforest-map/` と `/build.json` が同じ結果を使う。回線・App の一時的な失敗は3回まで読み直す。読めない・`ok` が true でない・`schema` が 1 でない・区画が 30 未満・要る項目が無いか型が違う・区分が `site_types` に無い・位置が場内の外・料金や notes のキーがある、のどれかでビルドを止める（空や古い形で公開しない） | `src/lib/campMap.ts`（`loadCampMap`・`parseCampMap`）→ `src/pages/lightforest-map/index.astro`・`src/pages/build.json.ts` | `ok` / `kind`（campmap）/ `schema`（1）/ `version` / `created_at` / `sha256` / `data`（`site_types[]`〔`code`・`label`・`text`・`guide_guests_min`・`guide_guests_max`〕・`sites[]`〔`site_no`・`name`・`type`・`one_line`・`area_sqm`・`usable_area_sqm`・`parking`・`carside_tarp`・`peg`・`drainage`・`popularity`・`photos`・`lat`・`lng`〕・`facilities[]`〔`id`・`name`・`type`・`description`・`photos`・`lat`・`lng`〕）。中身と取り決めの正本は OirasApp `docs/spec_camp.md` §5-X「場内マップの公開の版」・`docs/spec_hp.md` §1-B。最後に切り出した版だけを返し、版が無いときは 503 | `/lightforest-map/` の地図（印・枠）と区画の一覧の表、`/build.json` の `campmap_version`（§8） |
 | 15 | `https://oiranomori.com/app/camp/api/shop_items.php` | GET | **ビルド時だけ**（ブラウザでは読まない）。1回のビルドで1回だけ読む。回線・App の一時的な失敗は3回まで読み直す。読めない（404 `no_snapshot`・503・500・回線）・`ok` が true でない・`format` が 1 でない・`items` が空・`snapshot.item_count` と `items` の数が違う・品の `category` が `categories` に無い・要る項目が無いか型が違う（`price` が数でも null でもない など）、のどれかでビルドを止める | `src/lib/shopItems.ts`（`loadShopItems`・`parseShopItems`）→ `src/pages/shop/index.astro`・`src/lib/firewood.ts`（`buildFirewood`）→ `src/pages/firewood/index.astro` | `ok` / `snapshot`（`id`・`created_at`・`item_count`）/ `format`（1）/ `categories[]`（分類の名前の並び）/ `items[]`（`item_id`・`name`・`category`・`position`・`price`〔税込・null あり〕・`unit_name`・`unit_decimals`・`firewood`・`selfreg`〔セルフレジで買える品・bool・2026-12-18〜〕。薪の品も値段と単位が入る〔2026-12-13〜〕・/shop/ は薪の値段を出さない）。取り決めの正本は OirasApp `docs/spec_register.md`・`docs/ref_apis.md` | `/shop/` の取り扱い商品・量り売りの表・セルフレジの印・JSON-LD（`ItemList`）。`/firewood/` の薪の札・「薪の買い方」の値段・FAQ のスウェーデントーチの値段 |
 | 16 | `https://oiranomori.com/app/camp/api/rental_items.php` | GET | **ビルド時だけ**（ブラウザでは読まない）。1回のビルドで1回だけ読む。回線・App の一時的な失敗は3回まで読み直す。読めない（404 `no_snapshot`・404 `no_items`・503・500・回線）・`ok` が true でない・`format` が 1 でない・`groups` が空・`items` が空・`snapshot.item_count` と `items` の数が違う・品の `group` が `groups` に無い・`charge` が `per_night`／`per_stay` でない・要る項目が無いか型が違う・値段のある品が1つも無い、のどれかでビルドを止める | `src/lib/rentalItems.ts`（`loadRentalItems`・`parseRentalItems`・`rentalPriceLabel`）→ `src/pages/rental/index.astro` | `ok` / `snapshot`（`id`・`created_at`・`item_count`〔レンタル品の数〕）/ `format`（1）/ `groups[]`（見出しの並び＝ポータルの申し込みのページと同じ）/ `items[]`（`item_id`・`name`・`group`・`position`〔見出しの中の並び・1から〕・`price`〔税込・null＝価格指定〕・`charge`〔`per_night`＝1泊ごと／`per_stay`＝1回のご滞在〕・`description`〔null か文字・改行あり〕）。売店（#15）と同じ版のレンタル品だけ。取り決めの正本は OirasApp `docs/ref_apis.md`・`src/Pricing/HpShop.php::publicRentalResponse` | `/rental/` のレンタルアイテム（見出し・品・値段・説明・薪ストーブの写真の位置）・JSON-LD（`ItemList`） |
@@ -697,7 +697,7 @@ HP（oiranomori.jp）は、OirasApp 本体（**別リポ・別ホスティング
   - `still` があれば静止画と撮影時刻（「○分前（M/D HH:MM 撮影）」）を出す。昼（`is_night`=false）は撮影から20分超で警告色、1時間超で止まった扱い（静止画を出さず「静止画の更新が止まっています」）。
   - 夜（`is_night`=true）は古さを判定せず「夜間は静止画を更新していません（日の出 H:MM ごろ再開）」。`next_sunrise` が `null` なら時刻を省く。
   - `still` が `null`・livecam.php が読めない・静止画が読めないときは、暗い枠に再生ボタンと「タップでライブ映像を再生」（代わりの表示）。既存の写真を「最新の様子」に見える形で置かない。
-  - どの場合も枠の中に再生ボタンを出す。枠は 4:3。
+  - どの場合も枠の中に再生ボタンを出す。枠は `/camera/` が 4:3、`/now/` が 16:10。
 - **タップしたら**：`video`（`muted`・`playsinline`・`controls`・`preload="none"`・autoplay なし）で再生する。
   - 選び方は hls.js が先：`Hls.isSupported()` → hls.js、だめなときだけ `canPlayType('application/vnd.apple.mpegurl')` でブラウザの再生、どちらも無理なら「このブラウザでは再生できません」。
   - hls.js はタップしたときに初めて読み込む（cdnjs・版固定・SRI。版は App の確認用ページに合わせる）。npm の依存にはしない。
@@ -706,8 +706,8 @@ HP（oiranomori.jp）は、OirasApp 本体（**別リポ・別ホスティング
   - タブが裏に回ったら（visibilitychange）止める。戻っても、再生ボタン（「続けて見る」）を押すまで再開しない。
   - 再生を始めてから5分で止め、「続けて見る」を出す。
   - 止めるときは hls.js を破棄し、`video` の src を外す。一時停止中は hls.js の読み込みも止める。
-- 「配信は機器メンテナンス等で一時停止する場合があります」の注記を枠の下に置く。`#livecam` は /now/ の最下部、ページ内ナビには入れない。その下に `/camera/` へのリンク。
-- **部品**：枠は `src/components/LiveCam.astro`、動きは `src/lib/livecam.ts`（2026-11 に /now/ から中身を変えずに切り出した）。読み込み（`fetchLivecam` → `renderLivecam`）と `initLivecam` は使う側のページが呼ぶ。/now/ は他の API と同じ `Promise.allSettled` の中で読む。/camera/ は今日のタブで使い、読み込み中・再生中に他のタブへ移るときは、タブが裏に回ったときと同じく止める（`stopLivecamTo`・戻ったら「続けて見る」）。
+- 「配信は機器メンテナンス等で一時停止する場合があります」の注記を枠の下に置く。`/now/` では、`#livecam` は「今日のおいらの森」の段（写真と今の天気・注意報・警報の帯・おいらの天気解説の下）に置く。ページ内ナビは無くした。カメラの右（スマホでは下）に記事、その下に `/camera/` へのリンク。
+- **部品**：枠は `src/components/LiveCam.astro`（`/camera/`）。`/now/` は同じ id（`livecam-still`・`livecam-video`・`livecam-play`・`livecam-play-label`・`livecam-loading`・`livecam-meta`）の枠を自分で置き、1ページに1組だけにする。動きは `src/lib/livecam.ts`（2026-11 に /now/ から中身を変えずに切り出した）。読み込み（`fetchLivecam` → `renderLivecam`）と `initLivecam` は使う側のページが呼ぶ。/now/ は他の API と同じ `Promise.allSettled` の中で読み、カメラの別のタブ（昨日・先週・先月）へ移るときは `stopLivecamTo` で止める。/camera/ は今日のタブで使い、読み込み中・再生中に他のタブへ移るときは、タブが裏に回ったときと同じく止める（`stopLivecamTo`・戻ったら「続けて見る」）。
 
 ### 12.4 場内カメラの記録（`/camera/`）
 
@@ -739,6 +739,25 @@ HP（oiranomori.jp）は、OirasApp 本体（**別リポ・別ホスティング
   - タイムラプスは `<video>` に表紙を `poster` で付け、`preload="none"`。
   - 並びの写真はサムネイル（`thumb_url`・幅 320）で `loading="lazy"`、画面に入った分から読む。
   - 読めなかったときは「写真の一覧を読み込めませんでした。時間をおいて開き直してください。」
+
+### 12.5 天気ページ（`/now/`）の場面と書き方
+
+作り：`src/pages/now/index.astro`（画面）・`src/lib/nowRender.ts`（ビルド時とブラウザで同じ描画の関数）・`src/lib/nowScene.ts`（場面と日付）・`src/data/nowPhotos.ts`（写真）・`src/data/nowPlans.ts`（プラン）。読む API は §12.1 の #1・#3〜#8・#13 と forest_daily.php（`src/lib/forestDaily.ts`・CLAUDE.md §11）。
+
+- **場面**（上から順に当てはめる）：①受付の `icon_key` が `now_snow` → 雪、`now_rain`・`now_thunder` → 雨 ②`frames[0].icon_key` が `jma_4xx` → 雪、`jma_3xx` → 雨 ③日の入りの60分前から30分後 → 夕方 ④日の入りの30分後から日の出 → 夜 ⑤`now_clear`・`now_partly` → 晴れの昼、それ以外 → くもりの昼。日の出・日の入りは `src/lib/koyomi.ts`。判定は `src/lib/nowScene.ts`（`decideScene`）。
+- **色**：雪＝3_yuki、雨＝2_ame、ほか＝1_yoru（`#now-root` の `data-palette`）。
+- **初めの表示**：ビルド時の値で場面を決めて HTML に入れ、ブラウザで開いた時刻と最新の値で決め直す。場面を決める天気（受付の `icon_key`・`frames[0].icon_key`）は、読めなかった API の側だけビルド時の値で補う（読めた側は最新の値、時刻はいつも開いた時刻）。切り替わっても高さは変わらない。
+- **読めなかったときの表示**（今までの /now/ と同じ扱い）：current.php が読めないときは今の天気を「センサー一時停止中（復旧作業中）」にする（ビルド時の気温を残さない）。warning.php は「警報・注意報の取得に失敗しました。」。forecast.php・advisory.php は、表示中の内容を書き換えずに残す（ページを開いて初めの取得に失敗したときはビルド時の表示、「最新に更新」で失敗したときは直前の表示）。
+- **写真**：場面ごとの一覧は `src/data/nowPhotos.ts`（画像・alt・スマホの切り抜きの位置）。日本時間の日付で順に回す。写真を足すのはこのファイルの編集だけ。写真は動かさない。動くのは雨の場面の雨の絵だけで、`prefers-reduced-motion` では止める。
+- **写真の上の1行**：11/20〜3/10 だけ出す。晴れの昼「晴れた冬の森は、遠くまで見えます」・くもりの昼「くもりの日は、火の色がよく見えます」・夕方「日が沈む前に、火を起こす」・夜「冷えた夜ほど、焚き火があったかい」・雨「タープをたたく、雨の音を聞く日」・雪「雪の森は、しんと静かです」。
+- **今の天気**：受付の気温と「HH:MM、森の受付で測った気温です。」。東京の気温は四捨五入した整数で出す。森が0℃未満・東京が0℃以上（どちらも丸める前の値で判定）なら「東京はN℃。こっちは、もう氷点下です。」。ほかは両方を四捨五入した整数で比べて「東京はN℃。森のほうがN℃低いです。」か「…高いです。」（整数が同じなら差の文を出さない）。風は「風はNm/s（那須烏山アメダス）」。値の無い行は出さない。受付のセンサーが止まっているときは「センサー一時停止中（復旧作業中）」で、アメダスで代用しない（§12.2 の判定のまま）。
+- **注意報・警報の帯**：注意報は黄色、警報は薄い赤に濃い赤の線と字、特別警報は濃い紫。「〈名前〉が出ています」。同じ重さはまとめて1本（「、」でつなぐ）、重いほうを上に。添える文は濃霧注意報「夜と朝の運転は、ゆっくりで。」・大雨警報「川や崖のそばには近づかないでください。」・特別警報すべて「いますぐ、身の安全を守ってください。」だけ。無ければ帯は出さない。読めなければ小さく「警報・注意報の取得に失敗しました。」。台風の1行は帯の下。警報・特別警報が出ている間は、写真の上の1行・お楽しみ・おすすめのプランを隠す。
+- **今日のおいらの森**：タブは 現在（ライブ画像）と 昨日・先週・先月（タイムラプス。camera.php のいちばん新しい日・週・月の映像。表紙を先に出し、▶で流す。無ければ、今月・先月・先々月の中でいちばん新しいものを出し、札にその期間を書く。その3か月に無ければ「まだタイムラプスがありません。」、camera.php が読めなければ「タイムラプスを読み込めませんでした。時間をおいて開き直してください。」）。札は「場内カメラ　現在 HH:MM」「場内カメラ　昨日 M月D日」「場内カメラ　先週 M月D日〜D日」「場内カメラ　先月 M月」。夜の現在は撮った時刻で「今日 HH:MM」。初めに選ぶタブは場面に関係なく、日の入りから日の出までは昨日、それ以外は現在。雨の場面で現在を選んでいるときは「雨の日は、カメラもくもりがちです。」。記事は forest_daily の最新1件（題・本文の初めの約80字と「…」・「続きを読む」。今日の記事でなければ日付を添える。読めなければカメラだけ）。雨の場面は「雨雲の動きを見る」（気象庁）を足す。雪の場面だけ「雪の日の道路」の枠。
+- **週間天気予報**：あすから7日を1列（スマホでも横にスクロールしない）。土日は背景に色。押しても何も起きない。キャンセルの文と `/policy/#cancel` へのリンク。「〇日（土）の空きを見る」は、あす以降でいちばん近い土曜の日付で proX の検索（`proxSearchDateUrl`・`?dt=YYYYMMDD&nights=1`。2026-12-25 に実ブラウザで、その日〜翌日の条件で開くのを確かめた）。計測の属性は今の予約のボタンと同じ。
+- **もっと詳しい天気**：開け閉めする5項目（雨雲の動き・那須烏山と、近くの街の気温・気温の変わり方・天気図、衛星画像、台風・日の出・日の入りと暦）。初めはすべて閉じる。開いた中は明るい背景。中身と動きと id は今までどおり（`#local`・`#trend`・`#aux`）。古いリンク `#local`・`#trend`・`#aux` は該当の項目を開いてそこへ、`#warning` は帯、`#forecast` は写真の上の今日／今夜・あす・あさってへ着く。
+- **お楽しみ・おすすめのプラン**：お楽しみは「寒い森の」「雨の森の」「雪の森の」、プランは「寒い日に」「雨の日に」「雪の日に」の3組ずつ。晴れの昼・くもりの昼・夕方・夜は寒い組。11/20〜3/10 の外では、雨の場面の雨の組だけ出す（プランも同じ）。プランの中身は `src/data/nowPlans.ts`（画面は読むだけ）。値段は `PLAN_PRICES`、行き先はトップと同じ（日帰りは `PROX_DAYCAMP_URL`、ほかは `proxPlanUrl`）。「ほかのプランも見る」は `/#plans`。
+- **JS が無いとき**：今の天気・注意報・警報の帯・おいらの天気解説・週間天気予報はビルド時の値で読める。
+- **偽の値で確かめる仕組みはリポに置かない**（確かめは手元のブラウザで API の応答を差し替えて行う）。
 
 ---
 
