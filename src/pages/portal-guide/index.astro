@@ -43,7 +43,7 @@ const shots = {
 	},
 	cart: {
 		src: `${IMG}/06-selfreg-cart-2.png`,
-		caption: "2 読む",
+		caption: "2 カゴに入れる",
 		alt: "セルフレジのカゴの画面。QRを読むボタンと、カゴに入った品",
 		ring: { x: 66, y: 280, w: 310, h: 128 },
 	},
@@ -129,12 +129,18 @@ const flow = [
 const selfregSteps = [
 	{ name: "開く", body: "ポータルページの［セルフレジ］を押すと、カゴの画面が開きます。会員の方は、会員ページの［セルフレジ］からも開けます。" },
 	{
-		name: "読む",
-		body: "［QR を読む］を押して、棚の値札の QR を読みます。1回読むと1つカゴに入ります（2袋なら2回読みます）。数はカゴの［−］［＋］でも変えられます。",
-	},
-	{
-		name: "量る",
-		body: "量り売りの薪（1kg 100円）は、秤で量ってから［薪の量り売り］で秤の表示を撮ります。読み取った重さを確かめて［この重量で購入する］を押すと、カゴに入ります。秤の使い方は、薪小屋の掲示でご案内しています。",
+		name: "カゴに入れる",
+		// 買う品で分かれる。太字の見出しと、その下の本文
+		parts: [
+			{
+				head: "袋の薪・炭・着火剤などを買うとき",
+				text: "［QR を読む］を押して、棚の値札のQRコードを読みます。1回読むと1つカゴに入ります。数はカゴの［−］［＋］でも変えられます。",
+			},
+			{
+				head: "量り売りの薪（1kg 100円）を買うとき",
+				text: "好きな薪を秤にのせて、［薪の量り売り］から秤の表示を撮ります。重さを確かめて［この重量で購入する］を押します。秤の使い方は、薪小屋の掲示でご案内しています。",
+			},
+		],
 	},
 	{
 		name: "払う",
@@ -194,10 +200,19 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
       <p class="text-xs tracking-[0.26em] text-zinc-400">ポータルページの使い方</p>
       <h1 class="mt-3 text-3xl font-semibold text-zinc-800 md:text-4xl">スマートフォンひとつで、森の一泊を。</h1>
       <p class="mt-5 max-w-2xl text-base leading-loose text-zinc-600">
-        ご予約のあとから、お帰りまで。手続きは、ご予約ごとのポータルページで済みます。
+        ご予約をいただくと、そのご予約専用のページができます。これが「ポータルページ」です。
       </p>
       <p class="mt-3 max-w-2xl text-base leading-loose text-zinc-600">
-        来る前に天気を見て、着いたら空いているサイトを選んで、夜は薪を買い足す。帰りは受付に寄らずに、そのまま森を出られます。
+        ご予約のお礼のメールにあるリンクから、スマートフォンで開けます。アプリのインストールはいりません。
+      </p>
+      <p class="mt-3 max-w-2xl text-base leading-loose text-zinc-600">
+        ライトフォレストなら、来る前に天気を見て、着いたら空いているサイトを選んで、夜は薪を買い足す。
+      </p>
+      <p class="mt-3 max-w-2xl text-base leading-loose text-zinc-600">
+        ディープフォレストなら、森の中でテントを張った場所を、スマートフォンで受付に知らせる。
+      </p>
+      <p class="mt-3 max-w-2xl text-base leading-loose text-zinc-600">
+        どちらの森も、帰りのチェックアウトはその場で済みます。
       </p>
       {/* 3つの特徴（枠・背景なし。携帯の幅では折り返す） */}
       <ul class="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-sm text-zinc-700">
@@ -233,7 +248,10 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
         ))}
       </ol>
       <p class="mt-5 text-sm leading-loose text-zinc-600">
-        初めての方は、まず<a href="#sitein" class={linkCls}>サイトイン</a>と<a href="#stage-4" class={linkCls}>チェックアウト</a>をご覧ください。ほかは、必要になったときにどうぞ。
+        初めての方は、場所を決めたときの「<a href="#sitein" class={linkCls}>サイトイン</a>」と、帰るときの「<a href="#stage-4" class={linkCls}>チェックアウト</a>」。まずはこの2つをご覧ください。
+      </p>
+      <p class="mt-3 text-sm leading-loose text-zinc-600">
+        あとは、薪を買いたくなったときや、もう少し森にいたくなったときにどうぞ。
       </p>
       <div class="mt-3 flex flex-wrap gap-x-6">
         <a href="#reopen" class={`inline-flex min-h-[44px] items-center text-xs text-zinc-500 ${linkCls}`}>
@@ -312,7 +330,10 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
           <div>
             <h3 class={h3Cls}>サイトイン</h3>
             <p class="mt-3 text-sm leading-loose text-zinc-600">
-              受付のあとは、今夜のキャンプ地選びです。ポータルページの場内マップに、空いているサイトと現在地が出ます。サイトは先着順で、お好きな所を選べます。場所が決まったら、ポータルページの［ここをキャンプ地とする］で受付に知らせます。これを「サイトイン」と呼んでいます。
+              受付のあとは、今夜のキャンプ地選びです。ライトフォレストでは、ご予約の種類に合うサイトの中から、当日、お好きな場所を選びます。場所選びは先着順です。
+            </p>
+            <p class="mt-3 text-sm leading-loose text-zinc-600">
+              ポータルページの場内マップを開くと、いま選べるサイトと、あなたの現在地が分かります。場所が決まったら、ポータルページの［ここをキャンプ地とする］で受付に知らせます。これを「サイトイン」と呼んでいます。
             </p>
             <ol class={olCls}>
               <li class="flex gap-3">
@@ -325,7 +346,8 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
               </li>
             </ol>
             <div class={noteCls}>
-              <p>※杭の QR は、ポータルページの［QRをスキャン］で読みます。スマートフォンのカメラで読むと、ポータルページが開くだけで、サイトインにはなりません。</p>
+              <p class="font-semibold text-zinc-700">サイトインするときは、先にポータルページを開いてください。</p>
+              <p>スマートフォンのカメラで直接読むのは、ポータルページを開き直したいときです。</p>
             </div>
             <details class={moreCls}>
               <summary class={moreSummaryCls}>
@@ -366,16 +388,33 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
         {/* セルフレジ */}
         <div id="selfreg" class={`${row2Cls} mt-10`}>
           <div>
-            <h3 class={h3Cls}>セルフレジ<span class={asideCls}>6:00〜21:00</span></h3>
+            <h3 class={h3Cls}>セルフレジで薪を買う<span class={asideCls}>6:00〜21:00</span></h3>
             <p class="mt-3 text-sm leading-loose text-zinc-600">
-              受付の売店（9:00〜17:30）が閉まっている時間も、ご滞在中のお客様はスマートフォンで薪・炭・着火剤などをお買い求めいただけます。お連れ様も、ポータルページの QR を読めばお使いいただけます。会員の方は、ご予約の無い日も会員ページからお使いいただけます。セルフレジで買えるのは、<a href="/shop/" class={linkCls}>売店ページ</a>で「セルフレジ」の印が付いた品です。
+              売店が閉まったあとも、薪や炭、着火剤などを買えます。
+            </p>
+            <p class="mt-3 text-sm leading-loose text-zinc-600">
+              スマートフォンで商品をカゴに入れ、ライトフォレストの受付前にある端末でお支払いください。
+            </p>
+            <p class="mt-3 text-sm leading-loose text-zinc-600">
+              カード・電子マネー・QRコード決済が使えます。現金は使えません。
+            </p>
+            <p class="mt-3 text-sm leading-loose text-zinc-600">
+              ご一緒の方も、同じポータルページからお買い物できます。会員の方は、ご予約の無い日も会員ページからお使いいただけます。セルフレジで買えるのは、<a href="/shop/" class={linkCls}>売店ページ</a>で「セルフレジ」の印が付いた品です。
             </p>
             <ol class="mt-5 divide-y divide-zinc-200 border-y border-zinc-200 text-sm leading-loose">
               {selfregSteps.map((step, i) => (
-                <li class="grid grid-cols-[1.25rem_4.5rem_minmax(0,1fr)] gap-x-3 py-3">
+                <li class="grid grid-cols-[1.25rem_4.5rem_minmax(0,1fr)] md:grid-cols-[1.25rem_7rem_minmax(0,1fr)] gap-x-3 py-3">
                   <span class="font-semibold tabular-nums text-[#488B37]">{i + 1}</span>
                   <span class="font-semibold text-zinc-800">{step.name}</span>
-                  <span class="text-zinc-600">{step.body}</span>
+                  {step.parts ? (
+                    <span class="block space-y-2 text-zinc-600">
+                      {step.parts.map((p) => (
+                        <span class="block"><span class="block font-semibold text-zinc-800">{p.head}</span>{p.text}</span>
+                      ))}
+                    </span>
+                  ) : (
+                    <span class="text-zinc-600">{step.body}</span>
+                  )}
                 </li>
               ))}
             </ol>
@@ -440,8 +479,17 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
         {/* チェックアウトの延長（画面なし＝カードの中身が空き・料金・払い方で変わるため。料金と延長できる時刻は FAQ が正本） */}
         <div id="extend" class="mt-14 max-w-2xl scroll-mt-24">
           <h3 class={h3Cls}>チェックアウトの延長<span class={asideCls}>チェックアウト日の 12:00 まで</span></h3>
+          <p class="mt-3 text-sm font-semibold leading-loose text-zinc-800">
+            もう少し森で過ごしたいときは
+          </p>
+          <p class="mt-1 text-sm leading-loose text-zinc-600">
+            空きがあれば、チェックアウトを延長できます。
+          </p>
           <p class="mt-3 text-sm leading-loose text-zinc-600">
-            サイトインのあと、ポータルページの「チェックアウトの延長」から申し込めます。空きがあるときだけです。料金と延長できる時刻は、<a href="/faq/#daycamp-extend" class={linkCls}>よくある質問</a>にあります。
+            ポータルページの［延長の内容を確認する］を押すと、何時まで延ばせるか、いくらかかるかが分かります。内容を見てからお決めください。
+          </p>
+          <p class="mt-3 text-sm leading-loose text-zinc-600">
+            お申し込みは、お帰りの日の12:00までです。有料の場合は、それまでにお支払いもお済ませください。料金と延長できる時刻の一覧は、<a href="/faq/#daycamp-extend" class={linkCls}>よくある質問</a>にあります。
           </p>
           <ol class={olCls}>
             <li class="flex gap-3">
@@ -533,13 +581,20 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
         <div class="max-w-2xl">
           <h2 class={h2Cls}>スマートフォンが使えないとき</h2>
           <p class={pCls}>
-            安心してください、スマホがなくても大丈夫です。
+            スマートフォンが使えない方もご利用いただけます。ご到着のときに、受付でお知らせください。
           </p>
-          <ul class="mt-3 space-y-2 text-sm leading-loose text-zinc-600">
-            <li class="flex gap-1"><span aria-hidden="true">・</span><span>スマートフォンをお持ちでないときや、電池が切れたときは、受付でサイトインします。</span></li>
+          <p class={pCls}>
+            <span class="block font-semibold text-zinc-800">場所を決めるとき</span>受付でサイトインします。
+          </p>
+          <p class="mt-3 text-sm leading-loose text-zinc-600">
+            <span class="block font-semibold text-zinc-800">お帰りのとき</span>受付でチェックアウトします（9:00〜17:30）。
+          </p>
+          <p class="mt-3 text-sm leading-loose text-zinc-600">
+            <span class="block font-semibold text-zinc-800">夜間に困ったとき</span>受付でお渡しする案内用紙に、夜間・緊急の連絡先が書いてあります。
+          </p>
+          <ul class="mt-4 space-y-2 text-sm leading-loose text-zinc-600">
             <li class="flex gap-1"><span aria-hidden="true">・</span><span>受付では、無料の Wi-Fi が使えます。ライトフォレストの場内でも使えます（ソロ区画・オートA・オートBはエリア外です）。</span></li>
             <li class="flex gap-1"><span aria-hidden="true">・</span><span>楽天モバイルは、ライトフォレストもディープフォレストも全域で圏外です。</span></li>
-            <li class="flex gap-1"><span aria-hidden="true">・</span><span>夜間・緊急のご連絡先は、チェックインのときにお渡しする案内の用紙にも書いてあります。</span></li>
           </ul>
         </div>
       </section>
