@@ -12,7 +12,7 @@ export const CONGESTION_API =
 export const RESERVE_FALLBACK_URL =
 	"https://www.489pro-x.com/ja/s/oiranomori/search/";
 
-export type AreaKey = "auto" | "kukaku" | "deep" | "dogrun";
+export type AreaKey = "light" | "deep" | "dogrun";
 
 export type AvailabilityDay = {
 	date: string; // YYYY-MM-DD
@@ -22,9 +22,11 @@ export type AvailabilityDay = {
 	closed?: boolean;
 };
 
-// サイズ別の残数内訳（label なし）。auto={XL,LL,L,M,S} / kukaku={SS,kukakuC,k11}。
-// deep/dogrun には存在しないため optional。後方互換のためキーは固定せず Record で受ける。
-export type AvailabilitySize = {
+// ライトフォレストのサイト区分ごとの残数（label なし）。light にだけあるため optional。
+// 区分の code・名前（label）・並び・数は App が決める。HP は応答の順にそのまま出し、HP に書かない。
+export type AvailabilityType = {
+	code: string;
+	label: string;
 	capacity: number;
 	days: { date: string; remain: number; closed?: boolean }[];
 };
@@ -32,17 +34,18 @@ export type AvailabilitySize = {
 export type AvailabilityArea = {
 	capacity: number;
 	days: AvailabilityDay[];
-	sizes?: Record<string, AvailabilitySize>;
+	types?: AvailabilityType[];
 };
 
 export type AvailabilityResponse = {
 	ok: boolean;
 	range: { from: string; days: number };
-	areas: Record<AreaKey, AvailabilityArea>;
+	// 応答に無いエリアがあり得るため Partial（読む側は ?. で読む）。
+	areas: Partial<Record<AreaKey, AvailabilityArea>>;
 };
 
 // ラベル全種（色／記号マッピング用の正本）。サーバーが返す文字列と一致させる。
-// light（auto / kukaku）：満→空きの順で混雑度が下がる。
+// light：満→空きの順で混雑度が下がる。
 export const LIGHT_LABELS = [
 	"満サイト",
 	"混雑",
