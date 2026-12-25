@@ -16,7 +16,7 @@ import {
 	parseLocalDate,
 	STALE_WARN_S,
 } from "./nowWeather";
-import { iconSvg, skyIcon } from "./weatherIcon";
+import { iconSvg, type SkyIcon, skyIcon } from "./weatherIcon";
 
 // API 由来テキストは必ずここを通す（textContent 相当の無害化）。
 export function escapeHtml(s: string): string {
@@ -77,9 +77,32 @@ export function fmtMdDow(date: string): string {
 	return `${m}月${d}日（${DOW[dowOf(date)]}）`;
 }
 
-// 天気の文の頭の語（「雨　夜　くもり…」→「雨」）。気温が無い枠に出す。
-function headWord(text: unknown): string {
-	return typeof text === "string" ? (text.split(/[\s　]+/)[0] ?? "") : "";
+// 気温が無い枠に、アイコンの下に出す語。アイコン（10種）と食い違わないよう、アイコンから決める。
+// 10種は天気コードをまとめたものなので、天気の文の頭の語とは合わないことがある
+// （例：303「雨　時々　雪」は雪のアイコン、202「くもり　時々　雨」は雨のアイコン）。
+// 2つを描くアイコン（part・moonpart・sunrain）は、頭の語がそのどちらかならそれを使う。
+const ICON_WORD: Record<SkyIcon, string> = {
+	sun: "晴れ",
+	moon: "晴れ",
+	part: "晴れ",
+	moonpart: "晴れ",
+	sunrain: "雨",
+	cloud: "くもり",
+	rain: "雨",
+	snow: "雪",
+	fog: "霧",
+	thunder: "雷",
+};
+const ICON_WORD_ALT: Partial<Record<SkyIcon, string[]>> = {
+	part: ["晴れ", "くもり"],
+	moonpart: ["晴れ", "くもり"],
+	sunrain: ["晴れ", "雨"],
+};
+function frameWord(icon: SkyIcon | null, text: unknown): string {
+	const head =
+		typeof text === "string" ? (text.trim().split(/[\s　]+/)[0] ?? "") : "";
+	if (!icon) return head;
+	return ICON_WORD_ALT[icon]?.includes(head) ? head : ICON_WORD[icon];
 }
 
 // ── 1. 写真の上の今の天気 ─────────────────────────────────────
@@ -165,7 +188,7 @@ export function framesHtml(forecast: NowJson | null): string {
 				);
 			const main = temps.length
 				? temps.join(" ")
-				: `<span>${escapeHtml(headWord(f.weather_text))}</span>`;
+				: `<span>${escapeHtml(frameWord(skyIcon(f.icon_key, i === 0 && f.kind === "tonight"), f.weather_text))}</span>`;
 			const pop =
 				f.pop != null
 					? `<p class="now-frame-pop">雨 ${escapeHtml(String(f.pop))}%</p>`
