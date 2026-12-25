@@ -88,7 +88,14 @@ export const APP_MEMBER_URL = "https://oiranomori.com/app/member/";
 export const RAKUTEN_CAMP_URL =
 	"https://camp.travel.rakuten.co.jp/properties/836?adults=1&reservationType=stay";
 
-/** プラン個別への着地URLを組み立てる（show=plan 形式）。Deep には使わない。 */
+/**
+ * 日帰りデイキャンプの予約URL。日帰り（nights=0）の条件で検索を開く。
+ * 日帰りのプラン（plans=14）を proxPlanUrl(14) で開くと「1泊」の条件のまま
+ * 検索して0件になるため、日帰りには proxPlanUrl(14) を使わず必ずこの定数を使う。
+ */
+export const PROX_DAYCAMP_URL = `${PROX_BASE}/search/?path=daycamp&nights=0`;
+
+/** プラン個別への着地URLを組み立てる（show=plan 形式）。Deep と日帰り（PROX_DAYCAMP_URL）には使わない。 */
 export function proxPlanUrl(id: number | string): string {
 	return `${PROX_BASE}/search/?plans=${id}&show=plan`;
 }

@@ -1,7 +1,7 @@
 ---
 import FloatingNav from "../../components/FloatingNav.astro";
 import Header from "../../components/Header.astro";
-import { proxPlanUrl } from "../../config/nav";
+import { PROX_DAYCAMP_URL } from "../../config/nav";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 const TITLE =
@@ -132,7 +132,7 @@ const linkClass =
         {/* 計測は BaseLayout の data-cta 委譲（spec §2）で reserve_cta_click を送る */}
         <p class="mt-4 text-[15px] md:text-base">
           <a
-            href={proxPlanUrl(14)}
+            href={PROX_DAYCAMP_URL}
             target="_blank"
             rel="noopener noreferrer"
             class={linkClass}

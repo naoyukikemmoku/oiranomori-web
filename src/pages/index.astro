@@ -5,15 +5,13 @@ import planDogrun from "../assets/images/plan_dogrun.JPEG";
 import planKukaku from "../assets/images/plan_kukaku.jpg";
 import planStandard from "../assets/images/plan_standard.JPEG";
 import planTrain from "../assets/images/plan_train.JPEG";
-import planWorkation from "../assets/images/plan_workation.jpg";
-// 野営っぽくキャンプ・ソロ割りオートサイトの写真（plan_yaei・plan_solo）は夜の写真のため、
+// 野営っぽくキャンプの写真（plan_yaei）は夜の写真のため、
 // 夜の写真は「ライトの一泊」の段だけにする決まりに合わせ、/sites/ の昼の写真を仮に使う（差し替えはナオが行う）
-import sitesGearSmall from "../assets/images/sites_gear_small.jpg";
 import sitesGearTarp from "../assets/images/sites_gear_tarp.jpg";
 import CongestionMatrix from "../components/CongestionMatrix.astro";
 import OshiraseList from "../components/OshiraseList.astro";
 import SeasonSlider from "../components/SeasonSlider.astro";
-import { PROX_SEARCH_URL, proxPlanUrl } from "../config/nav";
+import { PROX_DAYCAMP_URL, PROX_SEARCH_URL, proxPlanUrl } from "../config/nav";
 import { PLAN_PRICES } from "../data/planPrices";
 import LpLayout from "../layouts/LpLayout.astro";
 import { getOshirase } from "../lib/oshirase";
@@ -21,6 +19,7 @@ import { getOshirase } from "../lib/oshirase";
 const { contents } = await getOshirase(3);
 
 // プラン一覧。チェックイン・チェックアウトの時刻は、一覧の上に一度だけ書く（カードには書かない）
+// 行き先は href があればそれ、無ければ proxPlanUrl(id)。日帰りは1泊の条件で0件になるため PROX_DAYCAMP_URL を持たせる
 const plans: Array<{
 	name: string;
 	price: string;
@@ -29,6 +28,7 @@ const plans: Array<{
 	alt: string;
 	badge?: string;
 	subtitle?: string;
+	href?: string;
 }> = [
 	{
 		name: "スタンダード・\nオートサイト",
@@ -66,24 +66,9 @@ const plans: Array<{
 		name: "日帰り\nデイキャンプ",
 		price: PLAN_PRICES[14],
 		id: 14,
+		href: PROX_DAYCAMP_URL,
 		img: planDaycamp,
 		alt: "那須烏山 里山パークおいらの森 日帰りデイキャンプのキャンプサイト",
-	},
-	{
-		name: "ワーケーション",
-		price: PLAN_PRICES[16],
-		id: 16,
-		img: planWorkation,
-		alt: "パラソルの下でノートパソコンを広げる平日ソロのワーケーション",
-		subtitle: "平日ソロ限定",
-	},
-	{
-		name: "ソロ割り\nオートサイト",
-		price: PLAN_PRICES[21],
-		id: 21,
-		img: sitesGearSmall,
-		alt: "竹林を背にした区画に張った小型ドームテント",
-		subtitle: "平日ソロ限定",
 	},
 	{
 		name: "電車キャンパー\n歓迎",
@@ -423,9 +408,9 @@ const notes: Array<{
         宿泊のプランは、チェックイン 12:00〜17:00、チェックアウト 翌12:00。日帰りデイキャンプは 9:00〜18:00。
       </p>
 
-      <div class="mt-10 grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-4 md:gap-x-4 md:gap-y-10">
+      <div class="mt-10 grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-4 md:gap-y-10">
         {plans.map((plan) => (
-          <a href={proxPlanUrl(plan.id)}
+          <a href={plan.href ?? proxPlanUrl(plan.id)}
             target="_blank"
             rel="noopener noreferrer"
             class="group flex flex-col"
