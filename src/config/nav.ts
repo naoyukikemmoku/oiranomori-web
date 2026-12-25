@@ -95,6 +95,15 @@ export const RAKUTEN_CAMP_URL =
  */
 export const PROX_DAYCAMP_URL = `${PROX_BASE}/search/?path=daycamp&nights=0`;
 
+/**
+ * 日付つきの全体検索（その日から1泊の空き）。date は "YYYY-MM-DD"。
+ * 検索画面で日付を選んだときの URL（dt=YYYYMMDD・nights）と同じ形。開くとその日〜翌日の条件で検索した状態になる
+ * （2026-12-25 に実ブラウザで確認）。/now/ の週間天気予報の「〇日（土）の空きを見る」が使う。
+ */
+export function proxSearchDateUrl(date: string): string {
+	return `${PROX_SEARCH_URL}?dt=${date.replaceAll("-", "")}&nights=1`;
+}
+
 /** プラン個別への着地URLを組み立てる（show=plan 形式）。Deep と日帰り（PROX_DAYCAMP_URL）には使わない。 */
 export function proxPlanUrl(id: number | string): string {
 	return `${PROX_BASE}/search/?plans=${id}&show=plan`;
