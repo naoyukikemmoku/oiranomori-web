@@ -1,8 +1,7 @@
 ---
 import { Picture } from "astro:assets";
 import soloHero from "../../../assets/images/sites_solo_hero.jpg";
-import soloWorkation from "../../../assets/images/sites_solo_workation.jpg";
-import { proxPlanUrl } from "../../../config/nav";
+import { PROX_SEARCH_URL } from "../../../config/nav";
 import PageLayout from "../../../layouts/PageLayout.astro";
 
 const TITLE =
@@ -43,7 +42,7 @@ const hammockSites = [
 ];
 ---
 
-<PageLayout title={TITLE} description={DESC} lastUpdated="2026年11月">
+<PageLayout title={TITLE} description={DESC} lastUpdated="2026年12月">
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
       "@context": "https://schema.org",
@@ -80,7 +79,7 @@ const hammockSites = [
       女性一人でも安心してお過ごしいただけます。
     </p>
     <div class="mt-6">
-      <a href={proxPlanUrl(21)}
+      <a href={PROX_SEARCH_URL}
         target="_blank"
         rel="noopener noreferrer"
         class="inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-7 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]"
@@ -196,46 +195,6 @@ const hammockSites = [
     </p>
   </section>
 
-  {/* 平日ソロ・ワーケーション */}
-  <section class="mb-14">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">平日ソロ・ワーケーション</h2>
-    <Picture
-      src={soloWorkation}
-      formats={["avif", "webp"]}
-      alt="夜の杉林でタープを張り焚き火を囲むソロサイト"
-      loading="lazy"
-      sizes="(max-width: 768px) 100vw, 26rem"
-      class="mb-5 aspect-[4/5] w-full max-w-2xl object-cover"
-    />
-    <p class="mb-5 text-sm leading-loose text-zinc-500">
-      平日ソロ限定のプランが2つあります。詳細と料金は、各プランのページでご確認ください。
-    </p>
-    <ul class="space-y-3 text-sm">
-      <li>
-        <a
-          href={proxPlanUrl(21)}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80"
-          data-cta="reserve"
-          data-cta-field="light"
-        >ソロ割りオートサイト ↗</a>
-        <span class="ml-2 text-zinc-500">— 平日ソロ限定</span>
-      </li>
-      <li>
-        <a
-          href={proxPlanUrl(16)}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80"
-          data-cta="reserve"
-          data-cta-field="light"
-        >ワーケーション ↗</a>
-        <span class="ml-2 text-zinc-500">— 平日ソロ限定</span>
-      </li>
-    </ul>
-  </section>
-
   {/* Deep への積極提案（ソロは適合者） */}
   <section class="mb-14">
     <div class="border-t border-zinc-200 pt-5">
@@ -265,9 +224,9 @@ const hammockSites = [
   <section class="mb-14">
     <h2 class="mb-2 text-xl font-semibold text-zinc-800">予約する</h2>
     <p class="mb-5 text-sm leading-loose text-zinc-500">
-      料金・空き状況は予約システムでご確認ください。平日ソロ向けの割引プランもあります。
+      料金・空き状況は予約システムでご確認ください。
     </p>
-    <a href={proxPlanUrl(21)}
+    <a href={PROX_SEARCH_URL}
       target="_blank"
       rel="noopener noreferrer"
       class="inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-7 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]"
