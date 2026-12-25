@@ -157,6 +157,27 @@ export function heroNowHtml(current: NowJson | null, nowMs: number): string {
 }
 
 // ── 今日（今夜）・あす・あさっての枠 ────────────────────────────
+// 今夜の枠で天気コードが「〜のち〜」のときは、後半の天気を出す（夜に残るのは後半なので）。
+// icon_key はまとめたあとのコードなので、そこに出てくるものだけ。表に無いコードは今のまま。
+const TONIGHT_LATER: Record<string, string> = {
+	jma_110: "jma_200",
+	jma_111: "jma_200",
+	jma_112: "jma_300",
+	jma_113: "jma_300",
+	jma_115: "jma_400",
+	jma_210: "jma_100",
+	jma_211: "jma_100",
+	jma_212: "jma_300",
+	jma_213: "jma_300",
+	jma_215: "jma_400",
+	jma_311: "jma_100",
+	jma_313: "jma_200",
+	jma_314: "jma_400",
+	jma_411: "jma_100",
+	jma_413: "jma_200",
+	jma_414: "jma_300",
+};
+
 // frames（気象庁の2/3枠）が正。無ければ today/tomorrow に縮退。無い値は出さない。
 export function framesHtml(forecast: NowJson | null): string {
 	const frames: NowJson[] = Array.isArray(forecast?.frames)
@@ -173,8 +194,13 @@ export function framesHtml(forecast: NowJson | null): string {
 						? "今夜"
 						: "今日"
 					: `${i === 1 ? "あす" : "あさって"}${d ? ` ${d}日` : ""}`;
-			const icon = iconHtml(f.icon_key, 60, {
-				night: i === 0 && f.kind === "tonight",
+			const tonight = i === 0 && f.kind === "tonight";
+			// アイコンと文字に使うコード（今夜の「〜のち〜」は後半）。読み上げは元の天気の文のまま
+			const key: string | null | undefined = tonight
+				? (TONIGHT_LATER[f.icon_key] ?? f.icon_key)
+				: f.icon_key;
+			const icon = iconHtml(key, 60, {
+				night: tonight,
 				label: f.weather_text ?? null,
 			});
 			const temps: string[] = [];
@@ -188,10 +214,10 @@ export function framesHtml(forecast: NowJson | null): string {
 				);
 			const main = temps.length
 				? temps.join(" ")
-				: `<span>${escapeHtml(frameWord(skyIcon(f.icon_key, i === 0 && f.kind === "tonight"), f.weather_text))}</span>`;
+				: `<span>${escapeHtml(frameWord(skyIcon(key, tonight), f.weather_text))}</span>`;
 			const pop =
 				f.pop != null
-					? `<p class="now-frame-pop">雨 ${escapeHtml(String(f.pop))}%</p>`
+					? `<p class="now-frame-pop">降水 ${escapeHtml(String(f.pop))}%</p>`
 					: "";
 			return (
 				`<div class="now-frame">` +
