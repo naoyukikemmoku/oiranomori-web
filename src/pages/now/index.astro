@@ -1129,7 +1129,10 @@ const DESCRIPTION =
       };
       const months = [ym, prevMonth(ym), prevMonth(prevMonth(ym))];
       try {
-        const views = await Promise.all(months.map((m) => fetchMonth(m)));
+        // 月ごとに成否を受け取り、読めた月だけで選ぶ（記録の始まる前の月などが読めなくても、ほかの月の映像は出す）
+        const settled = await Promise.allSettled(months.map((m) => fetchMonth(m)));
+        const views = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+        if (views.length === 0) throw (settled[0] as PromiseRejectedResult).reason;
         const yesterday = addDaysStr(today, -1);
         // 日：昨日まででいちばん新しい日の映像
         const days = views.flatMap((v) => v.days).filter((d) => d.video && d.date <= yesterday).sort((a, b) => (a.date < b.date ? 1 : -1));
