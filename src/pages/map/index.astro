@@ -27,7 +27,7 @@ const homeSpot = (spotsRaw as any).home as
 	| { id: string; name: string; lat: number; lng: number; comment: string }
 	| undefined;
 
-// Surround spots（campキー auto/block/solo/light/facility_power は未使用。spots.json には残置）
+// Surround spots（campキー light/facility_power は未使用。spots.json には残置。場内の区画は /lightforest-map/ が App の版から描く）
 const surroundSpots: Record<string, Spot[]> = {};
 for (const cat of SURROUND_CATS) {
 	const raw = ((spotsRaw as any)[cat.key] as Spot[]) ?? [];
