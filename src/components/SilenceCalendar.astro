@@ -1,6 +1,7 @@
 ---
 // ディープフォレスト向け 静けさタイムライン（deep/index.astro 最終CTA直前に埋め込み）。
-// 月ごとに横帯1本。帯＝その月の日数分のセグメントを連続配置（日連続。カレンダーではない）。
+// 月ごとに横帯1本。帯＝その月の1日〜末日の日数分のセグメントを連続配置（日連続。カレンダーではない）。
+// 今月の過ぎた日は空け、最後の月は末日まで（今日から120日目が入る月の末日まで App に求める）。
 // 帯の下に「人の気配がある日」を要約テキストで列挙。終日静かな月は一文で出す。
 // 混雑度ではなく「静けさの推移」を色の濃淡で見せる。
 // 動的データのためクライアント（可視時）取得。サーバー側では骨組みのみ描画。
@@ -74,6 +75,7 @@ const { headingOutside = false } = Astro.props;
 <script>
   import {
     buildCongestionUrl,
+    todayJst,
     type AvailabilityResponse,
   } from "../lib/availability";
 
@@ -117,9 +119,12 @@ const { headingOutside = false } = Astro.props;
     };
 
     // 「人の気配がある日」= 誰もいない 以外。連続日をまとめて要約文を作る。
-    const summarize = (states: DayState[]): string => {
+    // hasPast：その月に今日より前の日（帯の空き）がある＝今月で今日が1日でない。そのときは「月末まで」と言う。
+    const summarize = (states: DayState[], hasPast: boolean): string => {
       const flagged = states.filter((s) => s.label !== "誰もいない");
-      if (flagged.length === 0) return "ひと月まるごと、誰もいない。";
+      if (flagged.length === 0) {
+        return hasPast ? "月末まで、誰もいない。" : "ひと月まるごと、誰もいない。";
+      }
 
       // 同一 label が連続する日をランにまとめる。
       type Run = { label: string; start: number; end: number };
@@ -140,7 +145,22 @@ const { headingOutside = false } = Astro.props;
       return parts.join(" ／ ");
     };
 
-    const render = (data: AvailabilityResponse) => {
+    // ── 取得する期間 ─────────────────────────────────────────
+    // 今日から120日目（今日を1日目）が入る月の末日まで求め、最後の月を末日まで埋める（App の上限は366日）。
+    // 日付（YYYY-MM-DD）の計算は UTC の Date で行う（JST の日付を、時刻を持たない日付として扱う）。
+    const DAY_MS = 86400000;
+    const BASE_DAYS = 120;
+    const MAX_DAYS = 366;
+    const isoToUtc = (iso: string) =>
+      Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+    const pad2 = (n: number) => String(n).padStart(2, "0");
+    const requestDays = (from: string): number => {
+      const last = new Date(isoToUtc(from) + (BASE_DAYS - 1) * DAY_MS);
+      const monthEnd = Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 0);
+      return Math.min(MAX_DAYS, Math.round((monthEnd - isoToUtc(from)) / DAY_MS) + 1);
+    };
+
+    const render = (data: AvailabilityResponse, from: string) => {
       const days = data.areas.deep?.days ?? [];
       const wrap = section.querySelector("[data-silence-months]");
       if (!wrap || days.length === 0) {
@@ -148,32 +168,48 @@ const { headingOutside = false } = Astro.props;
         return;
       }
 
-      // 月ごとにグルーピング（YYYY-MM）。
-      const groups = new Map<string, DayState[]>();
+      // 月ごとにグルーピング（YYYY-MM）。月の並びは応答の日から作る（応答に1日も無い月は出さない）。
+      const groups = new Map<string, Map<string, DayState>>();
       for (const d of days) {
         const ym = d.date.slice(0, 7);
-        if (!groups.has(ym)) groups.set(ym, []);
+        if (!groups.has(ym)) groups.set(ym, new Map());
         // 休みの日は混雑 label（誰もいない 等）より優先＝「静かな日」に数えない。
-        groups.get(ym)?.push({ iso: d.date, label: d.closed ? CLOSED_LABEL : d.label });
+        groups.get(ym)?.set(d.date, { iso: d.date, label: d.closed ? CLOSED_LABEL : d.label });
       }
 
       const blocks: string[] = [];
-      for (const [ym, list] of groups) {
+      for (const [ym, byDate] of [...groups].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+        const y = Number(ym.slice(0, 4));
         const m = Number(ym.slice(5, 7));
-        // 日付昇順を保証。
-        list.sort((a, b) => (a.iso < b.iso ? -1 : 1));
+        // 帯はその月の1日〜末日の日数で割る（1日の幅は月の途中でも同じ）。
+        const monthDays = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        // 各日：今日より前の日と応答に無い日は null（色も枠も付けない空き・title も読み上げも無し）。
+        const cells: (DayState | null)[] = [];
+        for (let day = 1; day <= monthDays; day++) {
+          const iso = `${ym}-${pad2(day)}`;
+          cells.push(iso < from ? null : (byDate.get(iso) ?? null));
+        }
+        const firstIdx = cells.findIndex((c) => c !== null);
+        let lastIdx = -1;
+        cells.forEach((c, i) => {
+          if (c !== null) lastIdx = i;
+        });
+        const hasPast = `${ym}-01` < from;
 
-        // 横帯：各日を1セグメントとして連続配置。flex で日数に応じ等幅。
-        const segs = list
-          .map((st) => {
+        // 横帯：各日を1セグメントとして連続配置。flex-1 で月の日数に応じ等幅。左右の角は色の付いた端のマスで丸める。
+        const segs = cells
+          .map((st, i) => {
+            if (!st) return '<div class="h-7 flex-1" aria-hidden="true"></div>';
             const day = Number(st.iso.slice(8, 10));
             const { bg } = styleFor(st);
             const title = `${m}月${day}日：${st.label}`;
-            return `<div class="h-7 flex-1 first:rounded-l-md last:rounded-r-md" style="background:${bg}" title="${title}"><span class="sr-only">${title}</span></div>`;
+            const round = `${i === firstIdx ? " rounded-l-md" : ""}${i === lastIdx ? " rounded-r-md" : ""}`;
+            return `<div class="h-7 flex-1${round}" style="background:${bg}" title="${title}"><span class="sr-only">${title}</span></div>`;
           })
           .join("");
 
-        const summary = summarize(list);
+        const list = cells.filter((c): c is DayState => c !== null);
+        const summary = summarize(list, hasPast);
 
         blocks.push(
           `<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">` +
@@ -190,13 +226,14 @@ const { headingOutside = false } = Astro.props;
 
     const load = async () => {
       try {
-        const res = await fetch(buildCongestionUrl(), {
+        const from = todayJst();
+        const res = await fetch(buildCongestionUrl(from, requestDays(from)), {
           headers: { Accept: "application/json" },
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as AvailabilityResponse;
         if (!data.ok || !data.areas) throw new Error("invalid payload");
-        render(data);
+        render(data, from);
       } catch (e) {
         console.warn("[silence] fetch failed, showing fallback.", e);
         show("error");
