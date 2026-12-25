@@ -121,9 +121,9 @@ export function funSetOf(scene: NowScene, date: string): FunSet | null {
 	return scene === "snow" ? "snow" : "cold";
 }
 
-/** おすすめのプランの組。お楽しみと同じ（晴れの昼・くもりの昼・夕方・夜は「寒い日に」、11/20〜3/10 の外では雨の場面の「雨の日に」だけ） */
-export function planSetOf(scene: NowScene, date: string): FunSet | null {
-	return funSetOf(scene, date);
+/** おすすめのプランの組。晴れの昼・くもりの昼・夕方・夜は「寒い日に」（季節では隠さない） */
+export function planSetOf(scene: NowScene): FunSet {
+	return scene === "rain" ? "rain" : scene === "snow" ? "snow" : "cold";
 }
 
 /** 写真を JST の日付で順番に選ぶ（同じ日は同じ写真）。返すのは並びの番号 */

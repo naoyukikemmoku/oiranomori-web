@@ -70,7 +70,7 @@ const palette = paletteOf(scene);
 const severe = hasSevereWarning(snap.warning);
 const winter = isWinterSeason(today);
 const funSet = funSetOf(scene, today);
-const planSet = planSetOf(scene, today);
+const planSet = planSetOf(scene);
 
 const uketsuke = snap.current?.stations?.uketsuke ?? null;
 const amedas = snap.current?.stations?.amedas_karasuyama ?? null;
@@ -432,6 +432,7 @@ const DESCRIPTION =
               rel="noopener noreferrer"
               class="now-sat-btn"
               data-cta="reserve"
+              data-cta-field="light"
             >{satLabel}</a>
           </div>
         </div>
@@ -873,7 +874,7 @@ const DESCRIPTION =
 
       const fun = funSetOf(next, today);
       document.querySelectorAll<HTMLElement>("[data-fun]").forEach((s) => { s.hidden = sev || s.dataset.fun !== fun; });
-      const plans = planSetOf(next, today);
+      const plans = planSetOf(next);
       document.querySelectorAll<HTMLElement>("[data-plans]").forEach((s) => { s.hidden = sev || s.dataset.plans !== plans; });
 
       setHidden(getEl("now-road"), next !== "snow");
@@ -1872,7 +1873,8 @@ const DESCRIPTION =
       --bg: #eef4f8; --bg2: #dce8f0; --ink: #1c2a35; --sub: #465a69; --line: #a5b9c7;
       --hi: #b3301c; --lo: #1d5c99; --sel: #ffffff; --cld: #8fa5b4;
     }
-    .now :is(h1, h2, h3) { color: inherit; margin: 0; letter-spacing: 0.04em; }
+    /* 見出しの初期値。:where で詳細度を0にして、見出しごとの class の余白・字間を打ち消さない */
+    :where(.now) :where(h1, h2, h3) { color: inherit; margin: 0; letter-spacing: 0.04em; }
     .now :is(h1, h2, h3, p) { line-break: strict; }
     /* 見出しと写真の上の一言だけ、句で折り返して行の長さをそろえる。本文には使わない（iPhone で右側が大きく空くため） */
     .now :is(h1, h2, h3, .now-catch) { word-break: auto-phrase; text-wrap: balance; }
