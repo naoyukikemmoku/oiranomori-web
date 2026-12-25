@@ -9,6 +9,10 @@ import kuwagata from "../../assets/images/lightguide_kuwagata.jpg";
 import shopStore from "../../assets/images/shop_store.jpg";
 import { PROX_SEARCH_URL } from "../../config/nav";
 import PageLayout from "../../layouts/PageLayout.astro";
+import { loadCampMap, siteCounts } from "../../lib/campMap";
+
+// #sites の区画の数は場内マップの公開の版から数える（HP に書き写さない）
+const siteCount = siteCounts(await loadCampMap());
 
 // 本ページは「設備」と「ルール」に絞る。サイズ比較は /sites/、
 // 予約手順・料金は /reservation-guide/、体験としての一泊は /stay-light/、
@@ -52,7 +56,7 @@ const facilities = [
 		id: "wifi",
 		label: "Wi-Fi",
 		summary: "無料。接続方法は場内に掲示しています。",
-		note: "ソロ区画・オートA・オートBはエリア外です。",
+		note: "コンパクトW（K41〜K49）・サイトA・サイトBはエリア外です。",
 		photo: false,
 		avail: true,
 	},
@@ -79,7 +83,7 @@ const facilities = [
 		id: "parking",
 		label: "駐車",
 		summary:
-			"オートサイトは区画内に停められます。区画サイトは、指定の駐車場（15台分）に停めます。場内は徐行でお願いします。",
+			"オートサイトは区画内に停められます。区画サイトは、サイトの近くか指定の駐車場（15台分）に停めます。場内は徐行でお願いします。",
 		links: [{ href: "/reservation-guide/#price", text: "追加車両の料金" }],
 		img: null,
 		avail: true,
@@ -120,7 +124,7 @@ const scheduleNotes = [
 		title: "アーリーチェックイン（9:00〜12:00）",
 		// 例外（連休の中日・場内に1つだけのサイト）の正本はここ（spec §14.4）。トップ（「おいらの森の、ここがいい」）は
 		// 「無料で、朝9時から入れる」ことだけを書き、ここ（#n-early）へリンクする
-		body: "アーリーチェックインは無料です。サイトの空き状況によりますが、9時からご利用いただけます。アーリーチェックインご希望の方は、ご予約の際に到着予定時刻を12時より前にしてください。前日の夕方に、ポータルとメールでアーリーチェックインの可否をお知らせします。連休の中日や、ドッグランサイト・区画Cのように場内に1つしかないサイトは、前の利用者の関係でお受けできない日があります。それ以外はほぼ毎日ご利用いただけます。",
+		body: "アーリーチェックインは無料です。サイトの空き状況によりますが、9時からご利用いただけます。アーリーチェックインご希望の方は、ご予約の際に到着予定時刻を12時より前にしてください。前日の夕方に、ポータルとメールでアーリーチェックインの可否をお知らせします。連休の中日や、ドッグランサイト・サイトCのように場内に1つしかないサイトは、前の利用者の関係でお受けできない日があります。それ以外はほぼ毎日ご利用いただけます。",
 	},
 	{
 		id: "n-daytrip",
@@ -344,11 +348,11 @@ const rules = [
       </div>
       <div class="grid grid-cols-[8rem_1fr] gap-4 py-4 sm:grid-cols-[12rem_1fr]">
         <dt class="text-zinc-500">対応サイト</dt>
-        <dd class="text-zinc-700">オート 1・2・3・4・17・20・32・33・34・35・36番／オートE／ドッグランサイト</dd>
+        <dd class="text-zinc-700">1・2・3・4・17・20・32・33・34・35・36番／サイトE／ドッグランサイト</dd>
       </div>
       <div class="grid grid-cols-[8rem_1fr] gap-4 py-4 sm:grid-cols-[12rem_1fr]">
         <dt class="text-zinc-500">上記以外のサイト</dt>
-        <dd class="text-zinc-700">オートA・Bなども、ご相談いただければ対応できる場合があります。事前にお問い合わせいただくか、当日受付でご相談ください。</dd>
+        <dd class="text-zinc-700">サイトA・Bなども、ご相談いただければ対応できる場合があります。事前にお問い合わせいただくか、当日受付でご相談ください。</dd>
       </div>
     </dl>
     <p class="mt-4 text-sm">
@@ -443,8 +447,8 @@ const rules = [
   <section id="sites" class="mb-16">
     <h2 class="mb-2 text-xl font-semibold text-zinc-800">サイトの種類</h2>
     <p class="mb-4 max-w-2xl text-sm leading-loose text-zinc-600">
-      オートサイト 37区画／区画サイト 10区画／ドッグランサイト 1区画（計48区画）。
-      広さや人数別のおすすめ、車の横付け・電源などの条件は「サイトを選ぶ」で比較できます。
+      オートサイト {siteCount.auto}区画／区画サイト {siteCount.kukaku}区画／ドッグランサイト {siteCount.dogrun}区画（計{siteCount.total}区画）。
+      サイズ別の目安や人数別のおすすめ、車の横付け・電源などの条件は「サイトを選ぶ」で比較できます。
     </p>
     <p class="text-sm">
       <a
