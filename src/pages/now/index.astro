@@ -761,7 +761,7 @@ const DESCRIPTION =
   <script>
     import { fetchForestDailyList } from "../../lib/forestDaily";
     import { fetchLivecam, initLivecam, LIVECAM_API, renderLivecam, stopLivecamTo } from "../../lib/livecam";
-    import { fetchMonth, type Video } from "../../lib/camera";
+    import { fetchMonth, type MonthView, type Video } from "../../lib/camera";
     import { proxSearchDateUrl } from "../../config/nav";
     import {
       bandsHtml,
@@ -1038,6 +1038,7 @@ const DESCRIPTION =
     let livecamData: Json | null = null;
     const lapses: Record<"day" | "week" | "month", Lapse> = { day: null, week: null, month: null };
     let lapseState: "loading" | "ready" | "failed" = "loading";
+    let lapseMissed = false; // 読めなかった月があった（映像が無いのか読めなかったのか分からない）
 
     const md = (date: string) => `${Number(date.slice(5, 7))}月${Number(date.slice(8))}日`;
     function rangeLabel(from: string, to: string): string {
@@ -1093,7 +1094,7 @@ const DESCRIPTION =
         msg.hidden = false;
         msg.textContent =
           lapseState === "loading" ? "読み込み中…"
-          : lapseState === "failed" ? "タイムラプスを読み込めませんでした。時間をおいて開き直してください。"
+          : lapseState === "failed" || lapseMissed ? "タイムラプスを読み込めませんでした。時間をおいて開き直してください。"
           : "まだタイムラプスがありません。";
         setText("cam-tag", "場内カメラ　" + ({ day: "昨日", week: "先週", month: "先月" } as const)[tab]);
       }
@@ -1119,7 +1120,8 @@ const DESCRIPTION =
       syncCamNotes();
     }
 
-    // camera.php の今月・先月・先々月から、日・週・月のいちばん新しい映像を選ぶ
+    // camera.php を今月から1か月ずつさかのぼり、日・週・月のいちばん新しい映像を選ぶ。
+    // 3つとも見つかるか、記録の始まり（range.first_date）の月まで来たらやめる（念のため24か月まで）
     async function loadLapses(): Promise<void> {
       const today = jstDate(Date.now());
       const ym = today.slice(0, 7);
@@ -1127,13 +1129,33 @@ const DESCRIPTION =
         const [y, mo] = m.split("-").map(Number);
         return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, "0")}`;
       };
-      const months = [ym, prevMonth(ym), prevMonth(prevMonth(ym))];
+      const yesterday = addDaysStr(today, -1);
       try {
-        // 月ごとに成否を受け取り、読めた月だけで選ぶ（記録の始まる前の月などが読めなくても、ほかの月の映像は出す）
-        const settled = await Promise.allSettled(months.map((m) => fetchMonth(m)));
-        const views = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
-        if (views.length === 0) throw (settled[0] as PromiseRejectedResult).reason;
-        const yesterday = addDaysStr(today, -1);
+        // 読めた月だけで選ぶ。読めなかった月があれば lapseMissed（見つからないタブは「読み込めませんでした」）
+        const views: MonthView[] = [];
+        let missed = 0;
+        let first: string | null = null;
+        const foundAll = () =>
+          views.some((v) => v.days.some((d) => d.video && d.date <= yesterday)) &&
+          views.some((v) => v.weekly.length > 0) &&
+          views.some((v) => !!v.monthly);
+        let m = ym;
+        for (let i = 0; i < 24; i++) {
+          try {
+            const v = await fetchMonth(m);
+            views.push(v);
+            first = v.range?.first_date ?? first;
+          } catch (e) {
+            missed++;
+            console.warn("[now camera]", m, e);
+          }
+          if (foundAll()) break;
+          if (first && m <= first.slice(0, 7)) break;
+          if (views.length === 0 && missed >= 3) break; // 続けて読めないときは止める
+          m = prevMonth(m);
+        }
+        lapseMissed = missed > 0;
+        if (views.length === 0) throw new Error("camera.php を読めませんでした");
         // 日：昨日まででいちばん新しい日の映像
         const days = views.flatMap((v) => v.days).filter((d) => d.video && d.date <= yesterday).sort((a, b) => (a.date < b.date ? 1 : -1));
         const day = days[0];
