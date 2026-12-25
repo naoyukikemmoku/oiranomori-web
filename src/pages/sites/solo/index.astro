@@ -1,6 +1,7 @@
 ---
 import { Picture } from "astro:assets";
 import soloHero from "../../../assets/images/sites_solo_hero.jpg";
+import SiteTypeTable from "../../../components/SiteTypeTable.astro";
 import { PROX_SEARCH_URL } from "../../../config/nav";
 import PageLayout from "../../../layouts/PageLayout.astro";
 
@@ -10,35 +11,23 @@ const DESC =
 	"ひとりの時間が好きな人のソロキャンプに。静かな森で焚き火を眺め、雨音や森の音に耳を澄ます。焚き火は夜通しOK。女性ひとりでも安心。栃木県那須烏山市のキャンプ場。";
 const URL = "https://oiranomori.jp/sites/solo/";
 
-// 「あなたの人数なら、このサイズ」変換ブロック（light-guide の sizeGuide 構造を流用）
-const sizeGuide = [
-	{
-		size: "SS",
-		area: "20㎡未満",
-		guide:
-			"ソロテント1張り。通称ソロ区画。区画が小さいぶん、まわりとの距離が近すぎない場所を選べます。",
-	},
-	{
-		size: "S",
-		area: "20〜39㎡",
-		guide: "小型テント1張り＋タープ。タープも張って、道具を広げたい人に。",
-	},
-];
+// 「ひとりに合うサイズ」の表は場内マップの公開の版から作る（SiteTypeTable）
+const SOLO_TYPES = ["Compact-W", "Compact-K", "Compact-A"];
 
 const linkClass =
 	"underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80";
 
-// ハンモック可否は spots.json の区画メモ（desc）を正とする。
+// ハンモック可否は、旧 spots.json の区画メモ（2026-12 に削除）から移したもの。区画の呼び方は場内マップに合わせる。
 const hammockSites = [
 	{
-		site: "区画11",
-		note: "ハンモック最適。プライベート感あり、10番と貫通利用可。",
+		site: "11番",
+		note: "ハンモック最適。プライベート感あり、となりの10番とつなげて使えます。",
 	},
 	{
-		site: "オート19・20",
+		site: "19番・20番",
 		note: "ハンモックは張りにくい（見通し重視の区画）。",
 	},
-	{ site: "オートA", note: "ハンモックは張りにくい。" },
+	{ site: "サイトA", note: "ハンモックは張りにくい。" },
 ];
 ---
 
@@ -88,7 +77,7 @@ const hammockSites = [
       </a>
     </div>
     <p class="mt-4 text-sm">
-      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">サイズ別の広さを見る →</a>
+      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">サイズ別の目安を見る →</a>
     </p>
   </div>
 
@@ -139,30 +128,11 @@ const hammockSites = [
   {/* ひとりに合うサイズ */}
   <section class="mb-14">
     <h2 class="mb-2 text-xl font-semibold text-zinc-800">ひとりに合うサイズ</h2>
-    <p class="mb-5 text-sm text-zinc-500">1人で使うなら SS・S。</p>
-    <div class="overflow-x-auto border-y border-zinc-200">
-      <table class="w-full min-w-[480px] text-sm">
-        <thead>
-          <tr class="border-b border-zinc-200 bg-zinc-50">
-            <th class="px-4 py-3 text-left font-medium text-zinc-600">サイズ</th>
-            <th class="px-4 py-3 text-left font-medium text-zinc-600">有効面積</th>
-            <th class="px-4 py-3 text-left font-medium text-zinc-600">目安</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-zinc-100">
-          {sizeGuide.map((s) => (
-            <tr class="transition hover:bg-zinc-50">
-              <td class="px-4 py-3 font-medium text-zinc-700">{s.size}</td>
-              <td class="px-4 py-3 text-zinc-600">{s.area}</td>
-              <td class="px-4 py-3 text-zinc-600">{s.guide}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <p class="mb-5 text-sm text-zinc-500">1人で使うなら、コンパクトのW・K・A。</p>
+    <SiteTypeTable codes={SOLO_TYPES} />
     <p class="mt-4 text-sm">
-      <a href="/sites/" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">
-        全サイズの実寸・設営例を見る →
+      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">
+        全サイズの目安を見る →
       </a>
     </p>
   </section>

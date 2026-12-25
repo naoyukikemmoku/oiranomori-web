@@ -3,35 +3,25 @@ import { Picture } from "astro:assets";
 import duoExperience from "../../../assets/images/sites_duo_experience.jpg";
 import duoHero from "../../../assets/images/sites_duo_hero.jpg";
 import duoSize from "../../../assets/images/sites_duo_size.jpg";
+import SiteTypeTable from "../../../components/SiteTypeTable.astro";
 import { PROX_SEARCH_URL } from "../../../config/nav";
 import PageLayout from "../../../layouts/PageLayout.astro";
 
 const TITLE =
 	"デュオ・カップルキャンプ｜ふたりで焚き火とお酒を楽しむ林間サイト｜里山パークおいらの森（栃木）";
 const DESC =
-	"カップル、夫婦、気心知れた友人同士の2人キャンプに。焚き火を囲んでお酒を飲み、森の中でのんびり過ごす。テント1つならS、2つならM。栃木県那須烏山市のキャンプ場。";
+	"カップル、夫婦、気心知れた友人同士の2人キャンプに。焚き火を囲んでお酒を飲み、森の中でのんびり過ごす。テント1つならコンパクト、2つならスタンダード。栃木県那須烏山市のキャンプ場。";
 const URL = "https://oiranomori.jp/sites/duo/";
 const OG_IMAGE = new globalThis.URL(duoHero.src, Astro.site).href;
 
-const sizeGuide = [
-	{
-		size: "S",
-		area: "20〜39㎡",
-		guide: "小型テント1張り＋タープ。カップル・夫婦に",
-	},
-	{
-		size: "M",
-		area: "40〜59㎡",
-		guide:
-			"中型テント1張り＋タープ。または、タープの場所にもう1つテントを張ってテント2つ。それぞれ自分のテントを持ってくる友人同士に",
-	},
-];
+// 「ふたりに合うサイズ」の表は場内マップの公開の版から作る（SiteTypeTable）
+const DUO_TYPES = ["Compact-K", "Compact-A", "Standard-K", "Standard-A"];
 
 const reserveClass =
 	"inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-7 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]";
 ---
 
-<PageLayout title={TITLE} description={DESC} ogImage={OG_IMAGE} lastUpdated="2026年11月">
+<PageLayout title={TITLE} description={DESC} ogImage={OG_IMAGE} lastUpdated="2026年12月">
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
       "@context": "https://schema.org",
@@ -73,7 +63,7 @@ const reserveClass =
       </a>
     </div>
     <p class="mt-4 text-sm">
-      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">サイズ別の広さを見る →</a>
+      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">サイズ別の目安を見る →</a>
     </p>
   </div>
 
@@ -135,29 +125,10 @@ const reserveClass =
 
   <section class="mb-14">
     <h2 class="mb-5 text-xl font-semibold text-zinc-800">ふたりに合うサイズ</h2>
-    <div class="overflow-x-auto border-y border-zinc-200">
-      <table class="w-full text-sm">
-        <thead>
-          <tr class="border-b border-zinc-200">
-            <th scope="col" class="whitespace-nowrap px-4 py-3 text-left font-medium text-zinc-500">サイズ</th>
-            <th scope="col" class="whitespace-nowrap px-4 py-3 text-left font-medium text-zinc-500">有効面積</th>
-            <th scope="col" class="whitespace-nowrap px-4 py-3 text-left font-medium text-zinc-500">目安</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-zinc-100">
-          {sizeGuide.map((s) => (
-            <tr>
-              <th scope="row" class="whitespace-nowrap px-4 py-3 text-left align-top font-medium text-zinc-700">{s.size}</th>
-              <td class="whitespace-nowrap px-4 py-3 align-top text-zinc-600">{s.area}</td>
-              <td class="px-4 py-3 leading-loose text-zinc-600">{s.guide}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <SiteTypeTable codes={DUO_TYPES} />
     <p class="mt-5 max-w-2xl text-sm leading-loose text-zinc-600">
-      テントを2つ張って、タープも張りたい、ゆとりも欲しいなら、Lも候補になります。
-      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">サイズ別の広さを見る →</a>
+      テントを2つ張って、タープも張りたい、ゆとりも欲しいなら、ラージAも候補になります。
+      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">サイズ別の目安を見る →</a>
     </p>
   </section>
 

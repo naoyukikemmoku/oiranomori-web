@@ -278,6 +278,36 @@ async function fetchCampMap(): Promise<CampMap> {
 	fail(`${waits.length} 回読んで読めなかった（${last}）`);
 }
 
+/** 区分の目安の人数を「目安 1〜2名」の形にする（上限・定員に読める書き方はしない）。無ければ null */
+export function guestGuideLabel(t: CampMapSiteType): string | null {
+	const { guide_guests_min: min, guide_guests_max: max } = t;
+	if (min !== null && max !== null)
+		return min === max ? `目安 ${min}名` : `目安 ${min}〜${max}名`;
+	if (min !== null) return `目安 ${min}名〜`;
+	if (max !== null) return `目安 〜${max}名`;
+	return null;
+}
+
+/** ドッグランを除く区画の数（オート＝区分のコードの最後が A／区画サイト＝それ以外）と、全体の数 */
+export function siteCounts(m: CampMap): {
+	auto: number;
+	kukaku: number;
+	dogrun: number;
+	total: number;
+} {
+	const isDogrun = (type: string) => type === "Dogrun-A";
+	const dogrun = m.sites.filter((s) => isDogrun(s.type)).length;
+	const auto = m.sites.filter(
+		(s) => !isDogrun(s.type) && /-A$/.test(s.type),
+	).length;
+	return {
+		auto,
+		kukaku: m.sites.length - auto - dogrun,
+		dogrun,
+		total: m.sites.length,
+	};
+}
+
 let loading: Promise<CampMap> | null = null;
 
 /** ビルドの中で1回だけ読む（2回目からは同じ結果を返す） */

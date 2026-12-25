@@ -3,33 +3,19 @@ import { Picture } from "astro:assets";
 import familyAuto from "../../../assets/images/sites_family_auto.jpg";
 import familyHero from "../../../assets/images/sites_family_hero.jpg";
 import familySpace from "../../../assets/images/sites_family_space.jpg";
+import SiteTypeTable from "../../../components/SiteTypeTable.astro";
 import { PROX_SEARCH_URL } from "../../../config/nav";
 import PageLayout from "../../../layouts/PageLayout.astro";
 
 const TITLE =
 	"ファミリー・子連れキャンプ｜子どもは虫とり、家族で焚き火を囲む林間サイト｜里山パークおいらの森（栃木）";
 const DESC =
-	"子連れの家族キャンプに。夏はカブトムシやクワガタ、トンボやチョウ。森で見つけた生き物に夢中になる子どもと、焚き火を囲む一泊。成人した子どもと広く使うならXLも。栃木県那須烏山市のキャンプ場。";
+	"子連れの家族キャンプに。夏はカブトムシやクワガタ、トンボやチョウ。森で見つけた生き物に夢中になる子どもと、焚き火を囲む一泊。成人した子どもと広く使うならグランドAも。栃木県那須烏山市のキャンプ場。";
 const URL = "https://oiranomori.jp/sites/family/";
 const OG_IMAGE = new globalThis.URL(familyHero.src, Astro.site).href;
 
-const sizeGuide = [
-	{
-		size: "M",
-		area: "40〜59㎡",
-		guide: "道具をコンパクトにまとめる3〜4人向け。",
-	},
-	{
-		size: "L",
-		area: "60〜79㎡",
-		guide: "大型テントやタープを使う4〜6人向け。",
-	},
-	{
-		size: "LL",
-		area: "80〜109㎡",
-		guide: "大型幕とタープに加え、区画内へ余白も残したい家族向け。",
-	},
-];
+// 「家族に合うサイズ」の表は場内マップの公開の版から作る（SiteTypeTable）
+const FAMILY_TYPES = ["Compact-A", "Standard-A", "Large-A"];
 
 const linkClass =
 	"underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80";
@@ -37,7 +23,7 @@ const reserveClass =
 	"inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-7 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]";
 ---
 
-<PageLayout title={TITLE} description={DESC} ogImage={OG_IMAGE} lastUpdated="2026年11月">
+<PageLayout title={TITLE} description={DESC} ogImage={OG_IMAGE} lastUpdated="2026年12月">
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
       "@context": "https://schema.org",
@@ -78,7 +64,7 @@ const reserveClass =
       </a>
     </div>
     <p class="mt-4 text-sm">
-      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">サイズ別の広さを見る →</a>
+      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">サイズ別の目安を見る →</a>
     </p>
   </div>
 
@@ -134,31 +120,12 @@ const reserveClass =
     </p>
   </section>
 
-  {/* 家族に合うサイズ（表の中身は 12/1 の区分切り替えまで変えない） */}
+  {/* 家族に合うサイズ */}
   <section class="mb-14">
     <h2 class="mb-5 text-xl font-semibold text-zinc-800">家族に合うサイズ</h2>
-    <div class="overflow-x-auto border-y border-zinc-200">
-      <table class="w-full min-w-[480px] text-sm">
-        <thead>
-          <tr class="border-b border-zinc-200 bg-zinc-50">
-            <th class="px-4 py-3 text-left font-medium text-zinc-600">サイズ</th>
-            <th class="px-4 py-3 text-left font-medium text-zinc-600">有効面積</th>
-            <th class="px-4 py-3 text-left font-medium text-zinc-600">目安</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-zinc-100">
-          {sizeGuide.map((s) => (
-            <tr class="transition hover:bg-zinc-50">
-              <td class="px-4 py-3 font-medium text-zinc-700">{s.size}</td>
-              <td class="px-4 py-3 text-zinc-600">{s.area}</td>
-              <td class="px-4 py-3 text-zinc-600">{s.guide}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <SiteTypeTable codes={FAMILY_TYPES} />
     <p class="mt-5 max-w-2xl text-sm leading-loose text-zinc-600">
-      子どもが成人していてテントを別に張る家族や、車3台で来る親子もいます。サイトを広く使いたいなら、XLも検討の価値があります。<a href="/sites/#size" class={`ml-1 ${linkClass}`}>→ サイズ別の広さを見る</a>
+      子どもが成人していてテントを別に張る家族や、車3台で来る親子もいます。サイトを広く使いたいなら、グランドAも検討の価値があります。<a href="/sites/#size" class={`ml-1 ${linkClass}`}>→ サイズ別の目安を見る</a>
     </p>
     <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
       ライトフォレストはグループや利用人数に制限はありません。人数が多いときは、<a href="/sites/group/#charter" class={linkClass}>貸し切り</a>がおすすめです。<a href="/contact/" class={linkClass}>お問い合わせ</a>より人数などご相談ください。

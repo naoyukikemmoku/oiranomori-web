@@ -2,6 +2,7 @@
 import { Picture } from "astro:assets";
 import groupExperience from "../../../assets/images/sites_group_experience.jpg";
 import groupSize from "../../../assets/images/sites_group_size.jpg";
+import SiteTypeTable from "../../../components/SiteTypeTable.astro";
 import { PROX_SEARCH_URL } from "../../../config/nav";
 import PageLayout from "../../../layouts/PageLayout.astro";
 
@@ -10,23 +11,12 @@ const DESC =
 	"各自がソロテントを張るソログルキャンプから、区画を連結した大人数利用、最大120名の貸切まで。栃木・那須烏山のキャンプ場。";
 const URL = "https://oiranomori.jp/sites/group/";
 
-const sizeGuide = [
-	{
-		size: "LL",
-		area: "80〜109㎡",
-		guide: "6〜8人：超大型テント＋タープ、ソロテント数張り。",
-	},
-	{
-		size: "XL",
-		area: "110㎡以上",
-		guide: "10人以上：超大型テント＋タープ、車3台＋ソロテント数張り。",
-	},
-	{
-		size: "貸切",
-		area: "フィールド全体",
-		guide: "最大120名。区画ではなく場ごと貸し切り。",
-	},
-];
+// 「あなたなら、このサイズ」の表は場内マップの公開の版から作る（SiteTypeTable）。「貸切」の行は版に無いので足す
+const GROUP_TYPES = ["Large-A", "Grand-A"];
+const CHARTER_ROW = {
+	label: "貸切",
+	text: "最大120名。ライトフォレスト全体を貸し切りにできます。",
+};
 
 const experiences = [
 	{
@@ -48,7 +38,7 @@ const experiences = [
 ];
 ---
 
-<PageLayout title={TITLE} description={DESC} lastUpdated="2026年11月">
+<PageLayout title={TITLE} description={DESC} lastUpdated="2026年12月">
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
       "@context": "https://schema.org",
@@ -73,7 +63,7 @@ const experiences = [
       区画を連結して広く使うことも、フィールドごと貸し切ることもできます。
     </p>
     <p class="mt-4 text-sm">
-      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">サイズ別の広さを見る →</a>
+      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">サイズ別の目安を見る →</a>
     </p>
   </div>
 
@@ -88,33 +78,14 @@ const experiences = [
       sizes="(max-width: 768px) 100vw, 36rem"
       class="mb-5 aspect-[16/9] w-full max-w-2xl object-cover"
     />
-    <p class="mb-5 text-sm text-zinc-500">大人数に合うのは LL・XL、そして貸切。</p>
-    <div class="overflow-x-auto border-y border-zinc-200">
-      <table class="w-full min-w-[480px] text-sm">
-        <thead>
-          <tr class="border-b border-zinc-200 bg-zinc-50">
-            <th class="px-4 py-3 text-left font-medium text-zinc-600">サイズ</th>
-            <th class="px-4 py-3 text-left font-medium text-zinc-600">有効面積</th>
-            <th class="px-4 py-3 text-left font-medium text-zinc-600">目安</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-zinc-100">
-          {sizeGuide.map((s) => (
-            <tr class="transition hover:bg-zinc-50">
-              <td class="px-4 py-3 font-medium text-zinc-700">{s.size}</td>
-              <td class="px-4 py-3 text-zinc-600">{s.area}</td>
-              <td class="px-4 py-3 text-zinc-600">{s.guide}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <p class="mb-5 text-sm text-zinc-500">大人数に合うのはラージAとグランドA、そして貸切。</p>
+    <SiteTypeTable codes={GROUP_TYPES} extraRows={[CHARTER_ROW]} />
     <p class="mt-5 text-sm leading-loose text-zinc-600">
       ライトフォレストはグループや利用人数に制限はありません。人数が多いときは、<a href="#charter" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">貸し切り</a>がおすすめです。<a href="/contact/" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">お問い合わせ</a>より人数などご相談ください。
     </p>
     <p class="mt-4 text-sm">
-      <a href="/sites/" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">
-        全サイズの実寸・設営例を見る →
+      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">
+        全サイズの目安を見る →
       </a>
     </p>
   </section>
@@ -155,9 +126,9 @@ const experiences = [
     </p>
     <dl class="mt-5 divide-y divide-zinc-200 border-y border-zinc-200">
       {[
-        { label: "XL（110㎡以上）", value: "超大型テント＋タープ、または車3台＋ソロテント3張り。オートBは、パップテント6張りと車6台でぎりぎりです。" },
-        { label: "LL（80〜109㎡）", value: "超大型テント1張り＋タープ、またはソロテントを数張り。" },
-        { label: "連結して使う", value: "隣り合う区画をつなげれば、さらに張れます。オートDは連結すると場内で最も広く取れます。" },
+        { label: "グランドA", value: "大型の幕とタープ、またはテントを何張りか並べられます。サイトBなら、ソロのテントが6張りほど並びます。" },
+        { label: "ラージA", value: "大きめの2ルームテントが張れます。ランドロックくらいが目安です。" },
+        { label: "連結して使う", value: "となり合う区画をつなげれば、さらに張れます。" },
       ].map((r) => (
         <div class="grid gap-1 py-4 sm:grid-cols-[14rem_1fr] sm:gap-6">
           <dt class="text-sm font-medium text-zinc-700">{r.label}</dt>
@@ -168,7 +139,7 @@ const experiences = [
 
     <h3 class="mt-8 text-lg font-semibold text-zinc-800">隣接区画の組み合わせ</h3>
     <p class="mt-3 text-sm leading-loose text-zinc-600">
-      区画サイトの10番と11番は貫通して使えます。オートサイトも隣り合う番号で取れば、
+      10番と11番は、つなげて使えます。6番と7番、13番と14番のように隣り合う番号で取れば、
       幕を並べてひとつの陣地にできます。どの区画が隣り合うかは場内マップで確認してください。
     </p>
     <p class="mt-4 text-sm">

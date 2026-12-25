@@ -1,0 +1,75 @@
+---
+// ライトフォレストの区分の表（/sites/#size と客層ページ solo・duo・family・group）。
+// 区分の名前・目安の人数・説明は、場内マップの公開の版（loadCampMap()）からビルドのときに作る。HP に書き写さない。
+// 有効面積は出さない（同じ区分でも区画ごとに広さに幅があるため。区画ごとの広さは場内マップの一覧）。
+import {
+	type CampMapSiteType,
+	guestGuideLabel,
+	loadCampMap,
+} from "../lib/campMap";
+
+interface Props {
+	/** 出す区分のコード（この並びで出す）。省略すると版の並びで、ドッグランを除くすべて */
+	codes?: string[];
+	/** 版にない行（group の「貸切」など）。表の最後に足す */
+	extraRows?: { label: string; guests?: string; text: string }[];
+}
+
+const { codes, extraRows = [] } = Astro.props;
+const campMap = await loadCampMap();
+
+let types: CampMapSiteType[];
+if (codes) {
+	types = codes.map((code) => {
+		const t = campMap.siteTypes.find((x) => x.code === code);
+		if (!t)
+			throw new Error(
+				`[SiteTypeTable] 区分 ${code} が場内マップの公開の版に無い（version ${campMap.version}）`,
+			);
+		return t;
+	});
+} else {
+	types = campMap.siteTypes.filter((t) => t.code !== "Dogrun-A");
+}
+
+const rows = [
+	...types.map((t) => ({
+		label: t.label,
+		guests: guestGuideLabel(t) ?? "",
+		text: t.text ?? "",
+	})),
+	...extraRows.map((r) => ({ ...r, guests: r.guests ?? "" })),
+];
+---
+
+<div class="overflow-x-auto border-y border-zinc-200">
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="border-b border-zinc-200 bg-zinc-50">
+        <th scope="col" class="whitespace-nowrap px-3 py-3 text-left font-medium text-zinc-600 sm:px-4">区分</th>
+        <th scope="col" class="whitespace-nowrap px-3 py-3 text-left font-medium text-zinc-600 sm:px-4">目安の人数</th>
+        <th scope="col" class="hidden px-4 py-3 text-left font-medium text-zinc-600 sm:table-cell">説明</th>
+      </tr>
+    </thead>
+    {/* スマホ幅では説明の列が狭くなりすぎるので、説明はその行の下に全幅で出す（sm 以上は3列） */}
+    {rows.map((r) => (
+      <tbody class="border-b border-zinc-100 last:border-b-0 transition hover:bg-zinc-50">
+        <tr>
+          <th scope="row" class="whitespace-nowrap px-3 pt-3 pb-1 text-left align-top font-medium text-zinc-700 sm:px-4 sm:pb-3">{r.label}</th>
+          <td class="whitespace-nowrap px-3 pt-3 pb-1 align-top text-zinc-600 sm:px-4 sm:pb-3">{r.guests}</td>
+          <td class="hidden px-4 py-3 leading-loose text-zinc-600 sm:table-cell">{r.text}</td>
+        </tr>
+        <tr class="sm:hidden">
+          <td colspan="2" class="px-3 pb-3 leading-loose text-zinc-600">{r.text}</td>
+        </tr>
+      </tbody>
+    ))}
+  </table>
+</div>
+<p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
+  区画ごとの広さは、場内マップの一覧で見られます。
+  <a
+    href="/lightforest-map/#lf-list"
+    class="whitespace-nowrap underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80"
+  >場内マップの一覧を見る →</a>
+</p>
