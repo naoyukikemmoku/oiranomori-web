@@ -1906,8 +1906,10 @@ const DESCRIPTION =
     .now a { color: inherit; text-underline-offset: 6px; }
     .now a:hover { opacity: 0.8; }
 
-    /* 左右の余白。767px 以下では右に縦タブ（幅 30px）が出入りするので、右だけ広げて字に重ねない */
-    .now-px { padding-left: clamp(20px, 6vw, 96px); padding-right: max(clamp(20px, 6vw, 96px), 42px); }
+    /* 左右の余白（左右同じ）。写真の上の段（今の天気）だけは、開いた直後に縦タブ（幅 30px）が出ているので、
+       右を 42px まで広げて字と予報の枠に重ねない（768px 以上は clamp の値が 42px を超えるので左右同じになる） */
+    .now-px { padding-left: clamp(20px, 6vw, 96px); padding-right: clamp(20px, 6vw, 96px); }
+    .now-hero-top.now-px, .now-hero-bottom .now-px { padding-right: max(clamp(20px, 6vw, 96px), 42px); }
 
     .now-ico { display: inline-block; flex: none; vertical-align: middle; }
 
@@ -1968,12 +1970,12 @@ const DESCRIPTION =
     .now-strip-link a { display: inline-block; padding: 8px 16px; font-size: 17px; text-decoration: underline; }
 
     /* ── 2. 注意報・警報の帯（4_keihou_no_obi）── */
-    .now-band { padding-left: clamp(20px, 6vw, 96px); padding-right: max(clamp(20px, 6vw, 96px), 42px); font-weight: 600; line-height: 1.7; }
+    .now-band { padding-left: clamp(20px, 6vw, 96px); padding-right: clamp(20px, 6vw, 96px); font-weight: 600; line-height: 1.7; }
     .now-band--advisory { background: #f4d35e; color: #2b2610; padding-top: 12px; padding-bottom: 12px; font-size: 16px; }
     .now-band--warning { background: #f7d3cd; color: #7d140b; font-size: 20px; padding-top: 18px; padding-bottom: 18px; border-top: 6px solid #b3261a; border-bottom: 6px solid #b3261a; }
     .now-band--emergency { background: #5b1a5e; color: #ffffff; font-size: 22px; padding-top: 24px; padding-bottom: 24px; }
     .now-band strong { display: block; font-size: 1.35em; }
-    .now-band-fail { padding: 8px max(clamp(20px, 6vw, 96px), 42px) 8px clamp(20px, 6vw, 96px); font-size: 13px; color: var(--sub); }
+    .now-band-fail { padding: 8px clamp(20px, 6vw, 96px); font-size: 13px; color: var(--sub); }
     .now-typhoon { padding-top: 12px; padding-bottom: 12px; font-size: 15px; line-height: 1.7; }
     .now-typhoon-label { margin-right: 8px; font-size: 13px; letter-spacing: 0.14em; color: var(--sub); }
 
