@@ -1,34 +1,76 @@
 ---
+import { Image } from "astro:assets";
+import snowShadow from "../../assets/images/now_snow_shadow.jpg";
+import snowWalk from "../../assets/images/now_snow_walk.jpg";
+import rentalWinter from "../../assets/images/rental_winter.jpg";
+import leaffall from "../../assets/images/seasons_autumn_leaffall.jpg";
+import familyHero from "../../assets/images/sites_family_hero.jpg";
+import slEve2 from "../../assets/images/sl_eve_2.jpg";
+import slEve4 from "../../assets/images/sl_eve_4.jpg";
+import slNight from "../../assets/images/sl_night.jpg";
 import FloatingNav from "../../components/FloatingNav.astro";
 import Header from "../../components/Header.astro";
-import LiveCam from "../../components/LiveCam.astro";
-import BaseLayout from "../../layouts/BaseLayout.astro";
-
-import { getKoyomi, getSunTimes } from "../../lib/koyomi";
 import {
+	PROX_DAYCAMP_URL,
+	proxPlanUrl,
+	proxSearchDateUrl,
+} from "../../config/nav";
+import { NOW_SCENE_PHOTOS } from "../../data/nowPhotos";
+import { NOW_PLANS, NOW_PLANS_NOTE } from "../../data/nowPlans";
+import { PLAN_PRICES } from "../../data/planPrices";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import {
+	bandsHtml,
 	citiesHtml,
+	fmtMdDow,
+	fmtMdHm,
+	framesHtml,
+	heroNowHtml,
 	iconHtml,
+	koyomiHtml,
 	trendTableHtml,
-	warningsHtml,
-	weeklyHtml,
+	weekHtml,
 } from "../../lib/nowRender";
 import {
+	CATCHPHRASE,
+	decideScene,
+	dowOf,
+	funSetOf,
+	hasSevereWarning,
+	isWinterSeason,
+	jstDate,
+	type NowScene,
+	nextSaturday,
+	paletteOf,
+	photoIndex,
+	planSetOf,
+} from "../../lib/nowScene";
+import {
+	DOW,
 	fetchNowSnapshot,
 	fmtClock,
-	fmtDate,
 	fmtDiff,
 	fmtStamp,
 	isUketsukeDown,
-	parseLocalDate,
 	timeStampClass,
 } from "../../lib/nowWeather";
 
 // ── ビルド時スナップショット ────────────────────────────────────
 // 表示データ（センサー・アメダス・周辺比較・警報・予報・解説・気温推移）を
 // ビルド時に取得して初期HTMLへ焼き込む。JS無効・クローラーにも中身が見える。
-// ブラウザでは従来どおり最新値で上書きする。livecam だけは対象外（実行時のみ）。
-// 個別APIの失敗は null に倒し、その箇所だけ従来の空欄表示でビルドを継続する。
+// ブラウザでは最新値で上書きする。livecam・camera・forest_daily は対象外（実行時のみ）。
+// 個別APIの失敗は null に倒し、その箇所だけ空欄表示でビルドを継続する。
 const snap = await fetchNowSnapshot("1w");
+const nowMs = Date.now();
+const today = jstDate(nowMs);
+
+// 場面（色・写真・文の組）。ブラウザで最新に直す（切り替わっても高さは動かない）
+const scene: NowScene = decideScene(snap.current, snap.forecast, nowMs);
+const palette = paletteOf(scene);
+const severe = hasSevereWarning(snap.warning);
+const winter = isWinterSeason(today);
+const funSet = funSetOf(scene, today);
+const planSet = planSetOf(scene, today);
 
 const uketsuke = snap.current?.stations?.uketsuke ?? null;
 const amedas = snap.current?.stations?.amedas_karasuyama ?? null;
@@ -50,32 +92,11 @@ const amedasWind = (() => {
 	return amedas.wind_direction ? `${w}（${amedas.wind_direction}）` : w;
 })();
 
-// 直近予報の枠（frames 駆動。無ければ today/tomorrow に縮退＝クライアントと同ロジック）
-const rawFrames = Array.isArray(snap.forecast?.frames)
-	? snap.forecast.frames
-	: null;
-const isThreeFrames = !!rawFrames && rawFrames.length === 3 && !!rawFrames[2];
-const initialFrames = rawFrames
-	? rawFrames
-	: [snap.forecast?.today, snap.forecast?.tomorrow].filter(Boolean);
-const frameSlots = ["today", "tomorrow", "dayafter"] as const;
-
-// 暦（日の出入り・二十四節気・七十二候）は純関数なのでビルド時に確定できる
-function koyomiFor(dateStr: string) {
-	const d = parseLocalDate(dateStr);
-	const sun = getSunTimes(d);
-	const k = getKoyomi(d);
-	return {
-		sun: sun ? `日の出 ${sun.rise} ／ 日の入 ${sun.set}` : "",
-		term: `二十四節気：${k.solarTerm}`,
-		ko: `七十二候：${k.ko.name}（${k.ko.yomi}）`,
-	};
-}
-
 const advisoryBody =
 	typeof snap.advisory?.current?.body === "string"
 		? snap.advisory.current.body.trim()
 		: "";
+const advisoryWhen = fmtMdHm(snap.advisory?.current?.generated_at);
 const weeklyAdvisoryBody =
 	typeof snap.advisory?.weekly?.body === "string"
 		? snap.advisory.weekly.body.trim()
@@ -86,29 +107,112 @@ const weeklyAdvisoryNote = (() => {
 	const m =
 		typeof td === "string" ? td.match(/^(\d{4})-(\d{2})-(\d{2})$/) : null;
 	return m
-		? `気象庁${Number(m[2])}月${Number(m[3])}日発表の予報に基づく`
-		: "気象庁の予報に基づく";
+		? `気象庁${Number(m[2])}月${Number(m[3])}日発表の予報から`
+		: "気象庁の予報から";
 })();
 
-// ブロック別の取得時刻注記（分単位・JST）。各APIの generated_at を優先し、
-// 無ければスナップショット取得時刻にフォールバックする。
+// ブロック別の取得時刻注記（分単位・JST）
 const stampOf = (v: { generated_at?: string } | null): string =>
 	fmtStamp(v?.generated_at ?? snap.fetchedAt);
 const stampCurrent = stampOf(snap.current);
 const stampForecast = stampOf(snap.forecast);
 const stampWarning = stampOf(snap.warning);
 const stampTrend = stampOf(snap.timeseries);
-const stampAdvisory = fmtStamp(
-	snap.advisory?.current?.generated_at ?? snap.fetchedAt,
-);
-const stampWeeklyAdvisory = fmtStamp(
-	snap.advisory?.weekly?.generated_at ?? snap.fetchedAt,
-);
 
 const trendTable = trendTableHtml(snap.timeseries);
-const weeklyCards = weeklyHtml(snap.forecast);
 
-const TITLE = "那須烏山市の天気｜おいらの森の現地観測と予報解説 | 里山パークおいらの森";
+// 明日以降でいちばん近い土曜の空き（日付つきの ProX の検索）
+const sat = nextSaturday(today);
+const satLabel = `${Number(sat.slice(8))}日（${DOW[dowOf(sat)]}）の空きを見る`;
+
+const JMA_RADAR =
+	"https://www.jma.go.jp/bosai/nowc/#lat:36.667/lon:140.13/zoom:9/coltype:HPN";
+
+// 写真（場面ごと）。出すのは今日の1枚だけ。ほかは隠して置き、場面が変わったときに出す（lazy のため読み込まない）
+const scenes = Object.keys(NOW_SCENE_PHOTOS) as NowScene[];
+
+// お楽しみ（写真と文はモックのとおり・写真は固定）
+const FUN = {
+	cold: {
+		heading: "寒い森の、お楽しみ",
+		main: {
+			img: slEve4,
+			alt: "夕暮れの森で燃える焚き火と椅子",
+			title: "ひと晩じゅう、焚き火",
+			text: "消灯のあとも、静かにしていれば焚き火は朝までできます。薪は受付にあります。",
+			link: { href: "/firewood/", text: "おいらの薪を見る" },
+		},
+		subs: [
+			{
+				img: rentalWinter,
+				alt: "テントの中で火が入った薪ストーブ",
+				title: "薪ストーブでお籠もり",
+				text: "薪ストーブは持ち込めます。レンタルもあります。外が寒くても、テントの中はぬくぬくです。",
+			},
+			{
+				img: leaffall,
+				alt: "葉が落ちた冬の森と広い空",
+				title: "葉が落ちて、空が広い",
+				text: "晴れて月の明るい夜は、木の影が地面に映ります。",
+			},
+		],
+	},
+	rain: {
+		heading: "雨の森の、お楽しみ",
+		main: {
+			img: slNight,
+			alt: "夜の森に張ったタープと、その下のハンモック",
+			title: "ハンモックで、本を読む",
+			text: "タープを大きめに張って、その下にハンモックを吊ります。眠くなったら、そのまま寝てしまいます。",
+			link: { href: "/rental/", text: "タープとハンモックを借りる" },
+		},
+		subs: [
+			{
+				img: slEve2,
+				alt: "焚き火にかけたフライパン",
+				title: "昼から、煮込み料理",
+				text: "急いで行くところもないので、時間のかかる料理ができます。乾いた薪は受付にあります。",
+			},
+			{
+				img: rentalWinter,
+				alt: "テントの中で火が入った薪ストーブ",
+				title: "薪ストーブでお籠もり",
+				text: "薪ストーブは持ち込めます。レンタルもあります。外が寒くても、テントの中はぬくぬくです。",
+			},
+		],
+	},
+	snow: {
+		heading: "雪の森の、お楽しみ",
+		main: {
+			img: snowWalk,
+			alt: "雪の積もった冬の森",
+			title: "まだ誰も歩いていない森",
+			text: "朝いちばんに、まっさらな雪へ自分の足あとをつけます。枝から雪が落ちる音も聞こえます。",
+			link: { href: "/seasons/#winter", text: "おいらの森の冬を見る" },
+		},
+		subs: [
+			{
+				img: slEve4,
+				alt: "夕暮れの森で燃える焚き火と椅子",
+				title: "雪の日こそ、焚き火",
+				text: "寒いほど火のありがたみが分かります。薪は受付にあります。",
+			},
+			{
+				img: snowShadow,
+				alt: "雪の残る晴れた森",
+				title: "晴れてきたら、影を見る",
+				text: "雪の上に、木の影がきれいに並びます。",
+			},
+		],
+	},
+} as const;
+const funKeys = ["cold", "rain", "snow"] as const;
+
+const planHref = (id: number) =>
+	id === 14 ? PROX_DAYCAMP_URL : proxPlanUrl(id);
+
+const TITLE =
+	"那須烏山市の天気｜おいらの森の現地観測と予報解説 | 里山パークおいらの森";
 const DESCRIPTION =
 	"那須烏山市の里山、おいらの森の今の天気。現地センサーで気温・湿度を見える化、アメダス、周辺3県との比較、警報、直近と週間の予報。さらにおいらが現地を解説。";
 ---
@@ -116,7 +220,7 @@ const DESCRIPTION =
 <BaseLayout
   title={TITLE}
   description={DESCRIPTION}
-  lastUpdated="2026年11月"
+  lastUpdated="2026年12月"
 >
 
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify({
@@ -135,436 +239,569 @@ const DESCRIPTION =
   <Header />
   <FloatingNav />
 
-  <main class="pb-12 pt-[var(--header-offset)]">
+  <main class="pt-[var(--header-offset)]">
+    {/* 場面（data-scene）と色の組（data-palette）は、ビルド時の値で作り、ブラウザで最新に直す。
+        data-now-key・data-f0-key は、ページを開いた時刻で場面を決め直すためのビルド時の天気 */}
+    <div
+      id="now-root"
+      class="now"
+      data-scene={scene}
+      data-palette={palette}
+      data-now-key={uketsuke?.icon_key ?? ""}
+      data-f0-key={(Array.isArray(snap.forecast?.frames) ? snap.forecast.frames[0]?.icon_key : snap.forecast?.today?.icon_key) ?? ""}
+    >
 
-    {/* ページヘッダー */}
-    <div class="border-b border-zinc-200 bg-white px-5 py-5">
-      <div class="mx-auto max-w-6xl">
-        <p class="text-[11px] tracking-[0.28em] text-zinc-400 uppercase">Forest Now</p>
-        <h1 class="mt-1 text-3xl font-semibold tracking-tight text-zinc-900">那須烏山市の天気　森の今の気温と予報</h1>
-        <div class="mt-3 max-w-3xl space-y-1.5 text-sm leading-relaxed text-zinc-600">
-          <p>出発前に森の今を確かめる。滞在中に、この後の天候の変化を確認する。</p>
-          <p>現地センサーの気温と湿度、那須烏山アメダス、周辺3県との比較を並べています。</p>
-          <p>天気予報って案外わかりにくい。「で、どうなの？」に、おいらが毎朝現地から解説付きで答えます。</p>
-        </div>
-        <a
-          href="/forest-daily/"
-          class="mt-2 inline-flex items-center gap-1 text-xs tracking-[0.08em] text-zinc-600 underline underline-offset-4 transition hover:text-zinc-900"
-        >今日のおいらの森（日々の記録）→</a>
-      </div>
-    </div>
-
-    {/* 更新ボタン（画面右下固定）。h1 ブロックと独立させ、モバイルでの改行増を防ぐ。
-        本文の右端がタブにかかる幅（1180px 未満）では、縦タブの幅のぶん左へ寄せる（floating-tab-gutter・global.css。
-        この枠はもとの余白が無いので --tab-gutter-base は 0）。本文と違い 767px 以下でも寄せる（スマホでは出ている縦タブの
-        「天気」と重なるため。右の端から 16px → 46px）。
-        寄せた分の余白は枠の中に残り、縦タブの上に乗るので、枠は指を受けず、ボタンと注意書きだけが受ける（pointer-events） */}
-    <div class="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col items-end gap-1 floating-tab-gutter [--tab-gutter-base:0px]">
-      <button
-        id="btn-refresh"
-        class="pointer-events-auto border border-zinc-300 bg-white px-4 py-2 text-xs tracking-[0.14em] text-zinc-700 shadow-md transition hover:border-zinc-500 hover:text-zinc-900"
-      >
-        最新に更新
-      </button>
-      <p class="pointer-events-auto text-[10px] text-zinc-500 drop-shadow-sm">ページを開いた時点の情報です</p>
-    </div>
-
-    {/* ── セクションナビ（ヘッダー直下に sticky） ────────────── */}
-    {/* 360px 未満はタブの左右の余白を少し詰め、5つのタブが画面の幅に収まるようにする */}
-    <nav class="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur">
-      <div class="mx-auto flex max-w-6xl overflow-x-auto px-5">
-        {[
-          { href: "#local",    label: "現地" },
-          { href: "#warning",  label: "警報" },
-          { href: "#forecast", label: "予報" },
-          { href: "#trend",    label: "推移" },
-          { href: "#aux",      label: "補助" },
-        ].map((item) => (
-          <a
-            href={item.href}
-            class="whitespace-nowrap px-3 py-3 text-sm tracking-[0.1em] text-zinc-600 transition hover:text-zinc-900 min-[360px]:px-4"
-          >
-            {item.label}
-          </a>
-        ))}
-      </div>
-    </nav>
-
-    <div class="mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
-
-      {/* ═══ A4：現地の今（センサーのみ。ライブカメラは最下部 #livecam へ分離） ═══ */}
-      <section id="local" class="scroll-mt-[3.5rem] py-6">
-        <p class="text-[11px] tracking-[0.24em] text-zinc-400 uppercase">Local Now</p>
-        <h2 class="mt-1 mb-3 text-lg font-semibold text-zinc-800">現地の今</h2>
-
-        {/* 上：受付棟センサー。値はビルド時のスナップショットを初期表示に焼き込み、
-            ブラウザでは renderA4 が最新値で上書きする。 */}
-        <div id="a4-uketsuke" class="border border-zinc-200 bg-white p-4">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <p class="text-sm tracking-[0.12em] text-zinc-600">おいらの森(受付)</p>
-              <div id="a4-uketsuke-icon" class="flex h-[72px] w-[72px] items-center justify-center" set:html={uketsuke?.icon_key ? iconHtml(uketsuke.icon_key, 72) : ""} />
-            </div>
-            <p
-              id="a4-uketsuke-time"
-              class={!ukDown && uketsuke?.observed_at ? timeStampClass(uketsuke.age_seconds) : "text-xs text-zinc-500"}
-            >{!ukDown && uketsuke?.observed_at ? `${fmtClock(uketsuke.observed_at)} 観測` : ""}</p>
-          </div>
-          <div id="a4-uketsuke-body" class="mt-3 flex flex-wrap items-end gap-x-8 gap-y-2" hidden={ukDown}>
-            <div>
-              <span id="a4-uketsuke-temp" class="text-4xl font-semibold text-zinc-800">{!ukDown && uketsuke?.temp_c != null ? uketsuke.temp_c.toFixed(1) : "—"}</span>
-              <span class="text-sm text-zinc-500">℃</span>
-            </div>
-            <div>
-              <span id="a4-uketsuke-hum" class="text-2xl font-semibold text-zinc-700">{!ukDown && uketsuke?.humidity != null ? String(uketsuke.humidity) : "—"}</span>
-              <span class="text-sm text-zinc-500">%（湿度）</span>
-            </div>
-          </div>
-          <p id="a4-uketsuke-diff" class="mt-3 text-sm text-zinc-600" hidden={!ukDiff}>{ukDiff ?? ""}</p>
-          <p id="a4-uketsuke-down" class="mt-3 text-sm text-amber-600" hidden={!ukDown}>
-            センサー一時停止中（復旧作業中）
-          </p>
-        </div>
-
-        {/* 下：那須烏山アメダス */}
-        <div id="a4-amedas" class="mt-3 border border-zinc-200 bg-white p-4">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <p class="text-sm tracking-[0.12em] text-zinc-600">那須烏山アメダス</p>
-              <div id="a4-amedas-icon" class="flex h-[72px] w-[72px] items-center justify-center" set:html={amedas?.icon_key ? iconHtml(amedas.icon_key, 72) : ""} />
-            </div>
-            <p
-              id="a4-amedas-time"
-              class={amedas?.observed_at ? timeStampClass(amedas.age_seconds) : "text-xs text-zinc-500"}
-            >{amedas?.observed_at ? `${fmtClock(amedas.observed_at)} 観測` : ""}</p>
-          </div>
-          <div class="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4">
-            <div>
-              <p class="text-sm text-zinc-500">気温</p>
-              <p class="mt-1"><span id="a4-amedas-temp" class="text-2xl font-semibold text-zinc-800">{amedas?.temp_c != null ? amedas.temp_c.toFixed(1) : "—"}</span><span class="text-sm text-zinc-500"> ℃</span></p>
-            </div>
-            <div>
-              <p class="text-sm text-zinc-500">風向 / 風速</p>
-              <p class="mt-1"><span id="a4-amedas-wind" class="text-2xl font-semibold text-zinc-800">{amedasWind}</span><span class="text-sm text-zinc-500"> m/s</span></p>
-            </div>
-            <div>
-              <p class="text-sm text-zinc-500">降水（1h）</p>
-              <p class="mt-1"><span id="a4-amedas-rain" class="text-2xl font-semibold text-zinc-800">{amedas?.rainfall_1h_mm != null ? String(amedas.rainfall_1h_mm) : "—"}</span><span class="text-sm text-zinc-500"> mm</span></p>
-            </div>
-            <div>
-              <p class="text-sm text-zinc-500">日照（1h）</p>
-              <p class="mt-1"><span id="a4-amedas-sun" class="text-2xl font-semibold text-zinc-800">{amedas?.daylight_1h_h != null ? String(amedas.daylight_1h_h) : "—"}</span><span class="text-sm text-zinc-500"> h</span></p>
-            </div>
-          </div>
-        </div>
-
-        {/* 周辺3都市（東京・埼玉・宇都宮）。ビルド時に焼き込み、JSが同じ関数で上書き */}
-        <div id="a4-cities" class="mt-3 grid grid-cols-3 gap-3" set:html={citiesHtml(snap.current)} />
-
-        <p class="mt-3 text-xs text-zinc-400" data-stamp="current">取得時刻：{stampCurrent}</p>
-      </section>
-
-      {/* ═══ A3：警報・注意報 ═══════════════════════════════════ */}
-      <section id="warning" class="scroll-mt-[3.5rem] border-t border-zinc-200 py-6">
-        <p class="text-[11px] tracking-[0.24em] text-zinc-400 uppercase">Warning / Advisory</p>
-        <h2 class="mt-1 mb-3 text-lg font-semibold text-zinc-800">警報・注意報（那須烏山市）</h2>
-        {/* ビルド時に焼き込み、JSが同じ関数で上書きする */}
-        <div id="a3-warnings" class="text-sm text-zinc-700" set:html={warningsHtml(snap.warning)} />
-        {/* 台風：発生しているときだけ JS が1行（台風ごと）出す。文は App が気象庁の発表をまとめたもの（typhoon.php） */}
-        <div id="a3-typhoon" class="mt-3 hidden text-sm leading-relaxed text-zinc-700"></div>
-        <p class="mt-3 text-xs text-zinc-400" data-stamp="warning">取得時刻：{stampWarning}</p>
-
-        {/* 雨雲レーダー：気象庁ナウキャストは frame 表示を拒否するため外部リンク化 */}
-        <p class="mt-4 mb-2 text-sm text-zinc-600">雨雲レーダー</p>
-        <a
-          href="https://www.jma.go.jp/bosai/nowc/#lat:36.667/lon:140.13/zoom:9/coltype:HPN"
-          target="_blank"
-          rel="noopener"
-          class="inline-flex items-center text-sm tracking-[0.08em] text-zinc-700 underline underline-offset-4 transition hover:text-zinc-900"
-        >雨雲の動きを見る（気象庁）→</a>
-      </section>
-
-      {/* ═══ A1：直近予報＋装備テキスト ═══════════════════════ */}
-      <section id="forecast" class="scroll-mt-[3.5rem] border-t border-zinc-200 py-6">
-        <p class="text-[11px] tracking-[0.24em] text-zinc-400 uppercase">Forecast</p>
-        <h2 class="mt-1 mb-3 text-lg font-semibold text-zinc-800">直近予報</h2>
-
-        {/* 今日(/今夜)・明日・明後日。枠数は frames.length で2/3切替。
-            値はビルド時に焼き込み、ブラウザでは renderA1 が最新値で上書きする。
-            ID は従来どおり（JS の参照先を変えない）。 */}
-        <div id="a1-frames-grid" class:list={["grid gap-3", isThreeFrames ? "grid-cols-3" : "grid-cols-2"]}>
-          {frameSlots.map((slot, i) => {
-            const f = slot === "dayafter" && !isThreeFrames ? null : initialFrames[i];
-            const koyomiId = slot === "today" ? "a1-koyomi" : `a1-${slot}-koyomi`;
-            const k = f?.date ? koyomiFor(f.date) : null;
-            const label =
-              slot === "today"
-                ? f?.kind === "tonight" ? "今夜" : "今日"
-                : slot === "tomorrow" ? "明日" : "明後日";
+      {/* ═══ 1. 写真と今の天気 ═══ */}
+      <section class="now-hero" aria-labelledby="now-h1">
+        {scenes.flatMap((s) => {
+          const list = NOW_SCENE_PHOTOS[s];
+          const pick = photoIndex(list.length, today);
+          return list.map((p, i) => {
+            const active = s === scene && i === pick;
             return (
-              <div id={`a1-${slot}`} class="border border-zinc-200 bg-white p-4 text-center" hidden={!f}>
-                <p id={slot === "today" ? "a1-today-label" : undefined} class="text-sm tracking-[0.12em] text-zinc-600">{label}</p>
-                <p id={`a1-${slot}-date`} class="mt-1 text-sm text-zinc-500">{f?.date ? fmtDate(f.date) : "—"}</p>
-                <div class="my-3 flex h-16 items-center justify-center" id={`a1-${slot}-icon`} set:html={f?.icon_key ? iconHtml(f.icon_key, 60) : ""} />
-                <p class="text-sm"><span class="text-zinc-500">降水</span> <span class="font-medium text-zinc-800"><span id={`a1-${slot}-pop`}>{f?.pop != null ? String(f.pop) : "—"}</span>%</span></p>
-                <p class="mt-1 text-sm">
-                  <span class="font-medium text-red-500" id={`a1-${slot}-max`}>{f?.temp_max != null ? `${f.temp_max}°` : "—°"}</span> /
-                  <span class="font-medium text-blue-500" id={`a1-${slot}-min`}>{f?.temp_min != null ? `${f.temp_min}°` : "—°"}</span>
-                </p>
-
-                {/* 暦（控えめ）: 日の出入り・二十四節気・七十二候 */}
-                <div id={koyomiId} class="mt-4 border-t border-zinc-100 pt-3 text-[11px] leading-relaxed text-zinc-500" hidden={!k}>
-                  <p id={`${koyomiId}-sun`}>{k?.sun ?? ""}</p>
-                  <p id={`${koyomiId}-term`} class="mt-0.5">{k?.term ?? ""}</p>
-                  <p id={`${koyomiId}-ko`} class="mt-0.5">{k?.ko ?? ""}</p>
-                </div>
-              </div>
+              <Image
+                src={p.src}
+                alt={p.alt}
+                widths={[640, 1024, 1600, 2200]}
+                sizes="100vw"
+                class="now-hero-img"
+                style={`--pos-sp:${p.spPosition};--pos:${p.position ?? p.spPosition}`}
+                data-scene-photo={s}
+                data-idx={i}
+                loading={active ? "eager" : "lazy"}
+                fetchpriority={active ? "high" : "auto"}
+                hidden={!active}
+              />
             );
-          })}
-        </div>
+          });
+        })}
+        <div class="now-hero-shade" aria-hidden="true"></div>
+        {/* 雨の日の雨の絵（動くのはこれだけ。prefers-reduced-motion では止める） */}
+        <svg class="now-rain" aria-hidden="true" width="100%" height="100%" hidden={scene !== "rain"}>
+          <defs>
+            <pattern id="now-rain-pt" width="110" height="240" patternUnits="userSpaceOnUse">
+              <path d="M20 0l-7 42M70 90l-9 54M100 30l-5 30M42 170l-8 48" stroke="#e6f2fa" stroke-opacity=".42" stroke-width="1.6" stroke-linecap="round" />
+            </pattern>
+          </defs>
+          <g class="now-fall"><rect x="-10%" y="-240" width="130%" height="1600" fill="url(#now-rain-pt)" /></g>
+        </svg>
 
-        <p class="mt-3 text-xs text-zinc-400" data-stamp="forecast">取得時刻：{stampForecast}</p>
-
-        {/* advisory 解説テキスト。advisory.php の current.body をクライアント取得して流し込む。
-            current=null 時は非表示のまま（静かに非挿入）。 */}
-        <div id="a1-advisory" class="mt-4 border-l-4 border-zinc-300 py-2 pl-4" hidden={!advisoryBody}>
-          <p class="text-xs tracking-[0.12em] text-zinc-400 uppercase">Advisory</p>
-          <p class="mt-0.5 text-sm font-medium text-zinc-700">おいらの天気解説</p>
-          <p id="a1-advisory-short" class="mt-2 text-sm leading-relaxed text-zinc-700">{advisoryBody}</p>
-          <p class="mt-3 text-right text-[11px] text-zinc-400">気象庁の予報をもとにおいらが解説しています。</p>
-          <p class="mt-1 text-right text-[11px] text-zinc-400" data-stamp="advisory">取得時刻：{stampAdvisory}</p>
-        </div>
-
-        {/* 週間予報（weekly[1] 以降）。ビルド時に焼き込み、JSが同じ関数で上書き */}
-        <p class="mt-4 mb-3 text-sm text-zinc-600">週間</p>
-        <div id="a1-weekly" class="flex gap-2 overflow-x-auto pb-2" set:html={weeklyCards} />
-
-        {/* weekly 解説テキスト。advisory.weekly.body をクライアント取得して流し込む。
-            null/空 時は非表示のまま（静かに非挿入）。週間予報の地続き。 */}
-        <div id="a1-weekly-advisory" class="mt-4 border-l-4 border-zinc-300 py-2 pl-4" hidden={!weeklyAdvisoryBody}>
-          <p class="text-xs tracking-[0.12em] text-zinc-400 uppercase">Weekly Advisory</p>
-          <p class="mt-0.5 text-sm font-medium text-zinc-700">おいらの週間天気解説</p>
-          <p id="a1-weekly-advisory-body" class="mt-2 text-sm leading-relaxed text-zinc-700">{weeklyAdvisoryBody}</p>
-          <p id="a1-weekly-advisory-note" class="mt-3 text-right text-[11px] text-zinc-400">{weeklyAdvisoryBody ? weeklyAdvisoryNote : ""}</p>
-          <p class="mt-1 text-right text-[11px] text-zinc-400" data-stamp="weekly-advisory">取得時刻：{stampWeeklyAdvisory}</p>
-        </div>
-      </section>
-
-      {/* ═══ A5：推移グラフ（過去ゾーン） ═══════════════════════ */}
-      {/* 取得失敗時はセクションごと非表示（他セクションは壊さない） */}
-      <section id="trend" class="scroll-mt-[3.5rem] border-t border-zinc-200 py-6" hidden={!trendTable}>
-        <div class="flex flex-wrap items-start justify-between gap-y-3 gap-x-4">
-          <div>
-            <p class="text-[11px] tracking-[0.24em] text-zinc-400 uppercase">Trend</p>
-            <h2 class="mt-1 text-lg font-semibold text-zinc-800">気温の推移（日平均）</h2>
-          </div>
-          {/* 期間切替 */}
-          <div id="a5-range" class="flex flex-wrap gap-1">
-            {[
-              { range: "1w", label: "1週" },
-              { range: "1m", label: "1ヶ月" },
-              { range: "3m", label: "3ヶ月" },
-              { range: "6m", label: "半年" },
-              { range: "1y", label: "1年" },
-            ].map((b) => (
-              <button
-                type="button"
-                data-range={b.range}
-                class="a5-range-btn border border-zinc-300 px-3 py-1 text-xs tracking-[0.1em] text-zinc-600 transition hover:border-zinc-500 hover:text-zinc-900"
-              >{b.label}</button>
-            ))}
-          </div>
-        </div>
-
-        {/* SVG 折れ線グラフ（自前描画）。JSで #a5-svg に series を流し込む */}
-        <div class="mt-4 overflow-hidden">
-          <svg id="a5-svg" viewBox="0 0 720 280" class="w-full" role="img" aria-label="おいらの森の日平均気温と、那須烏山アメダスの日最高・日平均・日最低気温の推移グラフ"></svg>
-          <p id="a5-nodata" class="hidden py-8 text-center text-sm text-zinc-500">この期間の観測データはまだありません</p>
-        </div>
-
-        {/* 凡例。normal（平年線）は normal 供給後に #a5-legend-normal を表示する接続ポイント */}
-        <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-zinc-600">
-          <span class="inline-flex items-center gap-2">
-            <span class="inline-block h-0.5 w-5" style="background:#2f6f4f;"></span>おいらの森
-          </span>
-          <span class="inline-flex items-center gap-2">
-            <span class="inline-block h-0.5 w-5" style="background:#dc2626;"></span>那須烏山アメダス 最高
-          </span>
-          <span class="inline-flex items-center gap-2">
-            <span class="inline-block h-0.5 w-5" style="background:#b08968;"></span>那須烏山アメダス 平均
-          </span>
-          <span class="inline-flex items-center gap-2">
-            <span class="inline-block h-0.5 w-5" style="background:#2563eb;"></span>那須烏山アメダス 最低
-          </span>
-          <span id="a5-legend-normal" class="inline-flex items-center gap-2" hidden>
-            <span class="inline-block h-0.5 w-5" style="background:#9ca3af; border-top:1px dashed #9ca3af;"></span>平年値（那須烏山・2009-2020）
-          </span>
-        </div>
-
-        {/* 平年比サマリ（④）。normal 未供給の間は非表示。供給後にここへ流し込む接続ポイント */}
-        <div id="a5-normal-summary" class="mt-3 text-sm text-zinc-600" hidden>
-          <p class="text-sm text-zinc-600">平年比（平年値：那須烏山・2009-2020）</p>
-          <p id="a5-normal-summary-text" class="mt-1"></p>
-        </div>
-
-        {/* 数値表（グラフの代替テキスト）。SVG はクライアント描画のため、
-            JS無効・クローラーには同じ数値をこの表で届ける。期間切替時は JS が同じ関数で差し替える。 */}
-        <details id="a5-table-wrap" class="mt-5">
-          <summary class="cursor-pointer text-xs tracking-[0.1em] text-zinc-500 transition hover:text-zinc-800">数値で見る</summary>
-          <div id="a5-table" class="mt-3 overflow-x-auto" set:html={trendTable} />
-        </details>
-
-        <p class="mt-3 text-xs text-zinc-400" data-stamp="trend">取得時刻：{stampTrend}</p>
-      </section>
-
-      {/* ═══ A6：補助タブ（天気図・衛星画像・台風） ══════════════════ */}
-      <section id="aux" class="scroll-mt-[3.5rem] border-t border-zinc-200 py-6">
-
-        {/* 折りたたみトグル */}
-        <button
-          id="aux-toggle"
-          class="flex w-full items-center justify-between text-left"
-          aria-expanded="true"
-          aria-controls="aux-body"
-        >
-          <span>
-            <span class="block text-[11px] tracking-[0.24em] text-zinc-400 uppercase">Weather Map / Satellite / Typhoon</span>
-            <span class="mt-1 block text-lg font-semibold text-zinc-800">天気図・衛星画像・台風</span>
-          </span>
-          <span id="aux-toggle-icon" class="text-sm text-zinc-600 tracking-widest">－ 閉じる</span>
-        </button>
-
-        {/* 展開コンテンツ */}
-        <div id="aux-body">
-
-          {/* タブ切替 */}
-          <div class="mt-6 flex gap-6 border-b border-zinc-200">
-            {[
-              { id: "tab-wxmap",   label: "天気図" },
-              { id: "tab-sat",     label: "衛星画像" },
-              { id: "tab-typhoon", label: "台風" },
-            ].map(({ id, label }) => (
-              <button
-                class="aux-tab pb-2 text-sm tracking-[0.14em] text-zinc-400 transition-colors hover:text-zinc-700"
-                data-panel={id.replace("tab-", "panel-")}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {/* ── 衛星パネル ── */}
-          <div id="panel-sat" class="aux-panel hidden pt-6">
-            <div id="sat2-wrap" class="relative overflow-hidden bg-zinc-900" style="aspect-ratio:1024/768">
-              <img
-                id="sat2-img"
-                src=""
-                alt=""
-                width="1024"
-                height="768"
-                class="w-full object-cover"
-                style="display:none"
-              />
-              <p id="sat2-status" class="absolute inset-0 flex items-center justify-center text-xs text-zinc-400">読み込み中…</p>
-            </div>
-            <div class="mt-3 flex flex-col gap-2">
-              <input
-                id="sat2-slider"
-                type="range"
-                min="0"
-                value="0"
-                class="aux-slider w-full"
-                style="display:none"
-              />
-              <div class="flex items-center justify-between">
-                <p id="sat2-label" class="text-sm text-zinc-600"></p>
-                <p id="sat2-stale" class="hidden text-xs text-zinc-500">更新が止まっています</p>
-              </div>
-            </div>
-          </div>
-
-          {/* ── 天気図パネル ── */}
-          <div id="panel-wxmap" class="aux-panel pt-6">
-            {/* モード切替 */}
-            <div class="mb-4 flex gap-4">
-              <button id="wxmap-mode-a" class="wxmap-mode text-sm tracking-[0.14em] text-zinc-700" data-mode="a">直近3日（3時間ごと）</button>
-              <button id="wxmap-mode-b" class="wxmap-mode text-sm tracking-[0.14em] text-zinc-500" data-mode="b">過去の天気図（日次）</button>
-            </div>
-
-            {/* モードA */}
-            <div id="wxmap-a-body">
-              <div id="wxmap-a-wrap" class="relative overflow-hidden bg-zinc-900" style="aspect-ratio:600/581">
-                <img id="wxmap-a-img" src="" alt="" width="600" height="581" class="w-full object-cover" style="display:none" />
-                <p id="wxmap-a-status" class="absolute inset-0 flex items-center justify-center text-xs text-zinc-400">読み込み中…</p>
-              </div>
-              <div class="mt-3 flex flex-col gap-2">
-                <input id="wxmap-a-slider" type="range" min="0" value="0" class="aux-slider w-full" style="display:none" />
-                <p id="wxmap-a-label" class="text-sm text-zinc-600"></p>
-              </div>
-            </div>
-
-            {/* モードB */}
-            <div id="wxmap-b-body" class="hidden">
-              <div id="wxmap-b-wrap" class="relative overflow-hidden bg-zinc-900" style="aspect-ratio:600/581">
-                <img id="wxmap-b-img" src="" alt="" width="600" height="581" class="w-full object-cover" />
-                <p id="wxmap-b-missing" class="absolute inset-0 hidden items-center justify-center text-xs text-zinc-400">この日の天気図はまだありません</p>
-              </div>
-              <div class="mt-3 flex items-center justify-between">
-                <button id="wxmap-b-prev" class="text-sm text-zinc-600 hover:text-zinc-900 tracking-[0.14em]">◀ 前日</button>
-                <p id="wxmap-b-label" class="text-sm text-zinc-700"></p>
-                <button id="wxmap-b-next" class="text-sm text-zinc-600 hover:text-zinc-900 tracking-[0.14em]">翌日 ▶</button>
-              </div>
-            </div>
-          </div>
-
-          {/* ── 台風パネル ── */}
-          <div id="panel-typhoon" class="aux-panel hidden pt-6">
-            <div id="typhoon-body">
-              <p id="typhoon-status" class="text-sm text-zinc-600">読み込み中…</p>
-              {/* TODO: 第2弾で specifications.json を使った予報円描画を実装 */}
-            </div>
-          </div>
-
-          {/* 出典（3タブ共通） */}
-          <p class="mt-8 text-xs text-zinc-500">
-            出典：<a href="https://www.jma.go.jp/" target="_blank" rel="noopener" class="underline hover:text-zinc-700">気象庁ホームページ</a>
+        <div class="now-hero-top now-px">
+          <h1 id="now-h1" class="now-h1"><span>那須烏山市・</span><span>おいらの森の天気</span></h1>
+          <p id="now-date" class="now-date">{fmtMdDow(today)}</p>
+          <p class="now-refresh">
+            <button id="btn-refresh" type="button">最新に更新</button>
+            <span>ページを開いた時点の情報です</span>
           </p>
+          {/* 受付の今の気温・観測時刻・東京との比較・風。ビルド時に焼き込み、ブラウザで同じ関数で上書き */}
+          <div id="now-current" class="now-current" set:html={heroNowHtml(snap.current, nowMs)} />
+        </div>
 
+        <div class="now-hero-bottom">
+          {/* 写真の上の一言（11/20〜3/10 だけ。警報・特別警報が出ている間は出さない） */}
+          <p id="now-catch" class="now-catch now-px" hidden={!winter || severe}>{CATCHPHRASE[scene]}</p>
+          {/* 今日（今夜）・あす・あさって。枠が2つの日は2つ。id="forecast" は前の #forecast へのリンクの着き先 */}
+          <div id="forecast" class="now-strip now-px">
+            <div id="now-frames" class="now-frames" set:html={framesHtml(snap.forecast)} />
+          </div>
+          <div class="now-strip-link"><a href="#week">週間天気予報を見る</a></div>
         </div>
       </section>
 
-      {/* ═══ ライブカメラ（A4 から分離・最下部に独立）。中身は components/LiveCam.astro ═══ */}
-      <LiveCam class="scroll-mt-[3.5rem] border-t border-zinc-200 py-6" />
-      <p class="-mt-2 pb-6">
-        <a
-          href="/camera/"
-          class="inline-flex items-center gap-1 text-xs tracking-[0.08em] text-zinc-600 underline underline-offset-4 transition hover:text-zinc-900"
-        >場内カメラの記録（毎日の写真とタイムラプス）→</a>
-      </p>
+      {/* ═══ 2. 注意報・警報の帯（出ているときだけ）。id="warning" は前の #warning へのリンクの着き先 ═══ */}
+      <div id="warning" class="now-warning">
+        <div id="a3-warnings" set:html={bandsHtml(snap.warning)} />
+        {/* 台風：発生しているときだけ JS が1行（台風ごと）出す。文は App が気象庁の発表をまとめたもの（typhoon.php） */}
+        <div id="a3-typhoon" class="now-typhoon now-px hidden"></div>
+      </div>
 
+      {/* ═══ 3. おいらの天気解説（無いときは段ごと出さない）═══ */}
+      <section id="a1-advisory" class="now-sec now-advisory now-px" hidden={!advisoryBody} aria-labelledby="now-adv-h">
+        <h2 id="now-adv-h" class="now-h2">おいらの天気解説</h2>
+        <p id="a1-advisory-when" class="now-sub">{advisoryWhen}</p>
+        <p id="a1-advisory-short" class="now-advisory-body">{advisoryBody}</p>
+      </section>
+
+      {/* ═══ 4. 今日のおいらの森（場内カメラ＋記事）═══
+          「現在」は livecam.php（lib/livecam.ts の動き・spec §12.3）。部品 LiveCam.astro は /camera/ のもので、ここでは使わない
+          （同じ id の枠をこのページに置き、lib/livecam.ts をそのまま動かす）。
+          昨日・先週・先月は camera.php の日・週・月の最新の映像。最初は表紙だけ、▶を押したら流す。 */}
+      <section id="livecam" class="now-sec now-cam-sec now-px" aria-labelledby="now-cam-h">
+        <h2 id="now-cam-h" class="now-h2">今日のおいらの森</h2>
+        <div class="now-cam-wrap">
+          <div class="now-cam-col">
+            <div id="livecam-box" class="now-cam-box">
+              <div id="cam-live" class="now-cam-layer">
+                <img
+                  id="livecam-still"
+                  alt="場内カメラの最新の静止画"
+                  width="2560"
+                  height="1920"
+                  loading="lazy"
+                  decoding="async"
+                  class="now-cam-media now-cam-still"
+                  hidden
+                />
+                <video
+                  id="livecam-video"
+                  class="now-cam-media now-cam-video"
+                  muted
+                  playsinline
+                  controls
+                  preload="none"
+                  hidden
+                ></video>
+                <button id="livecam-play" type="button" class="now-cam-playbtn">
+                  <span class="now-cam-play" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 34 34"><path d="M10 5l19 12-19 12z" fill="#ffffff" /></svg></span>
+                  <span id="livecam-play-label" class="now-cam-play-label">タップでライブ映像を再生</span>
+                </button>
+                <p id="livecam-loading" class="now-cam-loading" hidden>読み込み中…（映像が出るまで十数秒かかることがあります）</p>
+              </div>
+              <div id="cam-lapse" class="now-cam-layer" hidden>
+                <img id="cam-lapse-cover" alt="" class="now-cam-media now-cam-cover" loading="lazy" decoding="async" hidden />
+                <video id="cam-lapse-video" class="now-cam-media now-cam-video" muted playsinline controls preload="none" hidden></video>
+                <button id="cam-lapse-play" type="button" class="now-cam-playbtn" aria-label="タイムラプスを再生" hidden>
+                  <span class="now-cam-play" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 34 34"><path d="M10 5l19 12-19 12z" fill="#ffffff" /></svg></span>
+                </button>
+                <p id="cam-lapse-msg" class="now-cam-loading" hidden></p>
+              </div>
+              <p id="cam-tag" class="now-cam-tag">場内カメラ　現在</p>
+            </div>
+
+            <div class="now-cam-tabs" role="group" aria-label="カメラの切り替え">
+              <p class="now-cam-group">ライブ画像</p>
+              <p class="now-cam-group now-cam-group--lapse">タイムラプス</p>
+              <button type="button" class="now-cam-tab" data-cam="live" aria-pressed="true">現在</button>
+              <button type="button" class="now-cam-tab" data-cam="day" aria-pressed="false">昨日</button>
+              <button type="button" class="now-cam-tab" data-cam="week" aria-pressed="false">先週</button>
+              <button type="button" class="now-cam-tab" data-cam="month" aria-pressed="false">先月</button>
+            </div>
+            <p class="now-cam-note">
+              <span id="cam-rain-note" class="block" hidden>雨の日は、カメラもくもりがちです。</span>
+              <span id="cam-hint" class="now-cam-hint">▶を押すと、今の森の映像が見られます</span>
+            </p>
+            {/* 静止画の撮影時刻・夜間・停止中の注記（lib/livecam.ts が出し分ける）。「現在」のときだけ出す */}
+            <div id="cam-live-meta" class="now-cam-meta">
+              <p id="livecam-meta" aria-live="polite"></p>
+              <p>配信は機器メンテナンス等で一時停止する場合があります</p>
+            </div>
+          </div>
+
+          <div class="now-cam-side">
+            {/* 記事：forest_daily の最新1件（読めないときは出さない＝カメラだけ） */}
+            <article id="now-daily" class="now-daily" hidden>
+              <h3 id="now-daily-title" class="now-h3"></h3>
+              <p id="now-daily-date" class="now-sub" hidden></p>
+              <p id="now-daily-body" class="now-daily-body"></p>
+              <a id="now-daily-link" href="/forest-daily/" class="now-daily-more">続きを読む</a>
+            </article>
+            <div class="now-cam-links">
+              <a href="/camera/">これまでの写真とタイムラプスを見る</a>
+              <a id="cam-radar-link" href={JMA_RADAR} target="_blank" rel="noopener" hidden={scene !== "rain"}>雨雲の動きを見る</a>
+            </div>
+          </div>
+        </div>
+
+        {/* 雪の場面だけ */}
+        <div id="now-road" class="now-road" hidden={scene !== "snow"}>
+          <strong>雪の日の道路</strong>
+          <p>おいらの森は、雪の日もいつもどおり営業しています。道が凍ることがあるので、車は冬タイヤで来てください。</p>
+        </div>
+      </section>
+
+      {/* ═══ 5. 週間天気予報（明日から7日分）═══ */}
+      <section id="week" class="now-sec now-week-sec now-px" aria-labelledby="now-week-h">
+        <div class="now-week-head">
+          <h2 id="now-week-h" class="now-h2 now-h2--lg">週間天気予報</h2>
+          <p class="now-week-cancel">予約したあとでも、天気を見てから決めて大丈夫です。キャンセル料はかかりません。<a href="/policy/#cancel" class="now-week-cancel-sub">連絡なしで来なかったときだけ、料金の全額をいただきます。</a></p>
+        </div>
+        <div id="a1-weekly" class="now-week" set:html={weekHtml(snap.forecast, today)} />
+
+        <div class="now-week-adv">
+          <Image src={familyHero} alt="タープの下で焚き火を囲む家族" widths={[480, 800, 1200]} sizes="(min-width: 768px) 45vw, 100vw" class="now-week-photo" loading="lazy" />
+          <div class="now-week-adv-text">
+            <div id="a1-weekly-advisory" class="now-week-adv-body" hidden={!weeklyAdvisoryBody}>
+              <h3 class="now-h3">おいらの週間天気解説</h3>
+              <p id="a1-weekly-advisory-note" class="now-sub">{weeklyAdvisoryNote}</p>
+              <p id="a1-weekly-advisory-body">{weeklyAdvisoryBody}</p>
+            </div>
+            <a
+              id="now-sat-btn"
+              href={proxSearchDateUrl(sat)}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="now-sat-btn"
+              data-cta="reserve"
+            >{satLabel}</a>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ 6. もっと詳しい天気（今あるものをそのまま移す。最初は全部閉じる）═══
+          中身は明るい地の上に置く前提の色なので、開いた中だけ明るい地にする。
+          前の #local・#trend・#aux へのリンクは、その項目を開いて着く（下のスクリプト） */}
+      <section id="detail" class="now-detail-sec now-px" aria-labelledby="now-detail-h">
+        <h2 id="now-detail-h" class="now-h2 now-h2--sm">もっと詳しい天気</h2>
+        <div class="now-details">
+          <details id="d-radar">
+            <summary>雨雲の動き</summary>
+            <div class="now-detail-body">
+              {/* 雨雲レーダー：気象庁ナウキャストは frame 表示を拒否するため外部リンク */}
+              <a
+                href={JMA_RADAR}
+                target="_blank"
+                rel="noopener"
+                class="inline-flex items-center text-sm tracking-[0.08em] text-zinc-700 underline underline-offset-4 transition hover:text-zinc-900"
+              >雨雲の動きを見る（気象庁）→</a>
+            </div>
+          </details>
+
+          <details id="d-local">
+            <summary>那須烏山と、近くの街の気温</summary>
+            <div class="now-detail-body">
+              <section id="local">
+                {/* 受付棟センサー */}
+                <div id="a4-uketsuke" class="border border-zinc-200 bg-white p-4">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                      <p class="text-sm tracking-[0.12em] text-zinc-600">おいらの森(受付)</p>
+                      <div id="a4-uketsuke-icon" class="flex h-[72px] w-[72px] items-center justify-center" set:html={uketsuke?.icon_key ? iconHtml(uketsuke.icon_key, 72, { label: uketsuke?.weather?.text ?? null }) : ""} />
+                    </div>
+                    <p
+                      id="a4-uketsuke-time"
+                      class={!ukDown && uketsuke?.observed_at ? timeStampClass(uketsuke.age_seconds) : "text-xs text-zinc-500"}
+                    >{!ukDown && uketsuke?.observed_at ? `${fmtClock(uketsuke.observed_at)} 観測` : ""}</p>
+                  </div>
+                  <div id="a4-uketsuke-body" class="mt-3 flex flex-wrap items-end gap-x-8 gap-y-2" hidden={ukDown}>
+                    <div>
+                      <span id="a4-uketsuke-temp" class="text-4xl font-semibold text-zinc-800">{!ukDown && uketsuke?.temp_c != null ? uketsuke.temp_c.toFixed(1) : "—"}</span>
+                      <span class="text-sm text-zinc-500">℃</span>
+                    </div>
+                    <div>
+                      <span id="a4-uketsuke-hum" class="text-2xl font-semibold text-zinc-700">{!ukDown && uketsuke?.humidity != null ? String(uketsuke.humidity) : "—"}</span>
+                      <span class="text-sm text-zinc-500">%（湿度）</span>
+                    </div>
+                  </div>
+                  <p id="a4-uketsuke-diff" class="mt-3 text-sm text-zinc-600" hidden={!ukDiff}>{ukDiff ?? ""}</p>
+                  <p id="a4-uketsuke-down" class="mt-3 text-sm text-amber-600" hidden={!ukDown}>
+                    センサー一時停止中（復旧作業中）
+                  </p>
+                </div>
+
+                {/* 那須烏山アメダス */}
+                <div id="a4-amedas" class="mt-3 border border-zinc-200 bg-white p-4">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                      <p class="text-sm tracking-[0.12em] text-zinc-600">那須烏山アメダス</p>
+                      <div id="a4-amedas-icon" class="flex h-[72px] w-[72px] items-center justify-center" set:html={amedas?.icon_key ? iconHtml(amedas.icon_key, 72, { label: amedas?.weather?.text ?? null }) : ""} />
+                    </div>
+                    <p
+                      id="a4-amedas-time"
+                      class={amedas?.observed_at ? timeStampClass(amedas.age_seconds) : "text-xs text-zinc-500"}
+                    >{amedas?.observed_at ? `${fmtClock(amedas.observed_at)} 観測` : ""}</p>
+                  </div>
+                  <div class="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4">
+                    <div>
+                      <p class="text-sm text-zinc-500">気温</p>
+                      <p class="mt-1"><span id="a4-amedas-temp" class="text-2xl font-semibold text-zinc-800">{amedas?.temp_c != null ? amedas.temp_c.toFixed(1) : "—"}</span><span class="text-sm text-zinc-500"> ℃</span></p>
+                    </div>
+                    <div>
+                      <p class="text-sm text-zinc-500">風向 / 風速</p>
+                      <p class="mt-1"><span id="a4-amedas-wind" class="text-2xl font-semibold text-zinc-800">{amedasWind}</span><span class="text-sm text-zinc-500"> m/s</span></p>
+                    </div>
+                    <div>
+                      <p class="text-sm text-zinc-500">降水（1h）</p>
+                      <p class="mt-1"><span id="a4-amedas-rain" class="text-2xl font-semibold text-zinc-800">{amedas?.rainfall_1h_mm != null ? String(amedas.rainfall_1h_mm) : "—"}</span><span class="text-sm text-zinc-500"> mm</span></p>
+                    </div>
+                    <div>
+                      <p class="text-sm text-zinc-500">日照（1h）</p>
+                      <p class="mt-1"><span id="a4-amedas-sun" class="text-2xl font-semibold text-zinc-800">{amedas?.daylight_1h_h != null ? String(amedas.daylight_1h_h) : "—"}</span><span class="text-sm text-zinc-500"> h</span></p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 周辺3都市（東京・埼玉・宇都宮）。ビルド時に焼き込み、JSが同じ関数で上書き */}
+                <div id="a4-cities" class="mt-3 grid grid-cols-3 gap-3" set:html={citiesHtml(snap.current)} />
+
+                <p class="mt-3 text-xs text-zinc-500" data-stamp="current">取得時刻：{stampCurrent}</p>
+              </section>
+            </div>
+          </details>
+
+          <details id="d-trend">
+            <summary>気温の変わり方</summary>
+            <div class="now-detail-body">
+              {/* 取得失敗時は中身を出さない（他の項目は壊さない） */}
+              <section id="trend" hidden={!trendTable}>
+                <div class="flex flex-wrap items-start justify-between gap-y-3 gap-x-4">
+                  <h3 class="text-lg font-semibold text-zinc-800">気温の推移（日平均）</h3>
+                  {/* 期間切替 */}
+                  <div id="a5-range" class="flex flex-wrap gap-1">
+                    {[
+                      { range: "1w", label: "1週" },
+                      { range: "1m", label: "1ヶ月" },
+                      { range: "3m", label: "3ヶ月" },
+                      { range: "6m", label: "半年" },
+                      { range: "1y", label: "1年" },
+                    ].map((b) => (
+                      <button
+                        type="button"
+                        data-range={b.range}
+                        class="a5-range-btn border border-zinc-300 px-3 py-1 text-xs tracking-[0.1em] text-zinc-600 transition hover:border-zinc-500 hover:text-zinc-900"
+                      >{b.label}</button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* SVG 折れ線グラフ（自前描画）。JSで #a5-svg に series を流し込む */}
+                <div class="mt-4 overflow-hidden">
+                  <svg id="a5-svg" viewBox="0 0 720 280" class="w-full" role="img" aria-label="おいらの森の日平均気温と、那須烏山アメダスの日最高・日平均・日最低気温の推移グラフ"></svg>
+                  <p id="a5-nodata" class="hidden py-8 text-center text-sm text-zinc-500">この期間の観測データはまだありません</p>
+                </div>
+
+                {/* 凡例。normal（平年線）は normal 供給後に #a5-legend-normal を表示する接続ポイント */}
+                <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-zinc-600">
+                  <span class="inline-flex items-center gap-2">
+                    <span class="inline-block h-0.5 w-5" style="background:#2f6f4f;"></span>おいらの森
+                  </span>
+                  <span class="inline-flex items-center gap-2">
+                    <span class="inline-block h-0.5 w-5" style="background:#dc2626;"></span>那須烏山アメダス 最高
+                  </span>
+                  <span class="inline-flex items-center gap-2">
+                    <span class="inline-block h-0.5 w-5" style="background:#b08968;"></span>那須烏山アメダス 平均
+                  </span>
+                  <span class="inline-flex items-center gap-2">
+                    <span class="inline-block h-0.5 w-5" style="background:#2563eb;"></span>那須烏山アメダス 最低
+                  </span>
+                  <span id="a5-legend-normal" class="inline-flex items-center gap-2" hidden>
+                    <span class="inline-block h-0.5 w-5" style="background:#9ca3af; border-top:1px dashed #9ca3af;"></span>平年値（那須烏山・2009-2020）
+                  </span>
+                </div>
+
+                {/* 平年比サマリ。normal 未供給の間は非表示。供給後にここへ流し込む接続ポイント */}
+                <div id="a5-normal-summary" class="mt-3 text-sm text-zinc-600" hidden>
+                  <p class="text-sm text-zinc-600">平年比（平年値：那須烏山・2009-2020）</p>
+                  <p id="a5-normal-summary-text" class="mt-1"></p>
+                </div>
+
+                {/* 数値表（グラフの代替テキスト）。JS無効・クローラーには同じ数値をこの表で届ける */}
+                <details id="a5-table-wrap" class="mt-5">
+                  <summary class="cursor-pointer text-xs tracking-[0.1em] text-zinc-600 transition hover:text-zinc-800">数値で見る</summary>
+                  <div id="a5-table" class="mt-3 overflow-x-auto" set:html={trendTable} />
+                </details>
+
+                <p class="mt-3 text-xs text-zinc-500" data-stamp="trend">取得時刻：{stampTrend}</p>
+              </section>
+            </div>
+          </details>
+
+          <details id="d-aux">
+            <summary>天気図、衛星画像、台風</summary>
+            <div class="now-detail-body">
+              <section id="aux">
+                {/* タブ切替 */}
+                <div class="flex gap-6 border-b border-zinc-200">
+                  {[
+                    { id: "tab-wxmap",   label: "天気図" },
+                    { id: "tab-sat",     label: "衛星画像" },
+                    { id: "tab-typhoon", label: "台風" },
+                  ].map(({ id, label }) => (
+                    <button
+                      type="button"
+                      class="aux-tab pb-2 text-sm tracking-[0.14em] text-zinc-500 transition-colors hover:text-zinc-700"
+                      data-panel={id.replace("tab-", "panel-")}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* ── 衛星パネル ── */}
+                <div id="panel-sat" class="aux-panel hidden pt-6">
+                  <div id="sat2-wrap" class="relative overflow-hidden bg-zinc-900" style="aspect-ratio:1024/768">
+                    <img id="sat2-img" src="" alt="" width="1024" height="768" class="w-full object-cover" style="display:none" />
+                    <p id="sat2-status" class="absolute inset-0 flex items-center justify-center text-xs text-zinc-400">読み込み中…</p>
+                  </div>
+                  <div class="mt-3 flex flex-col gap-2">
+                    <input id="sat2-slider" type="range" min="0" value="0" class="aux-slider w-full" style="display:none" />
+                    <div class="flex items-center justify-between">
+                      <p id="sat2-label" class="text-sm text-zinc-600"></p>
+                      <p id="sat2-stale" class="hidden text-xs text-zinc-500">更新が止まっています</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ── 天気図パネル ── */}
+                <div id="panel-wxmap" class="aux-panel pt-6">
+                  <div class="mb-4 flex gap-4">
+                    <button type="button" id="wxmap-mode-a" class="wxmap-mode text-sm tracking-[0.14em] text-zinc-700" data-mode="a">直近3日（3時間ごと）</button>
+                    <button type="button" id="wxmap-mode-b" class="wxmap-mode text-sm tracking-[0.14em] text-zinc-500" data-mode="b">過去の天気図（日次）</button>
+                  </div>
+
+                  <div id="wxmap-a-body">
+                    <div id="wxmap-a-wrap" class="relative overflow-hidden bg-zinc-900" style="aspect-ratio:600/581">
+                      <img id="wxmap-a-img" src="" alt="" width="600" height="581" class="w-full object-cover" style="display:none" />
+                      <p id="wxmap-a-status" class="absolute inset-0 flex items-center justify-center text-xs text-zinc-400">読み込み中…</p>
+                    </div>
+                    <div class="mt-3 flex flex-col gap-2">
+                      <input id="wxmap-a-slider" type="range" min="0" value="0" class="aux-slider w-full" style="display:none" />
+                      <p id="wxmap-a-label" class="text-sm text-zinc-600"></p>
+                    </div>
+                  </div>
+
+                  <div id="wxmap-b-body" class="hidden">
+                    <div id="wxmap-b-wrap" class="relative overflow-hidden bg-zinc-900" style="aspect-ratio:600/581">
+                      <img id="wxmap-b-img" src="" alt="" width="600" height="581" class="w-full object-cover" />
+                      <p id="wxmap-b-missing" class="absolute inset-0 hidden items-center justify-center text-xs text-zinc-400">この日の天気図はまだありません</p>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between">
+                      <button type="button" id="wxmap-b-prev" class="text-sm text-zinc-600 hover:text-zinc-900 tracking-[0.14em]">◀ 前日</button>
+                      <p id="wxmap-b-label" class="text-sm text-zinc-700"></p>
+                      <button type="button" id="wxmap-b-next" class="text-sm text-zinc-600 hover:text-zinc-900 tracking-[0.14em]">翌日 ▶</button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ── 台風パネル ── */}
+                <div id="panel-typhoon" class="aux-panel hidden pt-6">
+                  <div id="typhoon-body">
+                    <p id="typhoon-status" class="text-sm text-zinc-600">読み込み中…</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </details>
+
+          <details id="d-koyomi">
+            <summary>日の出・日の入りと暦</summary>
+            <div id="now-koyomi" class="now-detail-body text-sm leading-relaxed text-zinc-600" set:html={koyomiHtml(today)} />
+          </details>
+        </div>
+      </section>
+
+      {/* ═══ 7. お楽しみ（寒い森の・雨の森の・雪の森の）═══ */}
+      {funKeys.map((k) => {
+        const f = FUN[k];
+        return (
+          <section class="now-fun now-px" data-fun={k} hidden={severe || funSet !== k} aria-label={f.heading}>
+            <h2 class="now-h2 now-h2--lg">{f.heading}</h2>
+            <div class="now-fun-grid">
+              <div class="now-fun-main">
+                <Image src={f.main.img} alt={f.main.alt} widths={[480, 800, 1200]} sizes="(min-width: 768px) 60vw, 100vw" class="now-fun-img now-fun-img--main" loading="lazy" />
+                <h3 class="now-fun-title">{f.main.title}</h3>
+                <p class="now-fun-text">{f.main.text}</p>
+                <a href={f.main.link.href} class="now-link">{f.main.link.text}</a>
+              </div>
+              <div class="now-fun-side">
+                {f.subs.map((s) => (
+                  <div>
+                    <Image src={s.img} alt={s.alt} widths={[400, 640, 900]} sizes="(min-width: 768px) 35vw, 100vw" class="now-fun-img now-fun-img--sub" loading="lazy" />
+                    <h3 class="now-fun-title now-fun-title--sub">{s.title}</h3>
+                    <p>{s.text}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      })}
+
+      {/* ═══ 8. おすすめのプラン（中身は data/nowPlans.ts）═══ */}
+      {funKeys.map((k) => {
+        const set = NOW_PLANS[k];
+        return (
+          <section class="now-plans now-px" data-plans={k} hidden={severe || planSet !== k} aria-label={set.heading}>
+            <h2 class="now-h2 now-h2--lg">{set.heading}</h2>
+            <div class="now-plan-grid">
+              {set.plans.map((p) => (
+                <a href={planHref(p.planId)} target="_blank" rel="noopener noreferrer" class="now-plan" data-cta="reserve" data-cta-field="light">
+                  {typeof p.img === "string" ? (
+                    <picture>
+                      <source type="image/avif" srcset={`${p.img}-1200.avif 1200w, ${p.img}.avif 2141w`} sizes="(min-width: 768px) 25vw, 50vw" />
+                      <source type="image/webp" srcset={`${p.img}-1200.webp 1200w, ${p.img}.webp 2141w`} sizes="(min-width: 768px) 25vw, 50vw" />
+                      <img src={`${p.img}-1200.jpg`} alt={p.alt} width="1200" height="1200" loading="lazy" decoding="async" class="now-plan-img" />
+                    </picture>
+                  ) : (
+                    <Image src={p.img} alt={p.alt} widths={[400, 640, 900]} sizes="(min-width: 768px) 25vw, 50vw" class="now-plan-img" loading="lazy" />
+                  )}
+                  <strong class="now-plan-name">{p.name.map((n) => <span>{n}</span>)}</strong>
+                  <span class="now-plan-price">{PLAN_PRICES[p.planId]}</span>
+                  <span class="now-plan-note">{p.note}</span>
+                </a>
+              ))}
+            </div>
+            <p class="now-plans-note">{NOW_PLANS_NOTE}</p>
+            <a href="/#plans" class="now-link now-plans-more">ほかのプランも見る</a>
+          </section>
+        );
+      })}
+
+      {/* ═══ 9. ディープフォレストの案内 ═══ */}
+      <a href="/deep/" class="now-deep">
+        <picture>
+          <source type="image/avif" srcset="/images/lp/deep-scene-forest-1200.avif 1200w, /images/lp/deep-scene-forest.avif 1920w" sizes="100vw" />
+          <source type="image/webp" srcset="/images/lp/deep-scene-forest-1200.webp 1200w, /images/lp/deep-scene-forest.webp 1920w" sizes="100vw" />
+          <img src="/images/lp/deep-scene-forest-1200.jpg" alt="スギとヒノキの深い森に張ったタープと灯り" width="1200" height="675" loading="lazy" decoding="async" class="now-deep-img" />
+        </picture>
+        <span class="now-deep-shade" aria-hidden="true"></span>
+        <span class="now-deep-text now-px"><strong>もっと静かな森がいい人は、ディープフォレストへ</strong>スギとヒノキの深い森で、静かに野営ができます。18歳以上、1組3名まで。</span>
+      </a>
+
+      {/* ═══ 10. 出典 ═══ */}
+      <section class="now-credit now-px" aria-label="出典">
+        <p>予報、注意報・警報、アメダス、天気図、衛星画像、台風の出典：<a href="https://www.jma.go.jp/" target="_blank" rel="noopener">気象庁ホームページ</a></p>
+        <p>おいらの天気解説、おいらの週間天気解説：気象庁の予報をもとに、おいらが天気を解説</p>
+        <p>今の天気：<a href="https://openweathermap.org/" target="_blank" rel="noopener">OpenWeather</a>　森の気温と湿度：おいらの森の受付で観測</p>
+        <p class="now-credit-stamp"><span data-stamp="forecast">予報の取得時刻：{stampForecast}</span>　<span data-stamp="warning">警報・注意報の取得時刻：{stampWarning}</span></p>
+      </section>
     </div>
   </main>
 
   <script>
-    import { iconSvg, iconColor } from "../../lib/weatherIcon";
-    import { getKoyomi, getSunTimes } from "../../lib/koyomi";
+    import { fetchForestDailyList } from "../../lib/forestDaily";
+    import { fetchLivecam, initLivecam, LIVECAM_API, renderLivecam, stopLivecamTo } from "../../lib/livecam";
+    import { fetchMonth, type Video } from "../../lib/camera";
+    import { proxSearchDateUrl } from "../../config/nav";
     import {
+      bandsHtml,
       citiesHtml,
+      fmtMdDow,
+      fmtMdHm,
+      framesHtml,
+      heroNowHtml,
+      iconHtml,
+      koyomiHtml,
       trendTableHtml,
-      warningsHtml,
-      weeklyHtml,
+      weekHtml,
     } from "../../lib/nowRender";
     import {
-      fmtClock as fmtClockJst,
+      addDaysStr,
+      CATCHPHRASE,
+      decideScene,
+      dowOf,
+      funSetOf,
+      hasSevereWarning,
+      isDark,
+      isWinterSeason,
+      jstDate,
+      type NowScene,
+      nextSaturday,
+      paletteOf,
+      photoIndex,
+      planSetOf,
+    } from "../../lib/nowScene";
+    import {
+      DOW,
+      fmtClock,
       fmtStamp,
       isUketsukeDown,
+      STALE_DOWN_S,
       timeStampClass,
     } from "../../lib/nowWeather";
-    import { fetchLivecam, initLivecam, LIVECAM_API, renderLivecam } from "../../lib/livecam";
 
     // ════════════════════════════════════════════════════════════
-    //  データ取得層（A1〜A4 共通の土台）
-    //  - current / forecast / warning を Promise.allSettled で並列取得
+    //  データ取得層
+    //  - current / forecast / warning / livecam / advisory を Promise.allSettled で並列取得
     //  - 部分失敗・null フィールドはその箇所だけ非表示。ページ全体は壊さない
     //  - 鮮度判定・差分計算は HP 側（API に status は無い。age_seconds を使う）
     //  - フェッチ頻度は HTTP キャッシュに委ね、追加ポーリングはしない
@@ -580,71 +817,20 @@ const DESCRIPTION =
       typhoon:    "https://oiranomori.com/app/weather/api/public/typhoon.php",
     };
 
-    // 鮮度閾値（STALE_WARN_S / STALE_DOWN_S）と判定は lib/nowWeather に一元化。
-
-    const DOW = ["日", "月", "火", "水", "木", "金", "土"];
-
     type Json = Record<string, any>;
 
     const getEl = (id: string) => document.getElementById(id);
-    const show = (id: string) => { const e = getEl(id); if (e) e.hidden = false; };
     const setText = (id: string, v: string) => { const e = getEl(id); if (e) e.textContent = v; };
+    // SVG には hidden プロパティが無いので、属性で切り替える
+    const setHidden = (el: Element | null, h: boolean) => { if (el) el.toggleAttribute("hidden", h); };
+    const root = getEl("now-root") as HTMLElement;
 
-    // 自前天気アイコン（icon_key → 同梱 SVG をインライン展開）。自前 SVG は currentColor
-    // 単色設計のため、親の color（既存の text-zinc 系）を継承してネイティブに着色される。
-    // 同一バンドル＝CORS 無関係・ブラウザ差なし。dev 目視がそのまま本番挙動になる。
-    // icon_key=null（未知/未取り込み）は null を返し、アイコンを描かない（従来の null 耐性を踏襲）。
-    function iconFromKey(iconKey: string | null | undefined, size = 36): HTMLElement | null {
-      const svg = iconSvg(iconKey);
-      if (!svg) return null;
-      const span = document.createElement("span");
-      span.className = "inline-flex items-center justify-center";
-      span.style.width = `${size}px`;
-      span.style.height = `${size}px`;
-      span.style.color = iconColor(iconKey); // 天気カテゴリ別に着色（SVG は currentColor 単色）
-      span.innerHTML = svg;
-      const el = span.querySelector("svg");
-      if (el) {
-        el.setAttribute("width", String(size));
-        el.setAttribute("height", String(size));
-        (el as SVGElement).style.display = "block";
-      }
-      span.setAttribute("aria-hidden", "true");
-      return span;
-    }
-
-    function fmtDate(iso: string): string {
-      const d = new Date(iso + "T00:00:00+09:00");
-      return `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})`;
-    }
-
-    // "YYYY-MM-DD"（JST暦日）をローカルDateとして解釈（暦計算用）
-    function parseLocalDate(iso: string): Date {
-      const [y, m, d] = iso.split("-").map(Number);
-      return new Date(y, m - 1, d);
-    }
-
-    // 暦ブロック（日の出入り・二十四節気・七十二候）を埋める。
-    // prefix = "a1-koyomi"（今日）または "a1-tomorrow-koyomi"（明日）
-    function renderKoyomi(date: Date, prefix: string = "a1-koyomi"): void {
-      const box = getEl(prefix);
-      if (!box) return;
-      const sun = getSunTimes(date);
-      const koyomi = getKoyomi(date);
-      if (sun) setText(`${prefix}-sun`, `日の出 ${sun.rise} ／ 日の入 ${sun.set}`);
-      setText(`${prefix}-term`, `二十四節気：${koyomi.solarTerm}`);
-      setText(`${prefix}-ko`, `七十二候：${koyomi.ko.name}（${koyomi.ko.yomi}）`);
-      box.hidden = false;
-    }
-
-    // 時刻整形は lib/nowWeather に一元化（JST 固定。ビルド時＝UTC の CI でも
-    // クライアントと同じ文字列になる）。
-    const fmtClock = fmtClockJst;
-
-    // ブロック別の取得時刻注記を現在時刻へ更新する（data-stamp 属性で対応付け）。
+    // ブロック別の取得時刻注記を更新する（data-stamp 属性で対応付け）。prefix は注記の頭の語
     function touchStamp(key: string, iso?: string | null): void {
       const el = document.querySelector(`[data-stamp="${key}"]`);
-      if (el) el.textContent = `取得時刻：${fmtStamp(iso ?? new Date().toISOString())}`;
+      if (!el) return;
+      const prefix = (el.textContent ?? "").split("：")[0] || "取得時刻";
+      el.textContent = `${prefix}：${fmtStamp(iso ?? new Date().toISOString())}`;
     }
 
     async function fetchJson(url: string): Promise<Json> {
@@ -654,119 +840,68 @@ const DESCRIPTION =
       return d;
     }
 
-    // ── A1：直近予報 ─────────────────────────────────────────────
-    function renderA1(forecast: Json | null, advisory: Json | null): void {
-      if (!forecast) return;
+    // ── 場面（色・写真・文の組）────────────────────────────────────
+    // 決め方は lib/nowScene.ts（ビルド時と同じ関数）。写真は前もって置いてあるものの出し入れだけ＝高さは動かない
+    let scene = root.dataset.scene as NowScene;
+    let severe = false;
 
-      // 直近予報枠は frames（気象庁2/3枠）駆動。frames 無時は today/tomorrow に縮退。
-      const frames: Json[] | null = Array.isArray(forecast.frames) ? forecast.frames : null;
+    function applyScene(next: NowScene, sev: boolean): void {
+      scene = next;
+      severe = sev;
+      const today = jstDate(Date.now());
+      root.dataset.scene = next;
+      root.dataset.palette = paletteOf(next);
 
-      // 1枠ぶんを所定のカード（today/tomorrow/dayafter）へ描画する共通処理。
-      // 既存の描画ロジック（fmtDate / iconFromKey(…,60) / null→「—」「—°」/ renderKoyomi）を踏襲。
-      const drawFrame = (
-        f: Json,
-        slot: "today" | "tomorrow" | "dayafter",
-        koyomiPrefix: string,
-      ): void => {
-        setText(`a1-${slot}-date`, fmtDate(f.date));
-        const iconEl = getEl(`a1-${slot}-icon`);
-        if (iconEl && f.icon_key) {
-          const icon = iconFromKey(f.icon_key, 60);
-          if (icon) iconEl.replaceChildren(icon);
-        }
-        setText(`a1-${slot}-pop`, f.pop != null ? String(f.pop) : "—");
-        setText(`a1-${slot}-max`, f.temp_max != null ? `${f.temp_max}°` : "—°");
-        setText(`a1-${slot}-min`, f.temp_min != null ? `${f.temp_min}°` : "—°");
-        show(`a1-${slot}`);
-        renderKoyomi(parseLocalDate(f.date), koyomiPrefix);
-      };
+      // 写真：その場面の今日の1枚だけ出す
+      const photos = document.querySelectorAll<HTMLImageElement>("[data-scene-photo]");
+      const counts: Record<string, number> = {};
+      photos.forEach((p) => { counts[p.dataset.scenePhoto!] = (counts[p.dataset.scenePhoto!] ?? 0) + 1; });
+      const pick = photoIndex(counts[next] ?? 1, today);
+      photos.forEach((p) => {
+        const on = p.dataset.scenePhoto === next && Number(p.dataset.idx) === pick;
+        if (on) p.loading = "eager";
+        p.hidden = !on;
+      });
 
-      const grid = getEl("a1-frames-grid");
-      const dayafterEl = getEl("a1-dayafter");
+      setHidden(document.querySelector(".now-rain"), next !== "rain");
 
-      if (frames) {
-        // 先頭枠（今日/今夜）
-        if (frames[0]) {
-          drawFrame(frames[0], "today", "a1-koyomi");
-          setText("a1-today-label", frames[0].kind === "tonight" ? "今夜" : "今日");
-        }
-        // 明日
-        if (frames[1]) drawFrame(frames[1], "tomorrow", "a1-tomorrow-koyomi");
-        // 明後日（3枠時のみ）
-        const isThree = frames.length === 3 && !!frames[2];
-        if (isThree) {
-          drawFrame(frames[2], "dayafter", "a1-dayafter-koyomi");
-        } else if (dayafterEl) {
-          dayafterEl.hidden = true;
-        }
-        // グリッド列数を 2/3 で切替
-        if (grid) {
-          grid.classList.toggle("grid-cols-3", isThree);
-          grid.classList.toggle("grid-cols-2", !isThree);
-        }
-      } else {
-        // フォールバック（frames 無）: 従来どおり today/tomorrow を描画。明後日は隠す・2列。
-        const today = forecast.today;
-        if (today) {
-          drawFrame(today, "today", "a1-koyomi");
-          setText("a1-today-label", "今日");
-        }
-        const tomorrow = forecast.tomorrow;
-        if (tomorrow) drawFrame(tomorrow, "tomorrow", "a1-tomorrow-koyomi");
-        if (dayafterEl) dayafterEl.hidden = true;
-        if (grid) {
-          grid.classList.toggle("grid-cols-3", false);
-          grid.classList.toggle("grid-cols-2", true);
-        }
+      const catchEl = getEl("now-catch");
+      if (catchEl) {
+        catchEl.textContent = CATCHPHRASE[next];
+        catchEl.hidden = !isWinterSeason(today) || sev;
       }
 
-      // 週間（weekly[0]=明日は描画しない）。slice 起点の決定を含め
-      // 描画は lib/nowRender に一元化（ビルド時の初期HTMLと同一関数＝表示差分なし）。
-      const wrap = getEl("a1-weekly");
-      if (wrap) {
-        const html = weeklyHtml(forecast);
-        if (html) wrap.innerHTML = html;
-      }
+      const fun = funSetOf(next, today);
+      document.querySelectorAll<HTMLElement>("[data-fun]").forEach((s) => { s.hidden = sev || s.dataset.fun !== fun; });
+      const plans = planSetOf(next, today);
+      document.querySelectorAll<HTMLElement>("[data-plans]").forEach((s) => { s.hidden = sev || s.dataset.plans !== plans; });
 
-      touchStamp("forecast", forecast.generated_at);
+      setHidden(getEl("now-road"), next !== "snow");
+      setHidden(getEl("cam-radar-link"), next !== "rain");
+      syncCamNotes();
+    }
 
-      // advisory 解説テキスト（current.body のみ表示。null 時は静かに非挿入）
-      const advisoryEl = getEl("a1-advisory");
-      const shortEl    = getEl("a1-advisory-short");
-      const body = advisory?.current?.body;
-      if (advisoryEl && shortEl && typeof body === "string" && body.trim().length > 0) {
-        shortEl.textContent = body.trim();
-        advisoryEl.hidden = false;
-        touchStamp("advisory", advisory?.current?.generated_at);
-      } else if (advisoryEl) {
-        advisoryEl.hidden = true;
-      }
-
-      // weekly 解説テキスト（advisory.weekly.body。null/空 時は静かに非表示）。
-      // 注記は target_date(YYYY-MM-DD) を「M月D日」に整形（ゼロ埋めなし・時刻省略）。
-      const wkEl   = getEl("a1-weekly-advisory");
-      const wkBody = getEl("a1-weekly-advisory-body");
-      const wkNote = getEl("a1-weekly-advisory-note");
-      const wbody  = advisory?.weekly?.body;
-      if (wkEl && wkBody && typeof wbody === "string" && wbody.trim().length > 0) {
-        wkBody.textContent = wbody.trim();
-        const td = advisory?.weekly?.target_date;
-        if (wkNote) {
-          const m = typeof td === "string" ? td.match(/^(\d{4})-(\d{2})-(\d{2})$/) : null;
-          wkNote.textContent = m
-            ? `気象庁${Number(m[2])}月${Number(m[3])}日発表の予報に基づく`
-            : "気象庁の予報に基づく";
-        }
-        wkEl.hidden = false;
-        touchStamp("weekly-advisory", advisory?.weekly?.generated_at);
-      } else if (wkEl) {
-        wkEl.hidden = true;
+    // ── 1. 写真の上の今の天気・今日〜あさって ─────────────────────────
+    function renderHero(current: Json | null, forecast: Json | null): void {
+      const today = jstDate(Date.now());
+      setText("now-date", fmtMdDow(today));
+      const cur = getEl("now-current");
+      if (cur) cur.innerHTML = heroNowHtml(current, Date.now());
+      if (forecast) {
+        const fr = getEl("now-frames");
+        if (fr) fr.innerHTML = framesHtml(forecast);
+        touchStamp("forecast", forecast.generated_at);
       }
     }
 
-    // ── A3：警報・注意報 ─────────────────────────────────────────
-    // 描画は lib/nowRender に一元化（ビルド時の初期HTMLと同一関数＝表示差分なし）。
-    // 警報の欄の下の台風の1行（台風ごと）。台風が無い・取れないときは出さない（詳しくは補助タブの「台風」）
+    // ── 2. 注意報・警報の帯 ─────────────────────────────────────────
+    function renderBands(warning: Json | null): void {
+      const wrap = getEl("a3-warnings");
+      if (wrap) wrap.innerHTML = bandsHtml(warning);
+      if (warning) touchStamp("warning", warning.generated_at);
+    }
+
+    // 帯の下の台風の1行（台風ごと）。台風が無い・取れないときは出さない（詳しくは「天気図、衛星画像、台風」）
     function renderTyphoonLine(typhoon: Json | null): void {
       const wrap = getEl("a3-typhoon");
       if (!wrap) return;
@@ -780,9 +915,8 @@ const DESCRIPTION =
       }
       for (const text of texts) {
         const p = document.createElement("p");
-        p.className = "mb-1";
         const label = document.createElement("span");
-        label.className = "mr-2 text-xs tracking-[0.14em] text-zinc-500";
+        label.className = "now-typhoon-label";
         label.textContent = "台風";
         p.append(label, text);
         wrap.appendChild(p);
@@ -790,19 +924,52 @@ const DESCRIPTION =
       wrap.classList.remove("hidden");
     }
 
-    function renderA3(warning: Json | null): void {
-      const wrap = getEl("a3-warnings");
-      if (!wrap) return;
-      wrap.innerHTML = warningsHtml(warning);
-      touchStamp("warning", warning?.generated_at);
+    // ── 3. おいらの天気解説 ─────────────────────────────────────────
+    function renderAdvisory(advisory: Json | null): void {
+      const sec = getEl("a1-advisory");
+      const body = advisory?.current?.body;
+      if (sec && typeof body === "string" && body.trim().length > 0) {
+        setText("a1-advisory-short", body.trim());
+        setText("a1-advisory-when", fmtMdHm(advisory?.current?.generated_at));
+        sec.hidden = false;
+      } else if (sec && advisory) {
+        sec.hidden = true;
+      }
+
+      // 週間天気解説（advisory.weekly.body。null/空 時は静かに非表示）
+      const wkEl = getEl("a1-weekly-advisory");
+      const wbody = advisory?.weekly?.body;
+      if (wkEl && typeof wbody === "string" && wbody.trim().length > 0) {
+        setText("a1-weekly-advisory-body", wbody.trim());
+        const td = advisory?.weekly?.target_date;
+        const m = typeof td === "string" ? td.match(/^(\d{4})-(\d{2})-(\d{2})$/) : null;
+        setText("a1-weekly-advisory-note", m ? `気象庁${Number(m[2])}月${Number(m[3])}日発表の予報から` : "気象庁の予報から");
+        wkEl.hidden = false;
+      } else if (wkEl && advisory) {
+        wkEl.hidden = true;
+      }
     }
 
-    // ── A4：現地の今（受付棟・アメダス・周辺3都市）───────────────
-    function renderA4(current: Json | null): void {
+    // ── 5. 週間天気予報・土曜の空き ──────────────────────────────────
+    function renderWeek(forecast: Json | null): void {
+      const today = jstDate(Date.now());
+      const wrap = getEl("a1-weekly");
+      if (wrap && forecast) wrap.innerHTML = weekHtml(forecast, today);
+      const sat = nextSaturday(today);
+      const btn = getEl("now-sat-btn") as HTMLAnchorElement | null;
+      if (btn) {
+        btn.href = proxSearchDateUrl(sat);
+        btn.textContent = `${Number(sat.slice(8))}日（${DOW[dowOf(sat)]}）の空きを見る`;
+      }
+      const ko = getEl("now-koyomi");
+      if (ko) ko.innerHTML = koyomiHtml(today);
+    }
+
+    // ── 6. もっと詳しい天気：受付棟・アメダス・周辺3都市 ──────────────────
+    function renderLocal(current: Json | null): void {
       const uketsuke = current?.stations?.uketsuke;
       const amedas   = current?.stations?.amedas_karasuyama;
 
-      // --- 受付棟 ---
       const tempEl = getEl("a4-uketsuke-temp");
       const humEl  = getEl("a4-uketsuke-hum");
       const bodyEl = getEl("a4-uketsuke-body");
@@ -811,7 +978,6 @@ const DESCRIPTION =
 
       // 停止中判定：temp_c が null、または鮮度 1時間超（lib/nowWeather に一元化）
       const ukDown = isUketsukeDown(uketsuke);
-
       if (ukDown) {
         if (bodyEl) bodyEl.hidden = true;
         if (downEl) downEl.hidden = false;
@@ -820,27 +986,14 @@ const DESCRIPTION =
         if (downEl) downEl.hidden = true;
         if (tempEl) tempEl.textContent = uketsuke.temp_c.toFixed(1);
         if (humEl)  humEl.textContent  = uketsuke.humidity != null ? String(uketsuke.humidity) : "—";
-
-        // 鮮度（20分超で警告色）と時刻スタンプ（強調）
         if (timeEl && uketsuke.observed_at) {
           timeEl.textContent = `${fmtClock(uketsuke.observed_at)} 観測`;
           timeEl.className = timeStampClass(uketsuke.age_seconds);
         }
       }
-
-      // 受付棟 天気アイコン
       const ukIconEl = getEl("a4-uketsuke-icon");
-      if (ukIconEl) {
-        if (uketsuke?.icon_key) {
-          const icon = iconFromKey(uketsuke.icon_key, 72);
-          if (icon) ukIconEl.replaceChildren(icon);
-          else ukIconEl.replaceChildren();
-        } else {
-          ukIconEl.replaceChildren();
-        }
-      }
+      if (ukIconEl) ukIconEl.innerHTML = uketsuke?.icon_key ? iconHtml(uketsuke.icon_key, 72, { label: uketsuke?.weather?.text ?? null }) : "";
 
-      // --- 那須烏山アメダス ---
       if (amedas) {
         setText("a4-amedas-temp", amedas.temp_c != null ? amedas.temp_c.toFixed(1) : "—");
         const wind = amedas.wind_speed_mps != null ? amedas.wind_speed_mps.toFixed(1) : "—";
@@ -854,21 +1007,10 @@ const DESCRIPTION =
           aTimeEl.className = timeStampClass(amedas.age_seconds);
         }
       }
-
-      // アメダス 天気アイコン
       const amIconEl = getEl("a4-amedas-icon");
-      if (amIconEl) {
-        if (amedas?.icon_key) {
-          const icon = iconFromKey(amedas.icon_key, 72);
-          if (icon) amIconEl.replaceChildren(icon);
-          else amIconEl.replaceChildren();
-        } else {
-          amIconEl.replaceChildren();
-        }
-      }
+      if (amIconEl) amIconEl.innerHTML = amedas?.icon_key ? iconHtml(amedas.icon_key, 72, { label: amedas?.weather?.text ?? null }) : "";
 
-      // --- アメダス比の気温差分（受付棟 − 那須烏山アメダス） ---
-      // 受付棟が落ちている場合は代替せず、差分も出さない（欠損は正直に）
+      // アメダス比の気温差分（受付棟 − 那須烏山アメダス）。受付棟が落ちている場合は出さない
       const diffEl = getEl("a4-uketsuke-diff");
       if (diffEl && !ukDown && uketsuke?.temp_c != null && amedas?.temp_c != null) {
         const diff = uketsuke.temp_c - amedas.temp_c;
@@ -880,15 +1022,199 @@ const DESCRIPTION =
         diffEl.hidden = true;
       }
 
-      // --- 周辺3都市（東京・埼玉・宇都宮）---
-      // 描画は lib/nowRender に一元化（ビルド時の初期HTMLと同一関数＝表示差分なし）。
       const citiesWrap = getEl("a4-cities");
       if (citiesWrap) citiesWrap.innerHTML = citiesHtml(current);
 
       touchStamp("current", current?.generated_at);
     }
 
-    // ── A5：推移グラフ（自前インラインSVG） ─────────────────────
+    // ════════════════════════════════════════════════════════════
+    //  4. 今日のおいらの森：場内カメラ（現在・昨日・先週・先月）と記事
+    // ════════════════════════════════════════════════════════════
+    type CamTab = "live" | "day" | "week" | "month";
+    type Lapse = { video: Video; tag: string } | null;
+    let camTab: CamTab | null = null;
+    let livecamData: Json | null = null;
+    const lapses: Record<"day" | "week" | "month", Lapse> = { day: null, week: null, month: null };
+    let lapseState: "loading" | "ready" | "failed" = "loading";
+
+    const md = (date: string) => `${Number(date.slice(5, 7))}月${Number(date.slice(8))}日`;
+    function rangeLabel(from: string, to: string): string {
+      return from.slice(0, 7) === to.slice(0, 7)
+        ? `${md(from)}〜${Number(to.slice(8))}日`
+        : `${md(from)}〜${md(to)}`;
+    }
+
+    // 札（写真の左上）：「現在」は静止画の撮影時刻。夜は「今日 19:58」のように
+    function liveTag(): string {
+      const s = livecamData?.still;
+      const isNight = livecamData?.is_night === true;
+      const taken = s?.taken_at ? new Date(s.taken_at).getTime() : Number.NaN;
+      const ok = !!s && typeof s.url === "string" && /^https:\/\//.test(s.url) && !Number.isNaN(taken);
+      const age = ok ? (Date.now() - taken) / 1000 : null;
+      // 昼で1時間を超えたら止まった扱い（lib/livecam.ts と同じ）：時刻を出さない
+      if (!ok || (!isNight && age != null && age > STALE_DOWN_S)) return "場内カメラ　現在";
+      const today = jstDate(Date.now());
+      const d = jstDate(taken);
+      const j = new Date(taken + 9 * 3600_000);
+      const hm = `${j.getUTCHours()}:${String(j.getUTCMinutes()).padStart(2, "0")}`;
+      const head = d === today ? (isNight ? "今日" : "現在") : d === addDaysStr(today, -1) ? "昨日" : md(d);
+      return `場内カメラ　${head} ${hm}`;
+    }
+
+    function syncCamNotes(): void {
+      // 「現在」を選んでいる雨の場面だけ
+      setHidden(getEl("cam-rain-note"), !(camTab === "live" && scene === "rain"));
+    }
+
+    function stopLapse(): void {
+      const v = getEl("cam-lapse-video") as HTMLVideoElement | null;
+      if (v) { v.pause(); v.removeAttribute("src"); v.load(); v.hidden = true; }
+    }
+
+    function showLapse(tab: "day" | "week" | "month"): void {
+      stopLapse();
+      const cover = getEl("cam-lapse-cover") as HTMLImageElement | null;
+      const play = getEl("cam-lapse-play");
+      const msg = getEl("cam-lapse-msg");
+      const item = lapses[tab];
+      if (!cover || !play || !msg) return;
+      if (item) {
+        cover.src = item.video.cover_url;
+        cover.hidden = false;
+        play.hidden = false;
+        msg.hidden = true;
+        setText("cam-tag", `場内カメラ　${item.tag}`);
+      } else {
+        cover.hidden = true;
+        cover.removeAttribute("src");
+        play.hidden = true;
+        msg.hidden = false;
+        msg.textContent =
+          lapseState === "loading" ? "読み込み中…"
+          : lapseState === "failed" ? "タイムラプスを読み込めませんでした。時間をおいて開き直してください。"
+          : "まだタイムラプスがありません。";
+        setText("cam-tag", "場内カメラ　" + ({ day: "昨日", week: "先週", month: "先月" } as const)[tab]);
+      }
+    }
+
+    function selectCam(tab: CamTab): void {
+      if (camTab === "live" && tab !== "live") stopLivecamTo("続けて見る");
+      camTab = tab;
+      document.querySelectorAll<HTMLButtonElement>(".now-cam-tab").forEach((b) => {
+        b.setAttribute("aria-pressed", String(b.dataset.cam === tab));
+      });
+      const live = tab === "live";
+      setHidden(getEl("cam-live"), !live);
+      setHidden(getEl("cam-lapse"), live);
+      setHidden(getEl("cam-live-meta"), !live);
+      setText("cam-hint", live ? "▶を押すと、今の森の映像が見られます" : "▶を押すと、タイムラプスが流れます");
+      if (live) {
+        stopLapse();
+        setText("cam-tag", liveTag());
+      } else {
+        showLapse(tab);
+      }
+      syncCamNotes();
+    }
+
+    // camera.php の今月・先月・先々月から、日・週・月のいちばん新しい映像を選ぶ
+    async function loadLapses(): Promise<void> {
+      const today = jstDate(Date.now());
+      const ym = today.slice(0, 7);
+      const prevMonth = (m: string) => {
+        const [y, mo] = m.split("-").map(Number);
+        return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, "0")}`;
+      };
+      const months = [ym, prevMonth(ym), prevMonth(prevMonth(ym))];
+      try {
+        const views = await Promise.all(months.map((m) => fetchMonth(m)));
+        const yesterday = addDaysStr(today, -1);
+        // 日：昨日まででいちばん新しい日の映像
+        const days = views.flatMap((v) => v.days).filter((d) => d.video && d.date <= yesterday).sort((a, b) => (a.date < b.date ? 1 : -1));
+        const day = days[0];
+        lapses.day = day?.video
+          ? { video: day.video, tag: day.date === yesterday ? `昨日 ${md(day.date)}` : md(day.date) }
+          : null;
+        // 週：いちばん新しい週（日曜〜土曜）の映像。先週＝今日より前のいちばん近い土曜で終わる週
+        const weeks = views.flatMap((v) => v.weekly).sort((a, b) => (a.period_end < b.period_end ? 1 : -1));
+        const w = weeks[0];
+        let lastSat = addDaysStr(today, -1);
+        while (dowOf(lastSat) !== 6) lastSat = addDaysStr(lastSat, -1);
+        lapses.week = w
+          ? { video: w, tag: `${w.period_end === lastSat ? "先週 " : ""}${rangeLabel(w.period_start, w.period_end)}` }
+          : null;
+        // 月：いちばん新しい月の映像。先月＝今月の前の月
+        const mons = views.map((v) => v.monthly).filter((m): m is Video => !!m).sort((a, b) => (a.period_start < b.period_start ? 1 : -1));
+        const mo = mons[0];
+        lapses.month = mo
+          ? { video: mo, tag: `${mo.period_start.slice(0, 7) === prevMonth(ym) ? "先月 " : ""}${Number(mo.period_start.slice(5, 7))}月` }
+          : null;
+        lapseState = "ready";
+      } catch (e) {
+        lapseState = "failed";
+        console.warn("[now camera]", e);
+      }
+      if (camTab && camTab !== "live") showLapse(camTab);
+    }
+
+    function initCam(): void {
+      document.querySelectorAll<HTMLButtonElement>(".now-cam-tab").forEach((b) => {
+        b.addEventListener("click", () => selectCam(b.dataset.cam as CamTab));
+      });
+      const play = getEl("cam-lapse-play");
+      const video = getEl("cam-lapse-video") as HTMLVideoElement | null;
+      play?.addEventListener("click", () => {
+        if (!video || !camTab || camTab === "live") return;
+        const item = lapses[camTab];
+        if (!item) return;
+        video.poster = item.video.cover_url;
+        video.src = item.video.url;
+        video.hidden = false;
+        play.hidden = true;
+        video.play().catch(() => {});
+      });
+      // 再生ボタンの字は、最初の「タップでライブ映像を再生」の間は見せない（▶だけ）。
+      // 失敗・5分で止めた・裏に回ったとき（lib/livecam.ts が字を替える）は見せる
+      const label = getEl("livecam-play-label");
+      if (label) {
+        const sync = () => label.classList.toggle("sr-only", label.textContent === "タップでライブ映像を再生");
+        new MutationObserver(sync).observe(label, { childList: true, characterData: true, subtree: true });
+        sync();
+      }
+      initLivecam();
+      // 最初に選んでおくのは、昼は「現在」、夜は「昨日」
+      selectCam(isDark(Date.now()) ? "day" : "live");
+    }
+
+    // 記事：forest_daily の最新1件
+    async function loadDaily(): Promise<void> {
+      const art = getEl("now-daily");
+      try {
+        const { contents } = await fetchForestDailyList(1, 0);
+        const item = contents[0];
+        if (!art || !item) return;
+        setText("now-daily-title", item.title ?? "");
+        const text = String(item.body ?? "").replace(/\s+/g, "");
+        setText("now-daily-body", text.length > 80 ? `${text.slice(0, 80)}…` : text);
+        const link = getEl("now-daily-link") as HTMLAnchorElement | null;
+        if (link) link.href = `/forest-daily/?id=${encodeURIComponent(item.id)}`;
+        const dateEl = getEl("now-daily-date");
+        const pd = String(item.postDate ?? "").slice(0, 10);
+        if (dateEl) {
+          const old = /^\d{4}-\d{2}-\d{2}$/.test(pd) && pd !== jstDate(Date.now());
+          dateEl.textContent = old ? `${md(pd)}の記事` : "";
+          dateEl.hidden = !old;
+        }
+        art.hidden = false;
+      } catch (e) {
+        console.warn("[now daily]", e);
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  気温の推移グラフ（自前インラインSVG）
+    // ════════════════════════════════════════════════════════════
     const SVG_NS = "http://www.w3.org/2000/svg";
     type Point = { date: string; temp_c: number };
 
@@ -937,8 +1263,6 @@ const DESCRIPTION =
       // normal（平年値）は現状 null。供給されたら3本目の線として描く接続ポイント。
       const normal: Point[]    = Array.isArray(data?.series?.normal) ? data.series.normal : [];
 
-      // 烏山アメダスを3系列（平均・最高・最低）に分解。
-      // temp_avg 欠落かつ temp_c のみのレスポンスは後方互換で平均線に流す。
       const amAvg: Point[] = amedas
         .map((p) => ({ date: p.date, temp_c: p.temp_avg ?? p.temp_c }))
         .filter((p) => p.temp_c != null && !Number.isNaN(p.temp_c));
@@ -952,20 +1276,16 @@ const DESCRIPTION =
 
       svg.replaceChildren();
 
-      // レイアウト
       const W = 720, H = 280;
       const padL = 36, padR = 12, padT = 12, padB = 28;
 
-      // X軸：全系列の日付 union を昇順に（amedas の date は3系列共通）
       const allDates = Array.from(
         new Set([...reception, ...amedas, ...normal].map((p) => p.date)),
       ).sort();
-      // Y軸：全系列の気温 min-max（烏山 平均/最高/最低を含む）
       const temps = [...reception, ...amAvg, ...amMax, ...amMin, ...normal]
         .map((p) => p.temp_c)
         .filter((t) => t != null && !Number.isNaN(t));
 
-      // 空series 表示（B-5）：受付棟も烏山(3系列とも)も無いとき
       if (nodataEl) {
         const isEmpty = reception.length === 0 && !amHasData;
         nodataEl.classList.toggle("hidden", !isEmpty);
@@ -976,7 +1296,6 @@ const DESCRIPTION =
       const minT = Math.floor(Math.min(...temps) - 1);
       const maxT = Math.ceil(Math.max(...temps) + 1);
 
-      // X軸：実時刻ベース（時間比例。欠測区間は空白のまま）
       const tOf = (date: string) => new Date(date + "T00:00:00+09:00").getTime();
       const tMin = tOf(allDates[0]);
       const tMax = tOf(allDates[allDates.length - 1]);
@@ -986,7 +1305,6 @@ const DESCRIPTION =
       const yOf = (t: number) =>
         H - padB - ((t - minT) / (maxT - minT || 1)) * (H - padT - padB);
 
-      // Y軸グリッド（4本）
       for (let i = 0; i <= 4; i++) {
         const t = minT + ((maxT - minT) * i) / 4;
         const y = yOf(t);
@@ -996,8 +1314,6 @@ const DESCRIPTION =
         svg.appendChild(label);
       }
 
-      // X軸ラベル（時間比例で約6点等間隔。3m以下は M/D、6m/1y は M月）
-      // rangeに応じてラベル形式を切り替える。
       const rangeDays = tMax === tMin ? 1 : (tMax - tMin) / 86400000;
       const useLongLabel = rangeDays > 92;
 
@@ -1005,7 +1321,6 @@ const DESCRIPTION =
         const d = new Date(date + "T00:00:00+09:00");
         if (useLongLabel) {
           const mo = d.getMonth() + 1;
-          // 1月（年始め）は年も出す
           if (mo === 1) return `${d.getFullYear().toString().slice(2)}/${mo}月`;
           return `${mo}月`;
         }
@@ -1019,7 +1334,6 @@ const DESCRIPTION =
       } else {
         for (let i = 0; i < tickCount; i++) {
           const targetT = tMin + (i / (tickCount - 1)) * (tMax - tMin);
-          // targetT に最も近い実在日付を選ぶ
           let best = allDates[0];
           let bestDiff = Math.abs(tOf(best) - targetT);
           for (const d of allDates) {
@@ -1036,7 +1350,6 @@ const DESCRIPTION =
         svg.appendChild(label);
       }
 
-      // 平年線（normal）：供給時のみ描画＋凡例・サマリ枠を表示
       const legendNormal = getEl("a5-legend-normal");
       const normalSummary = getEl("a5-normal-summary");
       if (normal.length > 0) {
@@ -1045,32 +1358,27 @@ const DESCRIPTION =
           fill: "none", stroke: "#9ca3af", "stroke-width": 1.5, "stroke-dasharray": "4 3",
         }));
         if (legendNormal) legendNormal.hidden = false;
-        // 平年比サマリの実値表示は今回スコープ外（normal 供給後にここで算出して出す）
         if (normalSummary) normalSummary.hidden = true;
       } else {
         if (legendNormal) legendNormal.hidden = true;
         if (normalSummary) normalSummary.hidden = true;
       }
 
-      // 烏山アメダス 最高（赤・細）
       if (amMax.length > 0) {
         svg.appendChild(svgEl("path", {
           d: buildPath(amMax, xOf, yOf), fill: "none", stroke: "#dc2626", "stroke-width": 1.5,
         }));
       }
-      // 烏山アメダス 最低（青・細）
       if (amMin.length > 0) {
         svg.appendChild(svgEl("path", {
           d: buildPath(amMin, xOf, yOf), fill: "none", stroke: "#2563eb", "stroke-width": 1.5,
         }));
       }
-      // 烏山アメダス 平均（茶・太）
       if (amAvg.length > 0) {
         svg.appendChild(svgEl("path", {
           d: buildPath(amAvg, xOf, yOf), fill: "none", stroke: "#b08968", "stroke-width": 2,
         }));
       }
-      // 受付棟（緑）※現地センサーを最前面に
       if (reception.length > 0) {
         svg.appendChild(svgEl("path", {
           d: buildPath(reception, xOf, yOf), fill: "none", stroke: "#2f6f4f", "stroke-width": 2,
@@ -1083,15 +1391,13 @@ const DESCRIPTION =
       try {
         const data = await fetchJson(`${API.timeseries}?range=${range}`);
         drawTrend(data);
-        // 数値表（グラフの代替テキスト）もビルド時と同一関数で差し替える
         const table = getEl("a5-table");
         if (table) table.innerHTML = trendTableHtml(data);
         touchStamp("trend", data?.generated_at);
-        if (section) section.hidden = false; // 取得成功時のみ表示
+        if (section) section.hidden = false;
       } catch (e) {
-        // 取得失敗 → A5セクションごと非表示（他セクションは壊さない）
         if (section) section.hidden = true;
-        console.warn("[A5 trend]", e);
+        console.warn("[trend]", e);
       }
     }
 
@@ -1110,11 +1416,21 @@ const DESCRIPTION =
           const range = btn.dataset.range ?? "1w";
           a5CurrentRange = range;
           syncRangeButtons(range);
-          loadTrend(range); // range 別に再fetch・再描画
+          loadTrend(range);
         });
       }
       syncRangeButtons(a5CurrentRange);
-      // 初回ロードは init() に一任（二重fetch回避）。初期 range は 1w。
+    }
+
+    // ── 前の #local・#trend・#aux へのリンク：その項目を開いて着く ──────────
+    const HASH_TO_DETAILS: Record<string, string> = { local: "d-local", trend: "d-trend", aux: "d-aux" };
+    function openFromHash(): void {
+      const id = location.hash.slice(1);
+      const det = HASH_TO_DETAILS[id] ? (getEl(HASH_TO_DETAILS[id]) as HTMLDetailsElement | null) : null;
+      if (!det) return;
+      det.open = true;
+      // 中の section（id はそのまま）にはヘッダーの高さぶんの scroll-margin がある
+      (getEl(id) ?? det).scrollIntoView({ block: "start" });
     }
 
     // ── 全更新 ───────────────────────────────────────────────────
@@ -1122,7 +1438,7 @@ const DESCRIPTION =
       const btn = getEl("btn-refresh") as HTMLButtonElement | null;
       if (btn) { btn.textContent = "更新中…"; btn.disabled = true; }
 
-      // 台風は他の更新を待たせないよう別に取る（遅くても警報などの描画を止めない）
+      // 台風は他の更新を待たせないよう別に取る
       fetchJson(API.typhoon).then(renderTyphoonLine, () => renderTyphoonLine(null));
 
       const [curR, fcR, wnR, lcR, advR] = await Promise.allSettled([
@@ -1139,28 +1455,55 @@ const DESCRIPTION =
       const livecam  = lcR.status === "fulfilled" ? lcR.value : null;
       const advisory = advR.status === "fulfilled" ? advR.value : null;
 
-      renderA1(forecast, advisory);
-      renderA3(warning);
-      renderA4(current);
+      // 場面は取れた値で決め直す（取れなかった値はビルド時の値を使う）
+      applyScene(
+        decideScene(
+          current ?? { stations: { uketsuke: { icon_key: root.dataset.nowKey } } },
+          forecast ?? { frames: [{ icon_key: root.dataset.f0Key }] },
+          Date.now(),
+        ),
+        warning ? hasSevereWarning(warning) : severe,
+      );
+      renderHero(current, forecast);
+      renderBands(warning);
+      renderAdvisory(advisory);
+      renderWeek(forecast);
+      renderLocal(current);
+      livecamData = livecam;
       renderLivecam(livecam); // 取得失敗時は null → 代わりの表示
-      // A5 は現在の選択 range で再取得（HTTPキャッシュに委任）
+      if (camTab === "live") setText("cam-tag", liveTag());
       loadTrend(a5CurrentRange);
 
-      if (btn) { btn.textContent = "更新"; btn.disabled = false; }
+      if (btn) { btn.textContent = "最新に更新"; btn.disabled = false; }
     }
 
-    getEl("btn-refresh")?.addEventListener("click", init);
-    initLivecam();
+    // ページを開いた時刻で、ビルド時の天気から場面を決め直す（取得の前に色と写真を合わせる）
+    severe = (getEl("a3-warnings")?.querySelector(".now-band--warning, .now-band--emergency") ?? null) !== null;
+    applyScene(
+      decideScene(
+        { stations: { uketsuke: { icon_key: root.dataset.nowKey } } },
+        { frames: [{ icon_key: root.dataset.f0Key }] },
+        Date.now(),
+      ),
+      severe,
+    );
+
+    getEl("btn-refresh")?.addEventListener("click", () => { init(); loadLapses(); loadDaily(); });
+    initCam();
     initTrend();
     init();
+    loadLapses();
+    loadDaily();
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
   </script>
 
   <script>
     // ════════════════════════════════════════════════════════
-    // A6 補助タブ（天気図・衛星画像・台風）
+    // 天気図・衛星画像・台風（「もっと詳しい天気」の中）
+    // 初めて開いたときに読み込む（閉じたままでは読まない）
     // ════════════════════════════════════════════════════════
 
-    // ── 定数 ────────────────────────────────────────────────
     const SAT_API   = "https://oiranomori.com/app/weather/api/public/satellite.php?hours=72";
     const WXMAP_API = "https://www.jma.go.jp/bosai/weather_map/data/list.json";
     const WXMAP_IMG_BASE = "https://www.jma.go.jp/bosai/weather_map/data/png/";
@@ -1173,7 +1516,6 @@ const DESCRIPTION =
     // 衛星: latest から2時間超で鮮度警告
     const SAT_STALE_MS  = 2 * 60 * 60 * 1000;
 
-    // ── ユーティリティ ─────────────────────────────────────
     const pad2 = (n: number) => String(n).padStart(2, "0");
 
     /** JSTのDateから「M月D日 HH:MM」ラベルを生成 */
@@ -1230,24 +1572,6 @@ const DESCRIPTION =
       }
     }
 
-    // ── 折りたたみ ─────────────────────────────────────────
-    // 初期化はタブ初回表示時に遅延実行（switchTab 内）。トグルは表示切替のみ。
-    const toggleBtn  = document.getElementById("aux-toggle")!;
-    const auxBody    = document.getElementById("aux-body")!;
-    const toggleIcon = document.getElementById("aux-toggle-icon")!;
-
-    toggleBtn.addEventListener("click", () => {
-      const expanded = toggleBtn.getAttribute("aria-expanded") === "true";
-      toggleBtn.setAttribute("aria-expanded", String(!expanded));
-      if (expanded) {
-        auxBody.classList.add("hidden");
-        toggleIcon.textContent = "＋ 展開";
-      } else {
-        auxBody.classList.remove("hidden");
-        toggleIcon.textContent = "－ 閉じる";
-      }
-    });
-
     // ── タブ切替 ────────────────────────────────────────────
     const tabs   = document.querySelectorAll<HTMLButtonElement>(".aux-tab");
     const panels = document.querySelectorAll<HTMLElement>(".aux-panel");
@@ -1273,18 +1597,26 @@ const DESCRIPTION =
         t.classList.toggle("text-zinc-700", active);
         t.classList.toggle("border-b-2",   active);
         t.classList.toggle("border-zinc-700", active);
-        t.classList.toggle("text-zinc-400", !active);
+        t.classList.toggle("text-zinc-500", !active);
       });
       panels.forEach((p) => p.classList.toggle("hidden", p.id !== targetPanel));
-      // 対象パネルが未初期化なら初回だけ遅延初期化
       initPanel(targetPanel);
     }
 
     tabs.forEach((t) => {
       t.addEventListener("click", () => switchTab(t.dataset.panel!));
     });
-    // 初期アクティブ（補助セクションを開いたとき最初に出るのは天気図）
-    switchTab("panel-wxmap");
+
+    // 初めて開いたときに、最初のタブ（天気図）を出す
+    const auxDetails = document.getElementById("d-aux") as HTMLDetailsElement | null;
+    let auxStarted = false;
+    const startAux = () => {
+      if (auxStarted || !auxDetails?.open) return;
+      auxStarted = true;
+      switchTab("panel-wxmap");
+    };
+    auxDetails?.addEventListener("toggle", startAux);
+    startAux();
 
     // ════════════════════════════════════════════════════════
     // 衛星タブ
@@ -1306,7 +1638,6 @@ const DESCRIPTION =
         }
         frames = data.frames;
 
-        // 鮮度確認
         const latestDt = new Date(data.latest);
         if (Date.now() - latestDt.getTime() > SAT_STALE_MS) {
           staleEl.classList.remove("hidden");
@@ -1341,7 +1672,6 @@ const DESCRIPTION =
     // 天気図タブ
     // ════════════════════════════════════════════════════════
     async function initWxmapTab(): Promise<void> {
-      // ── モード切替 ──
       const modeABtn = document.getElementById("wxmap-mode-a")!;
       const modeBBtn = document.getElementById("wxmap-mode-b")!;
       const bodyA    = document.getElementById("wxmap-a-body")!;
@@ -1352,9 +1682,9 @@ const DESCRIPTION =
       function setMode(mode: "a" | "b"): void {
         const isA = mode === "a";
         modeABtn.classList.toggle("text-zinc-700", isA);
-        modeABtn.classList.toggle("text-zinc-400", !isA);
+        modeABtn.classList.toggle("text-zinc-500", !isA);
         modeBBtn.classList.toggle("text-zinc-700", !isA);
-        modeBBtn.classList.toggle("text-zinc-400", isA);
+        modeBBtn.classList.toggle("text-zinc-500", isA);
         bodyA.classList.toggle("hidden", !isA);
         bodyB.classList.toggle("hidden", isA);
       }
@@ -1362,7 +1692,6 @@ const DESCRIPTION =
       modeABtn.addEventListener("click", () => setMode("a"));
       modeBBtn.addEventListener("click", () => setMode("b"));
 
-      // ── モードA ──
       const imgA    = document.getElementById("wxmap-a-img")    as HTMLImageElement;
       const statusA = document.getElementById("wxmap-a-status")!;
       const sliderA = document.getElementById("wxmap-a-slider") as HTMLInputElement;
@@ -1399,11 +1728,10 @@ const DESCRIPTION =
           bodyA.classList.add("hidden");
           setMode("b");
           modeABtn.style.display = "none";
-          console.warn("[A6/WxMap] モードAのfetchに失敗。モードBのみで稼働。");
+          console.warn("[WxMap] モードAのfetchに失敗。モードBのみで稼働。");
         }
       }
 
-      // ── モードB ──
       const imgB      = document.getElementById("wxmap-b-img")     as HTMLImageElement;
       const missingB  = document.getElementById("wxmap-b-missing")!;
       const labelB    = document.getElementById("wxmap-b-label")!;
@@ -1442,10 +1770,8 @@ const DESCRIPTION =
 
       showB(1);
 
-      // モードA初期fetch（初期表示はA）
       await initModeA();
 
-      // Aのモードボタン押下時にも遅延初期化
       modeABtn.addEventListener("click", () => initModeA());
     }
 
@@ -1461,7 +1787,7 @@ const DESCRIPTION =
         link.href      = TC_JMA_URL;
         link.target    = "_blank";
         link.rel       = "noopener";
-        link.className = "text-xs tracking-[0.14em] text-zinc-500 underline hover:text-zinc-700";
+        link.className = "text-xs tracking-[0.14em] text-zinc-600 underline hover:text-zinc-800";
         link.textContent = "詳しくは気象庁の台風情報へ";
         bodyEl.appendChild(link);
       };
@@ -1495,11 +1821,10 @@ const DESCRIPTION =
         addJmaLink();
       }
     }
-
   </script>
 
   <style>
-    /* A6 スライダー装飾 */
+    /* 天気図・衛星画像のスライダー */
     .aux-slider {
       -webkit-appearance: none;
       appearance: none;
@@ -1524,6 +1849,221 @@ const DESCRIPTION =
       border-radius: 50%;
       cursor: pointer;
     }
+  </style>
+
+  <style is:global>
+    /* ═══ /now/ の見た目（モック 1_yoru・2_ame・3_yuki・4_keihou_no_obi の値）═══
+       JS が innerHTML で入れる部分にも効かせるため、is:global にして .now の下に限る。 */
+
+    /* 色の組（data-palette）。雪＝3_yuki・雨＝2_ame・そのほか＝1_yoru */
+    .now {
+      --bg: #18211f; --bg2: #222e2a; --ink: #f3f5ef; --sub: #bccabf; --line: #46564e;
+      --hi: #ff9d8a; --lo: #9cc8f2; --sel: #35463f; --cld: #c3ced2;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.9;
+    }
+    .now[data-palette="ame"] {
+      --bg: #1d2a31; --bg2: #283840; --ink: #f1f5f6; --sub: #bccbd2; --line: #4b606a;
+      --sel: #3c515c; --cld: #b9c7ce;
+    }
+    .now[data-palette="yuki"] {
+      --bg: #eef4f8; --bg2: #dce8f0; --ink: #1c2a35; --sub: #465a69; --line: #a5b9c7;
+      --hi: #b3301c; --lo: #1d5c99; --sel: #ffffff; --cld: #8fa5b4;
+    }
+    .now :is(h1, h2, h3) { color: inherit; margin: 0; letter-spacing: 0.04em; }
+    .now :is(h1, h2, h3, p) { line-break: strict; }
+    /* 見出しと写真の上の一言だけ、句で折り返して行の長さをそろえる。本文には使わない（iPhone で右側が大きく空くため） */
+    .now :is(h1, h2, h3, .now-catch) { word-break: auto-phrase; text-wrap: balance; }
+    .now a { color: inherit; text-underline-offset: 6px; }
+    .now a:hover { opacity: 0.8; }
+
+    /* 左右の余白。767px 以下では右に縦タブ（幅 30px）が出入りするので、右だけ広げて字に重ねない */
+    .now-px { padding-left: clamp(20px, 6vw, 96px); padding-right: max(clamp(20px, 6vw, 96px), 42px); }
+
+    .now-ico { display: inline-block; flex: none; vertical-align: middle; }
+
+    .now-h2 { font-size: clamp(28px, 3.4vw, 44px); font-weight: 700; line-height: 1.4; }
+    .now-h2--lg { font-size: clamp(30px, 4vw, 54px); line-height: 1.35; }
+    .now-h2--sm { font-size: clamp(22px, 2.3vw, 30px); margin-bottom: 22px; }
+    .now-h3 { font-size: clamp(22px, 2.3vw, 30px); font-weight: 700; line-height: 1.5; }
+    .now-sub { font-size: 16px; color: var(--sub); }
+    .now-link { display: inline-block; padding: 8px 0; text-decoration: underline; }
+
+    /* ── 1. 写真と今の天気 ── */
+    .now-hero {
+      position: relative;
+      min-height: clamp(700px, 56vw, 790px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: clip;
+      --cld: #d3dce0;
+      color: #ffffff;
+      text-shadow: 0 1px 14px rgba(0, 0, 0, 0.6);
+    }
+    .now-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--pos-sp); }
+    @media (min-width: 768px) { .now-hero-img { object-position: var(--pos); } }
+    .now-hero-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,14,20,.66) 0%, rgba(8,14,20,.34) 34%, rgba(8,14,20,.06) 58%, rgba(8,14,20,.4) 100%); }
+    .now-rain { position: absolute; inset: 0; pointer-events: none; }
+    @keyframes now-fall { from { transform: translate(0, -240px); } to { transform: translate(-40px, 0); } }
+    .now-fall { animation: now-fall 0.55s linear infinite; }
+    @media (prefers-reduced-motion: reduce) { .now-fall { animation: none; } }
+    .now-hero-top { position: relative; padding-top: clamp(26px, 3.5vw, 46px); }
+    .now-h1 { font-size: clamp(32px, 4.4vw, 60px); font-weight: 700; line-height: 1.3; }
+    .now-h1 span { display: inline-block; }
+    .now-date { font-size: clamp(16px, 1.6vw, 20px); margin-top: 4px; }
+    .now-refresh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-top: 2px; font-size: 13px; line-height: 1.6; }
+    .now-refresh button { font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; padding: 6px 0; }
+    .now-refresh button:disabled { cursor: default; opacity: 0.7; }
+    .now-refresh span { opacity: 0.85; }
+    .now-current { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 8px; }
+    .now-temp { font-size: clamp(72px, 9vw, 124px); font-weight: 600; line-height: 1.1; }
+    .now-temp-unit { font-size: 0.34em; }
+    .now-down { font-size: clamp(20px, 2.4vw, 28px); font-weight: 600; line-height: 1.5; color: #ffd98a; }
+    .now-lines { font-size: 16px; line-height: 1.7; }
+    .now-stale { color: #ffd98a; }
+    .now-hero-bottom { position: relative; }
+    .now-catch { padding-bottom: 18px; font-size: clamp(24px, 3vw, 40px); font-weight: 700; line-height: 1.45; }
+    .now-strip { background: rgba(10, 18, 22, 0.66); padding-top: 6px; padding-bottom: 6px; }
+    .now-frames { display: flex; gap: 8px; }
+    .now-frame { flex: 1 1 100px; min-width: 0; padding: 14px 4px; text-align: center; line-height: 1.55; }
+    .now-frame-label { font-size: clamp(15px, 1.5vw, 18px); white-space: nowrap; }
+    @media (max-width: 419px) { .now-frame-label { font-size: 14px; } .now-frames { gap: 4px; } }
+    @media (max-width: 379px) { .now-frame-label { font-size: 13px; } .now-frame { padding-inline: 2px; } }
+    .now-frame-icon { margin: 6px 0 2px; min-height: 60px; }
+    .now-frame-main { font-size: clamp(19px, 2vw, 26px); font-weight: 600; white-space: nowrap; }
+    .now-frame-pop { font-size: 15px; }
+    .now-hero .now-hi { color: #ffb5a5; }
+    .now-hero .now-lo { color: #b4d9fb; }
+    .now-strip-link { background: rgba(10, 18, 22, 0.66); padding: 0 20px 14px; text-align: center; }
+    .now-strip-link a { display: inline-block; padding: 8px 16px; font-size: 17px; text-decoration: underline; }
+
+    /* ── 2. 注意報・警報の帯（4_keihou_no_obi）── */
+    .now-band { padding-left: clamp(20px, 6vw, 96px); padding-right: max(clamp(20px, 6vw, 96px), 42px); font-weight: 600; line-height: 1.7; }
+    .now-band--advisory { background: #f4d35e; color: #2b2610; padding-top: 12px; padding-bottom: 12px; font-size: 16px; }
+    .now-band--warning { background: #f7d3cd; color: #7d140b; font-size: 20px; padding-top: 18px; padding-bottom: 18px; border-top: 6px solid #b3261a; border-bottom: 6px solid #b3261a; }
+    .now-band--emergency { background: #5b1a5e; color: #ffffff; font-size: 22px; padding-top: 24px; padding-bottom: 24px; }
+    .now-band strong { display: block; font-size: 1.35em; }
+    .now-band-fail { padding: 8px max(clamp(20px, 6vw, 96px), 42px) 8px clamp(20px, 6vw, 96px); font-size: 13px; color: var(--sub); }
+    .now-typhoon { padding-top: 12px; padding-bottom: 12px; font-size: 15px; line-height: 1.7; }
+    .now-typhoon-label { margin-right: 8px; font-size: 13px; letter-spacing: 0.14em; color: var(--sub); }
+
+    /* ── 3. おいらの天気解説 ── */
+    .now-advisory { background: var(--bg2); padding-top: clamp(36px, 4.5vw, 64px); padding-bottom: clamp(36px, 4.5vw, 64px); }
+    .now-advisory-body { font-size: 18px; line-height: 2; max-width: 56em; margin-top: 12px; }
+
+    /* ── 4. 今日のおいらの森 ── */
+    .now-cam-sec { padding-top: clamp(44px, 5vw, 72px); padding-bottom: clamp(44px, 5vw, 72px); }
+    .now-cam-wrap { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 28px clamp(28px, 4vw, 56px); align-items: flex-start; }
+    .now-cam-col { flex: 1.5 1 320px; min-width: 0; }
+    .now-cam-side { flex: 1 1 280px; min-width: 0; }
+    .now-cam-box { position: relative; overflow: clip; aspect-ratio: 16 / 10; background: #10181a; color: #ffffff; }
+    .now-cam-layer { position: absolute; inset: 0; }
+    .now-cam-media { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .now-cam-still, .now-cam-cover { object-fit: cover; object-position: 50% 100%; }
+    .now-cam-video { object-fit: contain; background: #000000; }
+    .now-cam-playbtn { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 20px; text-align: center; color: #ffffff; cursor: pointer; }
+    .now-cam-play { width: 84px; height: 84px; border-radius: 50%; background: rgba(10, 18, 20, 0.62); display: flex; align-items: center; justify-content: center; }
+    .now-cam-play-label { font-size: 14px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); }
+    .now-cam-playbtn:focus-visible { outline: 3px solid #6fae5e; outline-offset: -4px; }
+    .now-cam-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 20px; text-align: center; font-size: 14px; background: rgba(0, 0, 0, 0.45); }
+    .now-cam-loading[hidden] { display: none; }
+    .now-cam-tag { position: absolute; left: 0; top: 0; background: rgba(10, 18, 20, 0.78); color: #ffffff; padding: 6px 14px; font-size: 15px; font-weight: 600; line-height: 1.6; }
+    .now-cam-tabs { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .now-cam-group { font-size: 15px; line-height: 1.4; text-align: center; white-space: nowrap; padding-bottom: 5px; border-bottom: 2px solid var(--sub); }
+    .now-cam-group--lapse { grid-column: span 3; }
+    .now-cam-tab { min-height: 50px; font-size: 17px; line-height: 1.45; min-width: 0; background: var(--sel); color: var(--ink); cursor: pointer; }
+    .now-cam-tab[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 700; }
+    .now-cam-note { font-size: 16px; line-height: 1.7; margin-top: 12px; }
+    .now-cam-hint { display: block; color: var(--sub); }
+    .now-cam-meta { margin-top: 8px; font-size: 13px; line-height: 1.7; color: var(--sub); }
+    /* lib/livecam.ts が付ける class（明るい地の色）を、この地で読める色に置きかえる */
+    .now #livecam-meta { color: var(--sub); font-size: 13px; }
+    .now #livecam-meta.text-amber-600 { color: #e0a63a; }
+    .now[data-palette="yuki"] #livecam-meta.text-amber-600 { color: #8a5a00; }
+    .now-daily-body { font-size: 17px; line-height: 2; margin-top: 12px; }
+    .now-daily .now-sub { margin-top: 4px; }
+    .now-daily-more { display: inline-block; padding: 8px 0; font-size: 17px; font-weight: 600; text-decoration: underline; }
+    .now-cam-links { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: flex-start; }
+    .now-cam-links a { display: inline-block; padding: 8px 0; text-decoration: underline; }
+    .now-cam-links a[hidden] { display: none; }
+    .now-road { margin-top: 26px; background: var(--sel); padding: 18px 24px; font-size: 18px; }
+    .now-road p { max-width: 44em; }
+
+    /* ── 5. 週間天気予報 ── */
+    .now-week-sec { background: var(--bg2); padding-top: clamp(56px, 7vw, 96px); padding-bottom: clamp(56px, 7vw, 96px); }
+    .now-week-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 48px; }
+    .now-week-cancel { font-size: 17px; max-width: 30em; }
+    .now-week-cancel-sub { display: block; font-size: 15px; color: var(--sub); }
+    .now-week { margin-top: 28px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .now-day { text-align: center; line-height: 1.5; padding: 14px 0; min-width: 0; letter-spacing: 0; }
+    .now-day--weekend { background: var(--sel); }
+    .now-day-d { font-size: clamp(19px, 2vw, 26px); }
+    .now-day-w { font-size: 15px; }
+    .now-day-icon { display: flex; align-items: center; justify-content: center; height: clamp(38px, 5vw, 66px); margin: 8px 0; }
+    .now-day-icon .now-ico { width: clamp(38px, 5vw, 66px) !important; height: clamp(38px, 5vw, 66px) !important; }
+    .now-day-hi { font-size: clamp(17px, 1.9vw, 25px); font-weight: 600; color: var(--hi); }
+    .now-day-lo { font-size: clamp(16px, 1.6vw, 21px); color: var(--lo); }
+    .now-day-pop { font-size: 15px; }
+    @media (max-width: 399px) { .now-day-hi, .now-day-lo { font-size: 15px; } .now-day-pop { font-size: 13px; } }
+    .now-week-adv { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 24px clamp(24px, 4vw, 56px); align-items: center; }
+    .now-week-photo { flex: 1 1 320px; min-width: 0; height: clamp(240px, 30vw, 400px); object-fit: cover; }
+    .now-week-adv-text { flex: 1.2 1 340px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+    .now-week-adv-body { display: flex; flex-direction: column; gap: 12px; font-size: 17px; line-height: 2; }
+    .now-week-adv-body[hidden] { display: none; }
+    .now-week-adv-body .now-h3 { font-size: clamp(23px, 2.4vw, 32px); }
+    .now-week-adv-body .now-sub { margin-top: -6px; }
+    .now-sat-btn { background: #3f7d30; color: #ffffff !important; text-decoration: none; padding: 12px 28px; border-radius: 999px; font-weight: 600; margin-top: 6px; }
+
+    /* ── 6. もっと詳しい天気 ── */
+    .now-detail-sec { background: var(--bg2); padding-bottom: clamp(56px, 7vw, 96px); }
+    .now-details { font-size: 18px; }
+    .now-details > details { border-top: 1px solid var(--line); padding: 14px 0; }
+    .now-details > details:last-child { border-bottom: 1px solid var(--line); }
+    .now-details > details > summary { cursor: pointer; }
+    /* 開いた中だけ明るい地（中身は明るい地の前提の色）。雲の色も明るい地に合わせる */
+    .now-detail-body { margin-top: 14px; padding: 20px; background: #f4f5f2; color: #3f3f46; font-size: 16px; line-height: 1.8; --cld: #8fa5b4; }
+    .now-detail-body :is(h2, h3) { color: #27272a; }
+    .now-detail-body a { color: #3f3f46; }
+
+    /* ── 7. お楽しみ ── */
+    .now-fun { padding-top: clamp(64px, 8vw, 112px); padding-bottom: clamp(64px, 8vw, 112px); }
+    .now-fun-grid { margin-top: 34px; display: flex; flex-wrap: wrap; gap: 44px 36px; align-items: flex-start; }
+    .now-fun-main { flex: 1.7 1 460px; min-width: 0; }
+    .now-fun-side { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 36px; font-size: 16px; }
+    .now-fun-img { display: block; width: 100%; object-fit: cover; }
+    .now-fun-img--main { aspect-ratio: 16 / 11; }
+    .now-fun-img--sub { aspect-ratio: 16 / 9; }
+    .now-fun-title { font-size: 26px; font-weight: 700; margin-top: 18px; }
+    .now-fun-title--sub { font-size: 22px; margin-top: 14px; }
+    .now-fun-text { font-size: 17px; max-width: 32em; }
+
+    /* ── 8. おすすめのプラン ── */
+    .now-plans { background: var(--bg2); padding-top: clamp(56px, 7vw, 96px); padding-bottom: clamp(56px, 7vw, 96px); }
+    .now-plan-grid { margin-top: 30px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(150px, 20%)), 1fr)); gap: 32px 18px; }
+    .now-plan { text-decoration: none; display: block; min-width: 0; }
+    .now-plan-img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; height: auto; }
+    .now-plan-name { display: block; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.5; margin-top: 12px; }
+    .now-plan-name span { display: inline-block; }
+    @media (max-width: 419px) { .now-plan-name { font-size: 16px; } }
+    .now-plan-price { display: block; font-size: 17px; line-height: 1.6; }
+    .now-plan-note { display: block; font-size: 15px; line-height: 1.6; color: var(--sub); }
+    .now-plans-note { margin-top: 24px; font-size: 16px; color: var(--sub); }
+    .now-plans-more { margin-top: 8px; font-size: 17px; }
+
+    /* ── 9. ディープフォレストの案内 ── */
+    .now-deep { position: relative; min-height: clamp(320px, 34vw, 460px); overflow: clip; display: flex; align-items: flex-end; text-decoration: none; color: #ffffff !important; }
+    .now-deep-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+    .now-deep-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.78)); }
+    .now-deep-text { position: relative; padding-top: 28px; padding-bottom: 28px; line-height: 1.7; font-size: 17px; }
+    .now-deep-text strong { display: block; font-size: clamp(26px, 3.2vw, 42px); line-height: 1.45; word-break: auto-phrase; text-wrap: balance; }
+
+    /* ── 10. 出典 ── */
+    .now-credit { background: var(--bg); padding-top: 26px; padding-bottom: 32px; font-size: 13px; line-height: 1.8; color: var(--sub); }
+    .now-credit a { text-decoration: underline; }
+    .now-credit-stamp { margin-top: 6px; }
   </style>
 
 </BaseLayout>

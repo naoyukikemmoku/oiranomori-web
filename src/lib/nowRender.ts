@@ -1,13 +1,22 @@
-// /now/ のうち「骨組みごと JS が生成していた」ブロックの描画ロジック。
-// サーバー（ビルド時の初期HTML）とクライアント（更新時の再描画）が同じ関数を呼ぶ。
-// 出力はバイト単位で一致させる＝表示差分なし。
+// /now/ のうち、骨組みごと HTML を組み立てるブロックの描画。
+// サーバー（ビルド時の初期HTML）とクライアント（更新時の再描画）が同じ関数を呼ぶ＝表示差分なし。
 //
-// 対象：周辺3都市 / 警報・注意報 / 週間予報 / 気温推移の数値表
-// 対象外：気温推移の折れ線グラフ本体（SVG は従来どおりクライアント描画）
+// 対象：写真の上の今の天気 / 今日・あす・あさっての枠 / 注意報・警報の帯 / 週間天気予報 /
+//       近くの街の気温 / 暦 / 気温推移の数値表
+// 対象外：気温推移の折れ線グラフ本体（SVG はクライアント描画）
 
-import { getMoonAge, moonPhaseSvg } from "./koyomi";
-import { fmtDate, fmtDiff, type NowJson, parseLocalDate } from "./nowWeather";
-import { iconColor, iconSvg } from "./weatherIcon";
+import { getKoyomi, getMoonAge, getSunTimes, moonPhaseSvg } from "./koyomi";
+import { addDaysStr, dowOf, isDark } from "./nowScene";
+import {
+	DOW,
+	fmtDate,
+	fmtDiff,
+	isUketsukeDown,
+	type NowJson,
+	parseLocalDate,
+	STALE_WARN_S,
+} from "./nowWeather";
+import { iconSvg, skyIcon } from "./weatherIcon";
 
 // API 由来テキストは必ずここを通す（textContent 相当の無害化）。
 export function escapeHtml(s: string): string {
@@ -19,30 +28,242 @@ export function escapeHtml(s: string): string {
 		.replace(/'/g, "&#39;");
 }
 
-// 自前天気アイコン（icon_key → 同梱 SVG をインライン展開）。
-// icon_key=null（未知/未取り込み）は空文字を返し、アイコンを描かない。
-// DOM 版 iconFromKey と同じ出力になるよう、span の属性順・style を揃える。
+// 天気アイコン（10種・インライン）。label は読み上げ用の名前（まとめる前の天気＝weather_text など）。
+// label が無ければ読み上げない（aria-hidden）。icon_key が未知なら空文字（描かない）。
 export function iconHtml(
 	iconKey: string | null | undefined,
-	size = 36,
+	size: number,
+	opts: { night?: boolean; label?: string | null } = {},
 ): string {
-	const svg = iconSvg(iconKey);
+	const svg = iconSvg(skyIcon(iconKey, opts.night ?? false));
 	if (!svg) return "";
-	// SVG のルート要素に width/height/display を注入（DOM 版の setAttribute 相当）
 	const sized = svg.replace(
 		/<svg\b([^>]*)>/,
 		(_m, attrs) =>
-			`<svg${String(attrs)
-				.replace(/\s(width|height)="[^"]*"/g, "")
-				.replace(
-					/\sstyle="[^"]*"/g,
-					"",
-				)} width="${size}" height="${size}" style="display: block;">`,
+			`<svg${String(attrs).replace(/\s(width|height)="[^"]*"/g, "")} width="${size}" height="${size}" aria-hidden="true" style="display:block;width:100%;height:100%">`,
 	);
-	return `<span class="inline-flex items-center justify-center" style="width: ${size}px; height: ${size}px; color: ${iconColor(iconKey)};" aria-hidden="true">${sized}</span>`;
+	const label = opts.label
+		? String(opts.label)
+				.replace(/[\s　]+/g, " ")
+				.trim()
+		: "";
+	const a11y = label
+		? `role="img" aria-label="${escapeHtml(label)}"`
+		: `aria-hidden="true"`;
+	return `<span class="now-ico" style="width:${size}px;height:${size}px" ${a11y}>${sized}</span>`;
 }
 
-// ── 周辺3都市（東京・埼玉・宇都宮）────────────────────────────
+// "H:MM"（JST）
+export function fmtHm(iso: string | null | undefined): string {
+	if (!iso) return "";
+	const d = new Date(iso);
+	if (Number.isNaN(d.getTime())) return "";
+	const j = new Date(d.getTime() + 9 * 3600_000);
+	return `${j.getUTCHours()}:${String(j.getUTCMinutes()).padStart(2, "0")}`;
+}
+
+// "M月D日 H:MM"（JST）。天気解説の作った日時。
+export function fmtMdHm(iso: string | null | undefined): string {
+	if (!iso) return "";
+	const d = new Date(iso);
+	if (Number.isNaN(d.getTime())) return "";
+	const j = new Date(d.getTime() + 9 * 3600_000);
+	return `${j.getUTCMonth() + 1}月${j.getUTCDate()}日 ${fmtHm(iso)}`;
+}
+
+// "M月D日（曜）"
+export function fmtMdDow(date: string): string {
+	const [, m, d] = date.split("-").map(Number);
+	return `${m}月${d}日（${DOW[dowOf(date)]}）`;
+}
+
+// 天気の文の頭の語（「雨　夜　くもり…」→「雨」）。気温が無い枠に出す。
+function headWord(text: unknown): string {
+	return typeof text === "string" ? (text.split(/[\s　]+/)[0] ?? "") : "";
+}
+
+// ── 1. 写真の上の今の天気 ─────────────────────────────────────
+// 気温は受付の今の値。停止中は今の「センサー一時停止中」の扱い（アメダスで代用しない）。
+export function heroNowHtml(current: NowJson | null, nowMs: number): string {
+	const uk = current?.stations?.uketsuke ?? null;
+	const am = current?.stations?.amedas_karasuyama ?? null;
+	const tokyo = current?.stations?.amedas_tokyo ?? null;
+	const down = isUketsukeDown(uk);
+
+	const icon = iconHtml(uk?.icon_key, 92, {
+		night: isDark(nowMs),
+		label: uk?.weather?.text ?? null,
+	});
+
+	const lines: string[] = [];
+	let temp: string;
+	if (!down) {
+		temp = `<p class="now-temp">${escapeHtml(uk.temp_c.toFixed(1))}<span class="now-temp-unit">℃</span></p>`;
+		const hm = fmtHm(uk.observed_at);
+		if (hm) {
+			const stale = uk.age_seconds != null && uk.age_seconds > STALE_WARN_S;
+			lines.push(
+				`<span${stale ? ' class="now-stale"' : ""}>${escapeHtml(hm)}、森の受付で測った気温です。</span>`,
+			);
+		}
+		// 東京との比較（整数）
+		if (typeof tokyo?.temp_c === "number") {
+			const t = Math.round(tokyo.temp_c);
+			const f = Math.round(uk.temp_c);
+			if (uk.temp_c < 0 && tokyo.temp_c >= 0) {
+				lines.push(`<span>東京は${t}℃。こっちは、もう氷点下です。</span>`);
+			} else if (t !== f) {
+				lines.push(
+					`<span>東京は${t}℃。森のほうが${Math.abs(t - f)}℃${f < t ? "低い" : "高い"}です。</span>`,
+				);
+			}
+		}
+	} else {
+		temp = `<p class="now-down">センサー一時停止中（復旧作業中）</p>`;
+	}
+	if (typeof am?.wind_speed_mps === "number") {
+		lines.push(
+			`<span>風は${escapeHtml(am.wind_speed_mps.toFixed(1))}m/s（那須烏山アメダス）</span>`,
+		);
+	}
+
+	return (
+		`${icon}${temp}` +
+		(lines.length ? `<p class="now-lines">${lines.join("<br>")}</p>` : "")
+	);
+}
+
+// ── 今日（今夜）・あす・あさっての枠 ────────────────────────────
+// frames（気象庁の2/3枠）が正。無ければ today/tomorrow に縮退。無い値は出さない。
+export function framesHtml(forecast: NowJson | null): string {
+	const frames: NowJson[] = Array.isArray(forecast?.frames)
+		? forecast.frames.filter(Boolean).slice(0, 3)
+		: [forecast?.today, forecast?.tomorrow].filter(Boolean);
+	return frames
+		.map((f, i) => {
+			const [, , d] = String(f.date ?? "")
+				.split("-")
+				.map(Number);
+			const label =
+				i === 0
+					? f.kind === "tonight"
+						? "今夜"
+						: "今日"
+					: `${i === 1 ? "あす" : "あさって"}${d ? ` ${d}日` : ""}`;
+			const icon = iconHtml(f.icon_key, 60, {
+				night: i === 0 && f.kind === "tonight",
+				label: f.weather_text ?? null,
+			});
+			const temps: string[] = [];
+			if (f.temp_max != null)
+				temps.push(
+					`<span class="now-hi">${escapeHtml(String(f.temp_max))}℃</span>`,
+				);
+			if (f.temp_min != null)
+				temps.push(
+					`<span class="now-lo">${escapeHtml(String(f.temp_min))}℃</span>`,
+				);
+			const main = temps.length
+				? temps.join(" ")
+				: `<span>${escapeHtml(headWord(f.weather_text))}</span>`;
+			const pop =
+				f.pop != null
+					? `<p class="now-frame-pop">雨 ${escapeHtml(String(f.pop))}%</p>`
+					: "";
+			return (
+				`<div class="now-frame">` +
+				`<p class="now-frame-label">${escapeHtml(label)}</p>` +
+				`<div class="now-frame-icon">${icon}</div>` +
+				`<p class="now-frame-main">${main}</p>${pop}</div>`
+			);
+		})
+		.join("");
+}
+
+// ── 2. 注意報・警報の帯 ───────────────────────────────────────
+// 同じ段階のものは1本の帯にまとめて「、」でつなぐ。重いものを上に。添える一言は決めたものだけ。
+const LEVELS = [
+	{ level: "emergency", cls: "now-band now-band--emergency" },
+	{ level: "warning", cls: "now-band now-band--warning" },
+	{ level: "advisory", cls: "now-band now-band--advisory" },
+] as const;
+
+// 段階の正規化（emergency・warning 以外は注意報として扱う＝前の warningsHtml と同じ）
+const levelOf = (w: NowJson): string =>
+	w?.level === "emergency" || w?.level === "warning" ? w.level : "advisory";
+
+function bandNote(level: string, names: string[]): string {
+	if (level === "emergency") return "いますぐ、身の安全を守ってください。";
+	if (level === "warning" && names.includes("大雨警報"))
+		return "川や崖のそばには近づかないでください。";
+	if (level === "advisory" && names.includes("濃霧注意報"))
+		return "夜と朝の運転は、ゆっくりで。";
+	return "";
+}
+
+export function bandsHtml(warning: NowJson | null): string {
+	if (!warning) {
+		return `<p class="now-band-fail">警報・注意報の取得に失敗しました。</p>`;
+	}
+	const list: NowJson[] = Array.isArray(warning.warnings)
+		? warning.warnings
+		: [];
+	if (list.length === 0) return "";
+	return LEVELS.map(({ level, cls }) => {
+		const names = list
+			.filter((w) => levelOf(w) === level)
+			.map((w) => String(w.name ?? w.text ?? `コード ${w.code ?? "—"}`));
+		if (names.length === 0) return "";
+		const uniq = [...new Set(names)];
+		const head = `${uniq.join("、")}が出ています`;
+		const note = bandNote(level, uniq);
+		if (level === "advisory") {
+			return `<p class="${cls}">${escapeHtml(head)}${note ? `。${escapeHtml(note)}` : ""}</p>`;
+		}
+		return `<div class="${cls}" role="alert"><strong>${escapeHtml(head)}</strong>${note ? escapeHtml(note) : ""}</div>`;
+	}).join("");
+}
+
+// ── 5. 週間天気予報（明日から7日分）──────────────────────────────
+// weekly の値が無い日は、同じ日付の frames の値で補う。それも無ければ「—」。
+export function weekHtml(forecast: NowJson | null, today: string): string {
+	const weekly: NowJson[] = Array.isArray(forecast?.weekly)
+		? forecast.weekly
+		: [];
+	const frames: NowJson[] = Array.isArray(forecast?.frames)
+		? forecast.frames
+		: [];
+	const byDate = (arr: NowJson[], date: string) =>
+		arr.find((x) => x?.date === date) ?? null;
+	const pick = (w: NowJson | null, f: NowJson | null, k: string) =>
+		w?.[k] ?? f?.[k] ?? null;
+
+	let out = "";
+	for (let i = 1; i <= 7; i++) {
+		const date = addDaysStr(today, i);
+		const w = byDate(weekly, date);
+		const f = byDate(frames, date);
+		const dow = dowOf(date);
+		const iconKey = w?.icon_key ?? f?.icon_key ?? null;
+		const label = (w?.icon_key ? w?.weather_text : f?.weather_text) ?? null;
+		const max = pick(w, f, "temp_max");
+		const min = pick(w, f, "temp_min");
+		const pop = pick(w, f, "pop");
+		const icon = iconHtml(iconKey, 66, { label });
+		out +=
+			`<div class="now-day${dow === 0 || dow === 6 ? " now-day--weekend" : ""}">` +
+			`<p class="now-day-d">${Number(date.slice(8))}</p>` +
+			`<p class="now-day-w">${DOW[dow]}</p>` +
+			`<div class="now-day-icon">${icon || '<span aria-hidden="true">—</span>'}</div>` +
+			`<p class="now-day-hi">${max != null ? `${escapeHtml(String(max))}℃` : "—"}</p>` +
+			`<p class="now-day-lo">${min != null ? `${escapeHtml(String(min))}℃` : "—"}</p>` +
+			`<p class="now-day-pop">${pop != null ? `${escapeHtml(String(pop))}%` : "—"}</p>` +
+			`</div>`;
+	}
+	return out;
+}
+
+// ── 近くの街の気温（東京・埼玉・宇都宮）────────────────────────
 const CITY_ORDER = [
 	{ key: "amedas_tokyo", label: "東京" },
 	{ key: "amedas_saitama", label: "埼玉" },
@@ -55,7 +276,9 @@ export function citiesHtml(current: NowJson | null): string {
 	for (const { key, label } of CITY_ORDER) {
 		const st = current?.stations?.[key];
 		const name = escapeHtml(st?.label ?? label);
-		const icon = st?.icon_key ? iconHtml(st.icon_key, 66) : "";
+		const icon = st?.icon_key
+			? iconHtml(st.icon_key, 66, { label: st?.weather?.text ?? null })
+			: "";
 		const temp =
 			st?.temp_c != null
 				? `${st.temp_c.toFixed(1)}<span class="text-xs text-zinc-400"> ℃</span>`
@@ -74,78 +297,39 @@ export function citiesHtml(current: NowJson | null): string {
 	return out;
 }
 
-// ── 警報・注意報 ──────────────────────────────────────────────
-function styleByLevel(level: string): string {
-	switch (level) {
-		case "emergency":
-			return "border-2 border-purple-600 bg-purple-50 text-purple-800 font-semibold";
-		case "warning":
-			return "border border-red-400 bg-red-50 text-red-700";
-		default: // advisory
-			return "border border-amber-400 bg-amber-50 text-amber-700";
-	}
-}
-
-function levelRank(level: string): number {
-	return level === "emergency" ? 0 : level === "warning" ? 1 : 2;
-}
-
-export function warningsHtml(warning: NowJson | null): string {
-	if (!warning) {
-		return `<p class="text-zinc-500">警報・注意報の取得に失敗しました。</p>`;
-	}
-	const warnings: NowJson[] = Array.isArray(warning.warnings)
-		? warning.warnings
-		: [];
-	if (warnings.length === 0) {
-		return `<p class="text-zinc-500">現在、発表中の警報・注意報はありません。</p>`;
-	}
-	const sorted = [...warnings].sort(
-		(a, b) => levelRank(a.level) - levelRank(b.level),
-	);
-	return sorted
-		.map((w) => {
-			const lv = String(w.level ?? "advisory");
-			const text = escapeHtml(w.name ?? w.text ?? `コード ${w.code ?? "—"}`);
-			return `<span class="mr-2 mb-2 inline-block px-3 py-1 text-xs ${styleByLevel(lv)}">${text}</span>`;
-		})
-		.join("");
-}
-
-// ── 週間予報 ─────────────────────────────────────────────────
-// weekly[0]=明日は直近枠と重複するため描画しない。slice 起点は frames 数に連動：
-// 3枠（明後日まで直近表示）→ slice(2)／2枠・frames無 → slice(1)。
-export function weeklyStartIndex(forecast: NowJson | null): number {
-	const frames = Array.isArray(forecast?.frames) ? forecast.frames : null;
-	return frames && frames.length === 3 ? 2 : 1;
-}
-
-export function weeklyHtml(forecast: NowJson | null): string {
-	const weekly: NowJson[] = Array.isArray(forecast?.weekly)
-		? forecast.weekly
-		: [];
-	const start = weeklyStartIndex(forecast);
-	if (weekly.length <= start) return "";
-
-	return weekly
-		.slice(start)
-		.map((day) => {
-			const icon = day.icon_key ? iconHtml(day.icon_key, 44) : "";
-			const pop = day.pop != null ? `${day.pop}%` : "—";
-			const max = day.temp_max != null ? `${day.temp_max}°` : "—";
-			const min = day.temp_min != null ? `${day.temp_min}°` : "—";
-			const age = getMoonAge(parseLocalDate(day.date));
+// ── 日の出・日の入りと暦（今日・あす・あさって）・週間の月齢 ──────────
+export function koyomiHtml(today: string): string {
+	const days = [0, 1, 2].map((i) => addDaysStr(today, i));
+	const names = ["今日", "あす", "あさって"];
+	const cards = days
+		.map((date, i) => {
+			const d = parseLocalDate(date);
+			const sun = getSunTimes(d);
+			const k = getKoyomi(d);
 			return (
-				`<div class="shrink-0 border border-zinc-200 bg-white p-3 text-center" style="width: 96px;">` +
-				`<p class="text-xs text-zinc-500">${escapeHtml(fmtDate(day.date))}</p>` +
-				`<div class="my-2 flex h-11 items-center justify-center">${icon}</div>` +
-				`<p class="text-xs text-zinc-500">${escapeHtml(pop)}</p>` +
-				`<p class="mt-1 text-xs"><span class="text-red-500">${escapeHtml(max)}</span> / <span class="text-blue-500">${escapeHtml(min)}</span></p>` +
-				`<p class="mt-1.5 flex items-center justify-center gap-1 text-[10px] text-zinc-400">${moonPhaseSvg(age, 12)}<span>月齢${age.toFixed(0)}</span></p>` +
+				`<div>` +
+				`<p class="font-semibold text-zinc-800">${names[i]} ${escapeHtml(fmtDate(date))}</p>` +
+				(sun
+					? `<p class="mt-1">日の出 ${escapeHtml(sun.rise)} ／ 日の入 ${escapeHtml(sun.set)}</p>`
+					: "") +
+				`<p class="mt-0.5">二十四節気：${escapeHtml(k.solarTerm)}</p>` +
+				`<p class="mt-0.5">七十二候：${escapeHtml(k.ko.name)}（${escapeHtml(k.ko.yomi)}）</p>` +
 				`</div>`
 			);
 		})
 		.join("");
+	const moons = [1, 2, 3, 4, 5, 6, 7]
+		.map((i) => {
+			const date = addDaysStr(today, i);
+			const age = getMoonAge(parseLocalDate(date));
+			return `<li class="flex items-center gap-1.5">${escapeHtml(fmtDate(date))} ${moonPhaseSvg(age, 14)}<span>月齢${age.toFixed(0)}</span></li>`;
+		})
+		.join("");
+	return (
+		`<div class="grid gap-5 sm:grid-cols-3">${cards}</div>` +
+		`<p class="mt-6 font-semibold text-zinc-800">週間の月齢</p>` +
+		`<ul class="mt-2 flex flex-wrap gap-x-6 gap-y-2">${moons}</ul>`
+	);
 }
 
 // ── 気温推移の数値表 ───────────────────────────────────────────
