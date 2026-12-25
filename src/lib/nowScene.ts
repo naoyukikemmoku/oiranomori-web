@@ -55,7 +55,8 @@ export function isDark(nowMs: number): boolean {
 /**
  * 場面を決める。上から順に当てはめる。
  * 1. 今の天気（受付の icon_key）が now_snow → 雪。now_rain / now_thunder → 雨
- * 2. 今日の予報（frames[0]）の icon_key が jma_4xx → 雪。jma_3xx → 雨
+ * 2. 今日の予報（frames[0]）の pop が 50 以上のときだけ、icon_key が jma_4xx → 雪。jma_3xx → 雨
+ *    （pop が 50 未満・無いときは当てはめず 3 へ）
  * 3. 日の入りの60分前〜30分後 → 夕方
  * 4. 日の入りの30分後〜日の出 → 夜
  * 5. 今の天気が now_clear / now_partly → 晴れの昼。それ以外 → くもりの昼
@@ -73,8 +74,12 @@ export function decideScene(
 		? forecast.frames[0]
 		: forecast?.today;
 	const fKey: string = f0?.icon_key ?? "";
-	if (/^jma_4\d\d$/.test(fKey)) return "snow";
-	if (/^jma_3\d\d$/.test(fKey)) return "rain";
+	// 予報の雪・雨は、降水確率が数値で 50 以上のときだけ（雨が上がったあとも雨の画面のままにしない）
+	const pop = typeof f0?.pop === "number" ? f0.pop : null;
+	if (pop !== null && pop >= 50) {
+		if (/^jma_4\d\d$/.test(fKey)) return "snow";
+		if (/^jma_3\d\d$/.test(fKey)) return "rain";
+	}
 
 	const sun = sunMinutes(jstDate(nowMs));
 	if (sun) {

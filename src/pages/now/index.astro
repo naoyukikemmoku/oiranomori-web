@@ -66,6 +66,11 @@ const today = jstDate(nowMs);
 
 // 場面（色・写真・文の組）。ブラウザで最新に直す（切り替わっても高さは動かない）
 const scene: NowScene = decideScene(snap.current, snap.forecast, nowMs);
+// ビルド時の今日の予報の降水確率（場面の決め直しで、forecast.php が読めなかったときに使う）。無い・null は空文字
+const buildF0PopRaw = Array.isArray(snap.forecast?.frames)
+	? snap.forecast.frames[0]?.pop
+	: snap.forecast?.today?.pop;
+const buildF0Pop = typeof buildF0PopRaw === "number" ? String(buildF0PopRaw) : "";
 const palette = paletteOf(scene);
 const severe = hasSevereWarning(snap.warning);
 const winter = isWinterSeason(today);
@@ -249,6 +254,7 @@ const DESCRIPTION =
       data-palette={palette}
       data-now-key={uketsuke?.icon_key ?? ""}
       data-f0-key={(Array.isArray(snap.forecast?.frames) ? snap.forecast.frames[0]?.icon_key : snap.forecast?.today?.icon_key) ?? ""}
+      data-f0-pop={buildF0Pop}
     >
 
       {/* ═══ 1. 写真と今の天気 ═══ */}
@@ -825,6 +831,10 @@ const DESCRIPTION =
     // SVG には hidden プロパティが無いので、属性で切り替える
     const setHidden = (el: Element | null, h: boolean) => { if (el) el.toggleAttribute("hidden", h); };
     const root = getEl("now-root") as HTMLElement;
+    // ビルド時の今日の予報（アイコンと降水確率）。空文字の降水確率は「無い」＝null で渡し、0 と区別する
+    const buildForecast = () => ({
+      frames: [{ icon_key: root.dataset.f0Key, pop: root.dataset.f0Pop ? Number(root.dataset.f0Pop) : null }],
+    });
 
     // ブロック別の取得時刻注記を更新する（data-stamp 属性で対応付け）。prefix は注記の頭の語
     function touchStamp(key: string, iso?: string | null): void {
@@ -1485,7 +1495,7 @@ const DESCRIPTION =
       applyScene(
         decideScene(
           current ?? { stations: { uketsuke: { icon_key: root.dataset.nowKey } } },
-          forecast ?? { frames: [{ icon_key: root.dataset.f0Key }] },
+          forecast ?? buildForecast(),
           Date.now(),
         ),
         warning ? hasSevereWarning(warning) : severe,
@@ -1508,7 +1518,7 @@ const DESCRIPTION =
     applyScene(
       decideScene(
         { stations: { uketsuke: { icon_key: root.dataset.nowKey } } },
-        { frames: [{ icon_key: root.dataset.f0Key }] },
+        buildForecast(),
         Date.now(),
       ),
       severe,
