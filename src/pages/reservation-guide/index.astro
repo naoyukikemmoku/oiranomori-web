@@ -112,7 +112,7 @@ const icons = {
 };
 
 const h2MainCls =
-	"rg-serif text-[22px] font-semibold leading-[1.5] text-[#202f29] md:text-[26px]";
+	"rg-serif [word-break:auto-phrase] text-[22px] font-semibold leading-[1.5] text-[#202f29] max-[359px]:leading-[1.35] md:text-[26px]";
 const h2Cls =
 	"text-[18px] font-bold leading-[1.6] tracking-[0.02em] text-[#202f29]";
 const sectionCls = "mt-7 scroll-mt-32 border-t border-[#dce3db] pt-7";
@@ -121,7 +121,7 @@ const noteCls = "text-[13px] leading-[1.7] text-[#58665e] md:text-[14px]";
 const linkCls =
 	"text-[#18563e] underline underline-offset-4 transition hover:opacity-80";
 const listCls = "divide-y divide-[#dce3db] border-y border-[#dce3db]";
-const termCls = "text-[#58665e]";
+const termCls = "text-[#58665e] [word-break:auto-phrase]";
 const priceRowCls =
 	"grid grid-cols-[6.5rem_1fr] gap-4 py-3.5 sm:grid-cols-[14rem_1fr]";
 const rowCls = "grid gap-x-4 gap-y-0.5 py-3.5 sm:grid-cols-[14rem_1fr]";
@@ -193,7 +193,7 @@ const entryIconCls = "h-6 w-6 shrink-0 md:h-7 md:w-7";
 
   <div data-guide-root>
     {/* 目的別の入口。初めの2つはこのページの中の切り替え（JS が無ければ、下の節へのふつうのリンク）、3つ目は別のページ */}
-    <nav class="mb-4 grid grid-cols-3 border-b border-[#dce3db] md:mb-9" aria-label="目的から選ぶ">
+    <nav class="mb-4 max-[359px]:mb-2 grid grid-cols-3 border-b border-[#dce3db] md:mb-9" aria-label="目的から選ぶ">
       <a href="#steps" class={entryCls} data-guide-tab="new"><svg {...iconAttrs} class={entryIconCls} set:html={icons.calendar} /><span>これから予約</span></a>
       <a href="#change" class={entryCls} data-guide-tab="manage"><svg {...iconAttrs} class={entryIconCls} set:html={icons.document} /><span><span class="inline-block">確認・変更・</span><span class="inline-block">キャンセル</span></span></a>
       <a id="prepare" href="/portal-guide/" class={`${entryCls} scroll-mt-32`}><svg {...iconAttrs} class={entryIconCls} set:html={icons.tent} /><span>来場の準備<span aria-hidden="true" class="link-arrow">&nbsp;→</span></span></a>
@@ -263,11 +263,12 @@ const entryIconCls = "h-6 w-6 shrink-0 md:h-7 md:w-7";
         </div>
       </div>
 
-      <div class={sectionCls}>
-        <p class={textCls}>
+      <section class={sectionCls}>
+        <h2 class={h2Cls}>満室のとき</h2>
+        <p class={`mt-2 ${textCls}`}>
           希望の日が満室のときは、予約画面でキャンセル待ちに登録できます。空きが出ると、メールでお知らせが届きます。
         </p>
-      </div>
+      </section>
 
       <section id="early" class={sectionCls}>
         <h2 class={h2Cls}>アーリーチェックインは無料です</h2>
@@ -386,15 +387,15 @@ const entryIconCls = "h-6 w-6 shrink-0 md:h-7 md:w-7";
         <h2 class={h2MainCls}>予約の確認・変更・キャンセル</h2>
         <p class={`mt-2 ${textCls}`}>ご予約に使ったサイトで手続きします。</p>
 
-        <div class="mt-4 rounded-lg bg-[#f0f5f0] px-4 py-5 md:px-6">
+        <div class="mt-4 rounded-lg bg-[#f0f5f0] px-4 py-5 max-[359px]:mt-2 max-[359px]:pt-3.5 md:px-6">
           <h3 class={h2Cls}>公式サイトで予約した方</h3>
-          <p class={`mt-2 ${textCls}`}>
-            予約完了メールのリンクから、予約の内容を開けます。予約番号とメールアドレスでも確認できます。
-          </p>
-          <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+          <div class="mt-3 flex flex-col gap-3 max-[359px]:mt-2 max-[359px]:gap-2 sm:flex-row">
             <a href={PROX_BOOKING_LOOKUP_URL} target="_blank" rel="noopener noreferrer" class={`${manageBtnCls} bg-[#18563e] text-white hover:bg-[#124330]`} data-cta="manage-official"><span>予約番号で確認する<span aria-hidden="true" class="link-arrow">&nbsp;↗</span></span></a>
             <a href={PROX_MEMBER_LOGIN_URL} target="_blank" rel="noopener noreferrer" class={`${manageBtnCls} bg-white text-[#18563e] hover:bg-[#e7f1ea]`} data-cta="manage-member"><span>会員ログイン<span aria-hidden="true" class="link-arrow">&nbsp;↗</span></span></a>
           </div>
+          <p class={`mt-3 ${textCls}`}>
+            予約完了メールのリンクから、予約の内容を開けます。予約番号とメールアドレスでも確認できます。
+          </p>
         </div>
 
         <ul class={boxListCls}>
@@ -478,7 +479,8 @@ const entryIconCls = "h-6 w-6 shrink-0 md:h-7 md:w-7";
 <style>
   .rg {
     color: #202f29;
-    font-family: Arial, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans CJK JP", sans-serif;
+    font-family: Arial, "Hiragino Kaku Gothic ProN", "Yu Gothic Medium", "Yu Gothic", Meiryo, "Noto Sans CJK JP", sans-serif;
+    font-weight: 500;
     font-size: 15px;
     line-height: 1.8;
     letter-spacing: 0.02em;
@@ -561,6 +563,15 @@ const entryIconCls = "h-6 w-6 shrink-0 md:h-7 md:w-7";
     font-size: 26px;
     font-weight: 600;
     line-height: 1.4;
+  }
+
+  /* 360px 未満は「予約の確認・変更・キャンセル」が2行になる。開いた直後に「会員ログイン」が
+     固定の「予約する」に重ならないよう、帯を低くし、余白も詰める（max-[359px]: の付いた所） */
+  @media (max-width: 359px) {
+    .rg-hero-space,
+    .rg-hero {
+      height: 96px;
+    }
   }
 
   @media (min-width: 768px) {
