@@ -1,41 +1,42 @@
 ---
 import { Picture } from "astro:assets";
-import daytripHero from "../../assets/images/now_plan_daycamp.jpg";
 import deepHero from "../../assets/images/deepguide_hero.jpg";
-import lightHero from "../../assets/images/lightguide_field.jpg";
+import daytripHero from "../../assets/images/now_plan_daycamp.jpg";
+import lightHero from "../../assets/images/sites_hero.jpg";
 import Header from "../../components/Header.astro";
 import { PROX_SEARCH_URL } from "../../config/nav";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { icon } from "../../lib/reservePage";
 
 // プラン・部屋・料金・空き・テントの判定は、開いたときに App の口から読む（src/lib/reserve.ts）。ここには書かない。
-// 画面の動きは src/lib/reservePage.ts。
+// 画面の動きは src/lib/reservePage.ts。見た目は src/styles/global.css の ui- の部品だけで組み、ここには書かない（docs/tone_guide.md §12）。
 // 固定の「予約する」（ReserveCTA）と縦タブ（FloatingNav）は出さない。条件の入らない予約先と並ぶうえ、
 // スマホでは表の右端の金額に重なるため（PageLayout を使わず Header を直接組む）。
 
 const TITLE = "予約・空き状況・料金｜里山パーク おいらの森";
 const DESC =
-  "里山パークおいらの森の予約ページ。日程・人数・泊数を選ぶと、サイトごと・日ごとの税込合計と空き状況を表で比べられます。気になる日の金額から、そのまま予約手続きへ進めます。";
+	"里山パークおいらの森の予約ページ。日程・人数・泊数を選ぶと、サイトごと・日ごとの税込合計と空き状況を表で比べられます。気になる日の金額から、そのまま予約手続きへ進めます。";
 
 const heroes = [
-  { tab: "light", src: lightHero },
-  { tab: "deep", src: deepHero },
-  { tab: "daytrip", src: daytripHero },
+	{ tab: "light", src: lightHero },
+	{ tab: "deep", src: deepHero },
+	{ tab: "daytrip", src: daytripHero },
 ];
 const tabs = [
-  { tab: "light", label: "ライトフォレスト" },
-  { tab: "deep", label: "ディープフォレスト" },
-  { tab: "daytrip", label: "日帰り" },
-];
+	{ tab: "light", label: "ライトフォレスト", icon: "tent" },
+	{ tab: "deep", label: "ディープフォレスト", icon: "forest" },
+	{ tab: "daytrip", label: "日帰り", icon: "sun" },
+] as const;
 const filters = [
-  { id: "plan", label: "プラン" },
-  { id: "people", label: "ご利用人数" },
-  { id: "nights", label: "泊数" },
-  { id: "tent", label: "テント（任意）" },
-];
+	{ id: "plan", label: "プラン", icon: "map" },
+	{ id: "people", label: "ご利用人数", icon: "people" },
+	{ id: "nights", label: "泊数", icon: "moon" },
+	{ id: "tent", label: "テント（任意）", icon: "tent" },
+] as const;
 const related = [
-  { label: "予約ガイド", href: "/reservation-guide/" },
-  { label: "予約の確認・変更・キャンセル", href: "/reservation-guide/#change" },
-  { label: "現地の天気", href: "/now/" },
+	{ label: "予約ガイド", href: "/reservation-guide/" },
+	{ label: "予約の確認・変更・キャンセル", href: "/reservation-guide/#change" },
+	{ label: "現地の天気", href: "/now/" },
 ];
 ---
 
@@ -43,8 +44,8 @@ const related = [
 <BaseLayout title={TITLE} description={DESC} noindex lastUpdated="2026年12月">
   <Header />
 
-  <main class="rsv pt-[var(--header-height)] md:pt-16">
-    <div class="rsv-hero">
+  <main class="ui pt-[var(--header-height)] md:pt-16">
+    <div class="ui-band">
       {heroes.map((h, i) => (
         <div data-rsv-hero={h.tab} hidden={i > 0}>
           <Picture
@@ -58,62 +59,64 @@ const related = [
           />
         </div>
       ))}
-      <div class="rsv-hero__text">
-        <p>RESERVATION</p>
+      <div class="ui-band__text">
+        <p class="ui-band__en">RESERVATION</p>
         <h1>空き状況・料金・予約</h1>
       </div>
     </div>
 
     <div class="mx-auto max-w-6xl px-3 md:px-4">
-      <div class="rsv-tabs" role="group" aria-label="フィールドを選ぶ">
+      <div class="ui-tabs" role="group" aria-label="フィールドを選ぶ">
         {tabs.map((t, i) => (
-          <button type="button" data-do="tab" data-rsv-tab={t.tab} aria-pressed={i === 0 ? "true" : "false"} disabled>{t.label}</button>
+          <button type="button" data-do="tab" data-rsv-tab={t.tab} aria-pressed={i === 0 ? "true" : "false"} disabled><Fragment set:html={icon(t.icon, "ui-icon")} />{t.label}</button>
         ))}
       </div>
 
-      <div class="rsv-filters">
+      <div class="ui-fields">
         {filters.map((f) => (
-          <button type="button" id={`rsv-${f.id}`} class="rsv-filter" data-do={f.id} disabled>
-            <small>{f.label}</small>
-            <b>…</b>
+          <button type="button" id={`rsv-${f.id}`} class="ui-field" data-do={f.id} disabled>
+            <Fragment set:html={icon(f.icon, "ui-icon")} />
+            <span><small>{f.label}</small><b>…</b></span>
+            <Fragment set:html={icon("down", "ui-icon ui-icon--down")} />
           </button>
         ))}
       </div>
-      <p id="rsv-lead" class="rsv-lead"></p>
+      <p id="rsv-lead" class="ui-lead empty:hidden"></p>
 
-      <div class="rsv-period">
-        <button type="button" id="rsv-month" data-do="date" aria-label="表示する日付を選ぶ" disabled><b></b></button>
-        <div class="rsv-legend" aria-label="印の意味">
-          <span><svg class="rsv-sign is-available" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle></svg>空きあり</span>
-          <span><svg class="rsv-sign is-few" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 20H3Z"></path></svg>残りわずか</span>
-          <span><svg class="rsv-sign is-full" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"></path></svg>満室</span>
+      <div class="ui-period">
+        <button type="button" id="rsv-month" class="ui-month" data-do="date" aria-label="表示する日付を選ぶ" disabled><Fragment set:html={icon("date", "ui-icon")} /><b></b><Fragment set:html={icon("down", "ui-icon ui-icon--down")} /></button>
+        <div class="ui-legend" aria-label="印の意味">
+          <span><Fragment set:html={icon("available", "ui-sign is-available")} />空きあり</span>
+          <span><Fragment set:html={icon("few", "ui-sign is-few")} />残りわずか</span>
+          <span><Fragment set:html={icon("full", "ui-sign is-full")} />満室</span>
         </div>
-        <button type="button" id="rsv-prev" class="rsv-week" data-do="prev" disabled>前の週</button>
-        <button type="button" id="rsv-next" class="rsv-week" data-do="next" disabled>次の週</button>
+        <button type="button" id="rsv-prev" class="ui-move" data-do="prev" disabled><Fragment set:html={icon("left", "ui-icon")} />前の週</button>
+        <button type="button" id="rsv-next" class="ui-move" data-do="next" disabled>次の週<Fragment set:html={icon("right", "ui-icon")} /></button>
       </div>
 
-      <div id="rsv-board" class="rsv-board" aria-live="polite" aria-busy="true">
-        <p class="rsv-wait">空き状況と料金を読み込んでいます…</p>
+      <div id="rsv-board" class="ui-board" aria-live="polite" aria-busy="true">
+        <p class="ui-wait">空き状況と料金を読み込んでいます…</p>
         <noscript>
-          <p class="rsv-wait">この表の表示には JavaScript を使っています。<a class="rsv-link" href={PROX_SEARCH_URL}>予約画面を開く</a></p>
+          <p class="ui-wait">この表の表示には JavaScript を使っています。<a class="ui-link" href={PROX_SEARCH_URL}>予約画面を開く</a></p>
         </noscript>
       </div>
-      <p class="rsv-meta">写真で詳細を、金額で予約内容を確認できます。オプション料金は別途かかります。</p>
+      <p class="ui-meta">写真で詳細を、金額で予約内容を確認できます。オプション料金は別途かかります。</p>
 
-      <section class="rsv-consult" aria-labelledby="rsv-consult-title">
+      <section class="ui-ask" aria-labelledby="rsv-consult-title">
+        <Fragment set:html={icon("chat", "ui-icon")} />
         <div>
           <h2 id="rsv-consult-title">うちのテント、どこなら張れる？</h2>
           <p>日程、人数、テント名を伝えると、AIおいらがサイトを提案します。</p>
         </div>
-        <button type="button" class="rsv-outline" data-do="consult">LINEでAIおいらに相談</button>
+        <button type="button" class="ui-btn-line" data-do="consult">LINEでAIおいらに相談</button>
       </section>
 
-      <ul class="rsv-related">
-        {related.map((r) => <li><a class="rsv-link" href={r.href}>{r.label}</a></li>)}
+      <ul class="ui-links">
+        {related.map((r) => <li><a class="ui-link" href={r.href}>{r.label}</a></li>)}
       </ul>
     </div>
 
-    <dialog id="rsv-sheet" class="rsv-sheet" aria-labelledby="rsv-sheet-title"></dialog>
+    <dialog id="rsv-sheet" class="ui-sheet" aria-labelledby="rsv-sheet-title"></dialog>
   </main>
 </BaseLayout>
 
@@ -122,804 +125,3 @@ const related = [
 
   initReservePage();
 </script>
-
-{/* 表と枠は JS が書くので、この <style> は is:global にし、名前はすべて rsv- で始める */}
-<style is:global>
-  .rsv {
-    --rsv-ink: #26332a;
-    --rsv-green: #2f6b27;
-    --rsv-sub: #5a665d;
-    --rsv-rule: #dbe1d9;
-    --rsv-ground: #f4f6f1;
-    --rsv-room: 6.75rem;
-    color: var(--rsv-ink);
-  }
-  .rsv [hidden] {
-    display: none !important;
-  }
-  .rsv button:not(:disabled) {
-    cursor: pointer;
-  }
-  .rsv svg {
-    flex: none;
-  }
-
-  /* 最初の写真 */
-  .rsv-hero {
-    position: relative;
-    height: clamp(170px, 24vw, 340px);
-    overflow: hidden;
-    background: var(--forest-700);
-  }
-  .rsv-hero img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 62%;
-  }
-  .rsv-hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgb(10 20 14 / 0.72), rgb(10 20 14 / 0.12) 75%);
-  }
-  .rsv-hero__text {
-    position: absolute;
-    z-index: 1;
-    inset: auto 0 0;
-    max-width: 72rem;
-    margin: auto;
-    padding: 0 1rem clamp(1rem, 2.4vw, 2rem);
-    color: #fff;
-  }
-  .rsv-hero__text p {
-    font-size: 0.7rem;
-    letter-spacing: 0.26em;
-  }
-  .rsv-hero__text h1 {
-    margin-top: 0.15rem;
-    font-size: clamp(1.55rem, 3.2vw, 2.5rem);
-    font-weight: 600;
-    line-height: 1.5;
-    color: #fff;
-  }
-
-  /* タブ */
-  .rsv-tabs {
-    display: flex;
-    border-bottom: 1px solid var(--rsv-rule);
-  }
-  .rsv-tabs button {
-    flex: 1 1 auto;
-    min-height: 3.5rem;
-    margin-bottom: -1px;
-    border-bottom: 3px solid transparent;
-    color: var(--rsv-sub);
-    font-weight: 600;
-    font-size: 0.8rem;
-    letter-spacing: 0;
-    white-space: nowrap;
-  }
-  .rsv-tabs button[aria-pressed="true"] {
-    border-color: var(--rsv-green);
-    color: var(--rsv-green);
-  }
-
-  /* 条件 */
-  .rsv-filters {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 1.25rem;
-  }
-  .rsv-filter {
-    position: relative;
-    min-width: 0;
-    padding: 0.6rem 1.25rem 0.55rem 0;
-    border-bottom: 1px solid var(--rsv-rule);
-    text-align: left;
-  }
-  .rsv-filter small,
-  .rsv-filter b {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .rsv-filter small {
-    font-size: 0.75rem;
-    line-height: 1.5;
-    color: var(--rsv-sub);
-  }
-  .rsv-filter b {
-    font-size: 0.95rem;
-    font-weight: 600;
-    line-height: 1.6;
-    letter-spacing: 0.02em;
-  }
-  /* プランとテントの名前は長いので、スマホでは1段を使って見せる */
-  #rsv-plan,
-  #rsv-tent {
-    grid-column: 1 / -1;
-  }
-  #rsv-plan b {
-    white-space: normal;
-  }
-  .rsv-filter:not(:disabled)::after,
-  #rsv-month:not(:disabled)::after {
-    content: "";
-    width: 0.5rem;
-    height: 0.5rem;
-    border: solid var(--rsv-green);
-    border-width: 0 1.5px 1.5px 0;
-    transform: rotate(45deg);
-  }
-  .rsv-filter:not(:disabled)::after {
-    position: absolute;
-    right: 0.35rem;
-    bottom: 1.15rem;
-  }
-  .rsv-lead {
-    min-height: 1.7em;
-    margin-top: 0.8rem;
-    font-size: 0.85rem;
-    line-height: 1.7;
-    color: var(--rsv-sub);
-  }
-
-  /* 年月・印・週の送り */
-  .rsv-period {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin: 1.4rem 0 0.7rem;
-  }
-  #rsv-month {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    min-height: 2.75rem;
-    margin-right: auto;
-    padding-right: 0.5rem;
-    font-size: 1.2rem;
-    letter-spacing: 0.02em;
-  }
-  #rsv-month::after {
-    margin-top: -0.3rem;
-  }
-  .rsv-legend {
-    order: 4;
-    display: flex;
-    gap: 1rem;
-    width: 100%;
-    font-size: 0.75rem;
-    letter-spacing: 0;
-    color: var(--rsv-sub);
-  }
-  .rsv-legend span {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-  }
-  .rsv-week {
-    min-height: 2.75rem;
-    padding: 0 0.85rem;
-    border-radius: 999px;
-    background: var(--rsv-ground);
-    color: var(--rsv-green);
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
-  .rsv-week:disabled {
-    opacity: 0.45;
-  }
-  .rsv-sign {
-    width: 0.95rem;
-    height: 0.95rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    color: #2b7a4b;
-  }
-  .rsv-sign.is-few {
-    color: #b5661a;
-  }
-  .rsv-sign.is-full {
-    color: #7d877f;
-  }
-
-  /* 表。スマホは部屋の列を左に固定し、右端の日が途中で切れる幅にして、続きがあると分かるようにする */
-  .rsv-board {
-    container-type: inline-size;
-    min-height: 26rem;
-  }
-  .rsv-scroll {
-    /* 表の中の読み上げ用の隠し文字（sr-only）の置き場所をこの枠の中に収める。無いとページの幅が広がる */
-    position: relative;
-    overflow-x: auto;
-    border-block: 1px solid var(--rsv-rule);
-    overscroll-behavior-x: contain;
-  }
-  .rsv-table {
-    --day: max(4.4rem, calc((100cqw - var(--rsv-room)) / 3.45));
-    width: calc(var(--rsv-room) + var(--day) * 7);
-    table-layout: fixed;
-    border-collapse: separate;
-    border-spacing: 0;
-    line-height: 1.35;
-    letter-spacing: 0;
-  }
-  .rsv-table th,
-  .rsv-table td {
-    width: var(--day);
-    padding: 0;
-    border-bottom: 1px solid var(--rsv-rule);
-    text-align: center;
-    vertical-align: middle;
-  }
-  .rsv-table tbody tr:last-child > * {
-    border-bottom: 0;
-  }
-  .rsv-table td + td {
-    border-left: 1px solid #edf0eb;
-  }
-  .rsv-table tr > :first-child {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    width: var(--rsv-room);
-    border-right: 1px solid var(--rsv-rule);
-    background: #fff;
-  }
-  .rsv-table thead th,
-  .rsv-table thead tr > :first-child {
-    height: 3.4rem;
-    background: var(--rsv-ground);
-    font-size: 0.95rem;
-    font-weight: 600;
-  }
-  .rsv-table thead th span {
-    display: block;
-    font-size: 0.75rem;
-  }
-  .rsv-table .sat {
-    color: #2d5f8f;
-  }
-  .rsv-table .sun {
-    color: #a84535;
-  }
-  .rsv-table thead .rsv-corner {
-    font-size: 0.7rem;
-    white-space: nowrap;
-  }
-  .rsv-corner small {
-    display: block;
-    font-size: 0.68rem;
-    font-weight: 400;
-    color: var(--rsv-sub);
-  }
-  .rsv-room {
-    display: block;
-    width: 100%;
-    padding: 0.5rem 0.4rem;
-    text-align: left;
-  }
-  .rsv-room img {
-    width: 100%;
-    height: 3.2rem;
-    margin-bottom: 0.3rem;
-    object-fit: cover;
-  }
-  .rsv-room b {
-    font-size: 0.8rem;
-    font-weight: 600;
-  }
-  .rsv-info {
-    display: inline-block;
-    width: 0.8rem;
-    height: 0.8rem;
-    margin-left: 0.2rem;
-    vertical-align: -0.1rem;
-    color: #6d7a70;
-  }
-  .rsv-room em {
-    display: block;
-    font-size: 0.72rem;
-    font-style: normal;
-    font-weight: 600;
-    color: var(--rsv-green);
-  }
-  .rsv-room em small {
-    display: block;
-    font-size: 0.68rem;
-    font-weight: 400;
-  }
-  .rsv-room em.is-check {
-    color: #96520f;
-  }
-  .rsv-room em.is-narrow,
-  .rsv-why {
-    color: #6a6f6b;
-  }
-  .rsv-why {
-    display: block;
-    font-size: 0.68rem;
-    font-weight: 400;
-  }
-  .rsv-table .is-recommended > * {
-    background: #eef5ea;
-  }
-  .rsv-cell,
-  .rsv-none > span {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.3rem;
-    width: 100%;
-    min-height: 5.4rem;
-    padding: 0.25rem 0.1rem;
-  }
-  .rsv-cell b {
-    font-size: 0.95rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .rsv-cell small {
-    font-size: 0.65rem;
-    letter-spacing: -0.03em;
-    color: var(--rsv-sub);
-  }
-  .rsv-none {
-    background: #fafbf9;
-    font-size: 0.75rem;
-    color: #667068;
-  }
-  .rsv-none b {
-    font-weight: 400;
-  }
-  .is-narrow .rsv-sign {
-    color: #8b938d;
-  }
-  .rsv-table .rsv-same > span {
-    position: sticky;
-    left: var(--rsv-room);
-    width: calc(100cqw - var(--rsv-room));
-  }
-  .rsv-same small {
-    display: block;
-    font-size: 0.75rem;
-  }
-  .rsv-blank {
-    opacity: 0.35;
-  }
-  .rsv-blank::before {
-    content: "…";
-  }
-  .rsv-wait {
-    padding: 3rem 0;
-    text-align: center;
-    font-size: 0.9rem;
-    color: var(--rsv-sub);
-  }
-  .rsv-error {
-    padding: 3rem 0;
-    text-align: center;
-    font-size: 0.95rem;
-  }
-  .rsv-error > div {
-    max-width: 20rem;
-    margin: 1.2rem auto 0;
-  }
-  .rsv-guide {
-    display: block;
-    margin-bottom: 0.7rem;
-    text-align: left;
-    font-size: 0.9rem;
-    line-height: 1.7;
-    font-weight: 600;
-    color: var(--rsv-green);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-  .rsv-meta {
-    margin-top: 0.7rem;
-    font-size: 0.78rem;
-    line-height: 1.7;
-    color: var(--rsv-sub);
-  }
-
-  /* 相談・関連 */
-  .rsv-consult {
-    margin: 2.5rem 0 1.5rem;
-    padding: 1.5rem 0;
-    border-block: 1px solid var(--rsv-rule);
-  }
-  .rsv-consult h2 {
-    font-size: 1.1rem;
-    font-weight: 600;
-  }
-  .rsv-consult p {
-    margin-top: 0.2rem;
-    font-size: 0.85rem;
-    color: var(--rsv-sub);
-  }
-  .rsv-related {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.2rem 1.6rem;
-    margin-bottom: 3rem;
-  }
-  .rsv-related .rsv-link {
-    margin: 0;
-  }
-
-  /* ボタンとリンク */
-  .rsv-primary,
-  .rsv-outline {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    min-height: 3.1rem;
-    margin-top: 1.1rem;
-    padding: 0.4rem 1.2rem;
-    border-radius: 999px;
-    font-weight: 600;
-    font-size: 0.95rem;
-  }
-  .rsv-primary {
-    background: var(--forest-600);
-    color: #fff;
-  }
-  .rsv-outline {
-    background: var(--rsv-ground);
-    color: var(--rsv-green);
-  }
-  .rsv-link {
-    display: inline-block;
-    margin-top: 0.8rem;
-    padding: 0.4rem 0;
-    font-size: 0.88rem;
-    color: var(--rsv-green);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-
-  /* 枠 */
-  html:has(.rsv-sheet[open]) {
-    overflow: hidden;
-  }
-  .rsv-sheet {
-    width: 100%;
-    max-width: 100%;
-    max-height: 90dvh;
-    margin: auto 0 0;
-    padding-bottom: env(safe-area-inset-bottom);
-    overflow-y: auto;
-    background: #fff;
-    color: var(--rsv-ink);
-  }
-  .rsv-sheet::backdrop {
-    background: rgb(12 26 18 / 0.62);
-  }
-  .rsv-cap {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.7rem 1rem 0.6rem 1.25rem;
-    background: #fff;
-    border-bottom: 1px solid var(--rsv-rule);
-  }
-  .rsv-cap h2 {
-    font-size: 1.05rem;
-    font-weight: 600;
-  }
-  .rsv-round {
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: 50%;
-    background: var(--rsv-ground);
-    color: var(--rsv-green);
-  }
-  .rsv-round:disabled {
-    opacity: 0.35;
-  }
-  .rsv-round svg,
-  .rsv-choice svg {
-    width: 1.1rem;
-    height: 1.1rem;
-  }
-  .rsv-inside {
-    padding: 1rem 1.25rem 1.5rem;
-  }
-  .rsv-inside h3 {
-    margin-top: 1rem;
-    font-size: 1.05rem;
-    font-weight: 600;
-    line-height: 1.6;
-  }
-  .rsv-inside > .rsv-link {
-    display: block;
-    margin-inline: auto;
-  }
-  .rsv-text {
-    margin-top: 0.4rem;
-    font-size: 0.9rem;
-    line-height: 1.8;
-  }
-  .rsv-choice {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    width: 100%;
-    min-height: 3.4rem;
-    padding: 0.7rem 0.1rem;
-    border-bottom: 1px solid var(--rsv-rule);
-    text-align: left;
-    font-size: 0.95rem;
-    font-weight: 600;
-    line-height: 1.6;
-  }
-  .rsv-choice[aria-pressed="true"] {
-    color: var(--rsv-green);
-  }
-  .rsv-choice small,
-  .rsv-step small {
-    display: block;
-    font-size: 0.78rem;
-    font-weight: 400;
-    color: var(--rsv-sub);
-  }
-  .rsv-step {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.6rem 0;
-    border-bottom: 1px solid var(--rsv-rule);
-  }
-  .rsv-step > span {
-    margin-right: auto;
-    font-weight: 600;
-  }
-  .rsv-step output {
-    width: 2rem;
-    text-align: center;
-    font-size: 1.1rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .rsv-input {
-    display: block;
-    width: 100%;
-    margin-top: 0.3rem;
-    padding: 0.7rem 0.8rem;
-    border: 1px solid #a9b7ab;
-    border-radius: 6px;
-    background: #fff;
-    font-size: 1rem;
-    line-height: 1.7;
-  }
-  .rsv-photo {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-  }
-  .rsv-photos {
-    display: flex;
-    gap: 0.5rem;
-    margin-inline: -1.25rem;
-    padding-inline: 1.25rem;
-    scroll-padding-inline: 1.25rem;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-  }
-  .rsv-photos img {
-    flex: none;
-    width: 92%;
-    height: auto;
-    aspect-ratio: 3 / 2;
-    object-fit: cover;
-    scroll-snap-align: start;
-  }
-  .rsv-photos img:only-child {
-    width: 100%;
-  }
-  .rsv-bill {
-    margin-top: 1rem;
-    border-block: 1px solid var(--rsv-rule);
-    padding: 0.5rem 0;
-  }
-  .rsv-bill > div,
-  .rsv-total {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.3rem 0;
-    font-size: 0.92rem;
-  }
-  .rsv-bill small {
-    display: block;
-    font-size: 0.74rem;
-    line-height: 1.6;
-    color: var(--rsv-sub);
-  }
-  .rsv-bill dd,
-  .rsv-total strong {
-    font-variant-numeric: tabular-nums;
-  }
-  .rsv-total {
-    margin-top: 0.4rem;
-    font-weight: 600;
-  }
-  .rsv-total strong {
-    font-size: 1.55rem;
-    line-height: 1.4;
-  }
-  .rsv-note {
-    margin-top: 0.8rem;
-    padding-left: 0.8rem;
-    border-left: 3px solid #c08a3e;
-    font-size: 0.88rem;
-    line-height: 1.7;
-  }
-  .rsv-note .rsv-link {
-    margin-top: 0;
-  }
-  .rsv-months {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .rsv-days {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    margin-top: 0.7rem;
-    text-align: center;
-    letter-spacing: 0;
-  }
-  .rsv-days > * {
-    min-height: 2.75rem;
-    line-height: 2.75rem;
-  }
-  .rsv-days span {
-    font-size: 0.8rem;
-    color: var(--rsv-sub);
-  }
-  .rsv-days .sat {
-    color: #2d5f8f;
-  }
-  .rsv-days .sun {
-    color: #a84535;
-  }
-  .rsv-days button:disabled {
-    opacity: 0.35;
-  }
-  .rsv-days button[aria-pressed="true"] {
-    border-radius: 50%;
-    background: var(--forest-600);
-    color: #fff;
-  }
-
-  @media (hover: hover) {
-    .rsv-cell:hover {
-      background: #e2eedc;
-    }
-    .rsv-room:hover b,
-    .rsv-choice:hover,
-    .rsv-filter:not(:disabled):hover b {
-      color: var(--rsv-green);
-    }
-    .rsv-primary:hover {
-      background: var(--forest-700);
-    }
-  }
-
-  @media (min-width: 768px) {
-    .rsv {
-      --rsv-room: 11.5rem;
-    }
-    .rsv-tabs button {
-      min-height: 4.2rem;
-      font-size: 1.05rem;
-    }
-    .rsv-filters {
-      display: flex;
-      column-gap: 2rem;
-      margin-top: 0.6rem;
-    }
-    .rsv-filter {
-      flex: 1 1 0;
-    }
-    #rsv-plan {
-      flex-grow: 2.4;
-    }
-    .rsv-legend {
-      order: 0;
-      width: auto;
-      margin-right: 1rem;
-      font-size: 0.82rem;
-    }
-    #rsv-month {
-      font-size: 1.4rem;
-    }
-    /* 7日ぶんを横に送らずに収める */
-    .rsv-table {
-      --day: calc((100cqw - var(--rsv-room)) / 7);
-    }
-    .rsv-table thead th span {
-      display: inline;
-      margin-left: 0.15rem;
-    }
-    .rsv-table thead .rsv-corner {
-      padding-left: 0.8rem;
-      text-align: left;
-      font-size: 0.95rem;
-    }
-    .rsv-corner small {
-      font-size: 0.78rem;
-    }
-    .rsv-room {
-      padding: 0.7rem 0.8rem 0.7rem 0;
-    }
-    .rsv-room b {
-      font-size: 0.95rem;
-    }
-    .rsv-room em,
-    .rsv-room em small,
-    .rsv-why {
-      font-size: 0.78rem;
-    }
-    .rsv-room em small {
-      display: inline;
-      margin-left: 0.4rem;
-    }
-    .rsv-none {
-      font-size: 0.82rem;
-    }
-    .rsv-consult {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 2rem;
-    }
-    .rsv-consult .rsv-outline {
-      width: auto;
-      margin: 0;
-    }
-    .rsv-sheet {
-      width: 32rem;
-      margin: auto;
-    }
-  }
-  @media (min-width: 1024px) {
-    .rsv {
-      --rsv-room: 17rem;
-    }
-    .rsv-room {
-      display: flex;
-      align-items: center;
-      gap: 0.9rem;
-    }
-    .rsv-room img {
-      flex: none;
-      width: 7rem;
-      height: 5rem;
-      margin: 0;
-    }
-    .rsv-cell b {
-      font-size: 1.08rem;
-    }
-  }
-</style>
