@@ -814,6 +814,7 @@ const DESCRIPTION =
     import {
       addDaysStr,
       CATCHPHRASE,
+      dayFrames,
       decideScene,
       dowOf,
       funSetOf,
@@ -1034,7 +1035,8 @@ const DESCRIPTION =
       const cur = getEl("now-current");
       if (cur) cur.innerHTML = heroNowHtml(current, Date.now());
       if (forecast) {
-        lastForecast = forecast;
+        // 日付の無い枠にも受け取った日から数えた日付を付けて持つ（日をまたいで描き直すとき、前の日の枠を使わない）
+        lastForecast = { frames: dayFrames(forecast, today).map(({ frame, date }) => ({ ...frame, date })) };
         touchStamp("forecast", forecast.generated_at);
       }
       renderFrames();
