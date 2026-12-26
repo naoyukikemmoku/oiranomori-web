@@ -893,15 +893,28 @@ const DESCRIPTION =
     /** 読み込み中の写真（App の写真は srcset、置いてある写真は img）。変わったら前の読み込みの結果は使わない */
     let loadingPhoto: string | HTMLImageElement | null = null;
 
-    // HTML に入っている App の写真が読み込めなかったとき（この script の前に失敗していることもある）
-    function watchBookImg(img: HTMLImageElement): void {
-      const onBroken = () => {
-        brokenPhotos.add(img.srcset);
-        if (img === bookImg) syncPhoto();
-      };
-      if (img.complete && img.naturalWidth === 0) onBroken();
-      else img.addEventListener("error", onBroken, { once: true });
+    function onBookImgBroken(img: HTMLImageElement): void {
+      brokenPhotos.add(img.srcset);
+      if (img === bookImg) syncPhoto();
     }
+
+    // 出している App の写真が読み込めなかったとき（HTML に入っていた写真は、この script の前に失敗していることもある）
+    function watchBookImg(img: HTMLImageElement): void {
+      if (img.complete && img.naturalWidth === 0) onBookImgBroken(img);
+      else img.addEventListener("error", () => onBookImgBroken(img), { once: true });
+    }
+
+    // 画面の幅や向きが変わると、ブラウザは srcset の別の大きさを読み直す。この失敗では error が来ないので、確かめに行く
+    let resizeTimer = 0;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        const img = bookImg;
+        img?.decode().catch(() => {
+          if (img.complete && img.naturalWidth === 0) onBookImgBroken(img);
+        });
+      }, 200);
+    });
 
     function showBookPhoto(p: BookPhoto): void {
       const { alt, src, srcset, sizes, style } = photoAttrs(p);
@@ -928,6 +941,7 @@ const DESCRIPTION =
           heroShade.before(img);
           bookImg?.remove();
           bookImg = img;
+          watchBookImg(img);
           for (const l of localPhotos) l.hidden = true;
         },
         () => {
