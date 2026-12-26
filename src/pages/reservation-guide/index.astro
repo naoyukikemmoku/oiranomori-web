@@ -144,7 +144,18 @@ const entryCls =
           公式予約は、当日のキャンセルも無料です（無断キャンセルを除く）。
         </p>
 
-        <ol class="mt-3 md:mt-5 divide-y divide-zinc-100 border-y border-zinc-200">
+        <div class="mt-4 md:mt-5">
+          <a href={PROX_SEARCH_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-8 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]"
+            data-cta="reserve" data-cta-place="guide-main">
+            空き状況・料金を見る<span aria-hidden="true" class="link-arrow">&nbsp;↗</span>
+          </a>
+          <p class="mt-3 text-xs leading-loose text-zinc-500">料金を見ただけでは、予約は確定しません。</p>
+        </div>
+
+        <ol class="mt-5 md:mt-6 divide-y divide-zinc-100 border-y border-zinc-200">
           {steps.map((step, i) => (
             <li class={`grid grid-cols-[2rem_1fr] gap-3 py-2.5 md:grid-cols-[2.5rem_1fr] md:gap-4 md:py-4 ${tabGapCls}`}>
               <span class="text-2xl font-semibold leading-none text-zinc-300" aria-hidden="true">{i + 1}</span>
@@ -155,17 +166,6 @@ const entryCls =
             </li>
           ))}
         </ol>
-
-        <div class="mt-4 md:mt-6">
-          <a href={PROX_SEARCH_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-8 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]"
-            data-cta="reserve" data-cta-place="guide-main">
-            空き状況・料金を見る<span aria-hidden="true" class="link-arrow">&nbsp;↗</span>
-          </a>
-          <p class="mt-3 text-xs leading-loose text-zinc-500">料金を見ただけでは、予約は確定しません。</p>
-        </div>
       </section>
 
       <section id="deadline" class={sectionCls}>
@@ -179,7 +179,7 @@ const entryCls =
           ))}
         </dl>
         <p class={`mt-5 ${textCls} ${tabGapCls}`}>
-          臨時休業などで、早く締め切る日があります。締切の後の当日のご予約は、お電話か現地の受付で承ります。
+          臨時休業などで、ネット予約を早めに締め切る日があります。締切の後の当日のご予約は、お電話か現地の受付で承ります。
         </p>
         <p class={`mt-5 ${textCls} ${tabGapCls}`}>
           希望の日が満室のときは、予約画面でキャンセル待ちに登録できます。空きが出ると、メールでお知らせが届きます。
@@ -209,7 +209,7 @@ const entryCls =
         <dl class="mt-8 divide-y divide-zinc-100 border-y border-zinc-200 text-sm">
           <div class="grid grid-cols-[10rem_1fr] gap-4 py-5 sm:grid-cols-[14rem_1fr]">
             <dt class="text-zinc-500">追加車両</dt>
-            <dd class="text-zinc-700">料金に含まれる台数より多い車は、1台につき普通車2,200円／バイク1,320円です。予約のときに、オプションの「追加車両」で入れてください。入れ忘れたときは、当日、受付で精算します。</dd>
+            <dd class="text-zinc-700">料金に含まれる台数より多い車は、1台につき普通車2,200円／バイク1,320円です。予約のときに、オプションの「追加車両」で入れます。入れ忘れたときは、当日、受付で精算します。</dd>
           </div>
           <div class="grid grid-cols-[10rem_1fr] gap-4 py-5 sm:grid-cols-[14rem_1fr]">
             <dt class="text-zinc-500">駐車場</dt>
@@ -224,7 +224,7 @@ const entryCls =
           </div>
           <div class="grid grid-cols-[10rem_1fr] gap-4 py-5 sm:grid-cols-[14rem_1fr]">
             <dt class="text-zinc-500">支払い</dt>
-            <dd class="text-zinc-700">お支払い方法は、ご予約のサイトによって決まります。現地でのお支払いには、クレジットカード・電子マネー・QRコード決済・現金が使えます。</dd>
+            <dd class="text-zinc-700">お支払い方法は、公式サイト・楽天トラベルキャンプ・なっぷのどこから予約したかによって異なります。現地でのお支払いには、クレジットカード・電子マネー・QRコード決済・現金が使えます。</dd>
           </div>
           <div class="grid grid-cols-[10rem_1fr] gap-4 py-5 sm:grid-cols-[14rem_1fr]">
             <dt class="text-zinc-500">正確な総額</dt>
@@ -361,11 +361,11 @@ const entryCls =
           </div>
           <div class={rowCls}>
             <dt class="text-zinc-500">サイトを追加したい</dt>
-            <dd class="leading-loose text-zinc-700">新規のご予約としてお手続きください。</dd>
+            <dd class="leading-loose text-zinc-700">追加するサイトを、新しいご予約として取ります。</dd>
           </div>
           <div class={rowCls}>
             <dt class="text-zinc-500">サイトの数を減らしたい</dt>
-            <dd class="leading-loose text-zinc-700">一度キャンセルして、取り直します。</dd>
+            <dd class="leading-loose text-zinc-700">予約したサイトの数だけを減らすことはできません。今のご予約をすべてキャンセルして、必要な数で取り直します。</dd>
           </div>
           <div class={rowCls}>
             <dt class="text-zinc-500">オンラインの操作期限を過ぎた</dt>
