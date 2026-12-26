@@ -32,7 +32,13 @@ import {
 	weekHtml,
 } from "../../lib/nowRender";
 import {
+	fetchPhotoBook,
+	photoAttrs,
+	pickBookPhoto,
+} from "../../lib/nowPhotoBook";
+import {
 	CATCHPHRASE,
+	dayFrames,
 	decideScene,
 	dowOf,
 	funSetOf,
@@ -60,17 +66,28 @@ import {
 // ビルド時に取得して初期HTMLへ焼き込む。JS無効・クローラーにも中身が見える。
 // ブラウザでは最新値で上書きする。livecam・camera・forest_daily は対象外（実行時のみ）。
 // 個別APIの失敗は null に倒し、その箇所だけ空欄表示でビルドを継続する。
-const snap = await fetchNowSnapshot("1w");
+const [snap, photoBook] = await Promise.all([
+	fetchNowSnapshot("1w"),
+	fetchPhotoBook(),
+]);
 const nowMs = Date.now();
 const today = jstDate(nowMs);
 
 // 場面（色・写真・文の組）。ブラウザで最新に直す（切り替わっても高さは動かない）
 const scene: NowScene = decideScene(snap.current, snap.forecast, nowMs);
-// ビルド時の今日の予報の降水確率（場面の決め直しで、forecast.php が読めなかったときに使う）。無い・null は空文字
-const buildF0PopRaw = Array.isArray(snap.forecast?.frames)
-	? snap.forecast.frames[0]?.pop
-	: snap.forecast?.today?.pop;
-const buildF0Pop = typeof buildF0PopRaw === "number" ? String(buildF0PopRaw) : "";
+// ビルド時の予報の枠（場面と枠の決め直しで、forecast.php が読めるまで・読めなかったときに使う）。
+// 次の日に開いても日付で選べるよう、日付の無い枠にもビルドした日から数えた日付を付ける
+const buildFrames = JSON.stringify(
+	dayFrames(snap.forecast, today).map(({ frame, date }) => ({
+		date,
+		kind: frame.kind,
+		icon_key: frame.icon_key,
+		weather_text: frame.weather_text,
+		pop: frame.pop,
+		temp_max: frame.temp_max,
+		temp_min: frame.temp_min,
+	})),
+);
 const palette = paletteOf(scene);
 const severe = hasSevereWarning(snap.warning);
 const winter = isWinterSeason(today);
@@ -133,7 +150,10 @@ const satLabel = `${Number(sat.slice(8))}日（${DOW[dowOf(sat)]}）の空きを
 const JMA_RADAR =
 	"https://www.jma.go.jp/bosai/nowc/#lat:36.667/lon:140.13/zoom:9/coltype:HPN";
 
-// 写真（場面ごと）。出すのは今日の1枚だけ。ほかは隠して置き、場面が変わったときに出す（lazy のため読み込まない）
+// 写真。出すのは今日の1枚だけ。App の一覧にその季節と場面の写真があればそれ、無ければ nowPhotos.ts のもの。
+// nowPhotos.ts の写真は隠して置き、要るときに出す（隠れている間は lazy のため読み込まない）
+const bookPhoto = pickBookPhoto(photoBook, scene, today);
+const heroPhoto = bookPhoto && photoAttrs(bookPhoto);
 const scenes = Object.keys(NOW_SCENE_PHOTOS) as NowScene[];
 
 // お楽しみ（写真と文はモックのとおり・写真は固定）
@@ -246,24 +266,28 @@ const DESCRIPTION =
 
   <main class="pt-[var(--header-offset)]">
     {/* 場面（data-scene）と色の組（data-palette）は、ビルド時の値で作り、ブラウザで最新に直す。
-        data-now-key・data-f0-key は、ページを開いた時刻で場面を決め直すためのビルド時の天気 */}
+        data-now-key・data-frames は、ページを開いた時刻で場面と予報の枠を決め直すためのビルド時の天気 */}
     <div
       id="now-root"
       class="now"
       data-scene={scene}
       data-palette={palette}
       data-now-key={uketsuke?.icon_key ?? ""}
-      data-f0-key={(Array.isArray(snap.forecast?.frames) ? snap.forecast.frames[0]?.icon_key : snap.forecast?.today?.icon_key) ?? ""}
-      data-f0-pop={buildF0Pop}
+      data-frames={buildFrames}
     >
 
       {/* ═══ 1. 写真と今の天気 ═══ */}
       <section class="now-hero" aria-labelledby="now-h1">
+        {heroPhoto && (
+          <img {...heroPhoto} class="now-hero-img" data-book-photo loading="eager" fetchpriority="high" />
+        )}
+        {/* App の写真の一覧（ビルド時）。最新の一覧が届くまで、開いた時刻の写真をここから選ぶ */}
+        <script is:inline type="application/json" id="now-photo-book" set:html={JSON.stringify(photoBook).replace(/</g, "\\u003c")} />
         {scenes.flatMap((s) => {
           const list = NOW_SCENE_PHOTOS[s];
           const pick = photoIndex(list.length, today);
           return list.map((p, i) => {
-            const active = s === scene && i === pick;
+            const active = !heroPhoto && s === scene && i === pick;
             return (
               <Image
                 src={p.src}
@@ -273,7 +297,6 @@ const DESCRIPTION =
                 class="now-hero-img"
                 style={`--pos-sp:${p.spPosition};--pos:${p.position ?? p.spPosition}`}
                 data-scene-photo={s}
-                data-idx={i}
                 loading={active ? "eager" : "lazy"}
                 fetchpriority={active ? "high" : "auto"}
                 hidden={!active}
@@ -308,7 +331,7 @@ const DESCRIPTION =
           <p id="now-catch" class="now-catch now-px" hidden={!winter || severe}>{CATCHPHRASE[scene]}</p>
           {/* 今日（今夜）・あす・あさって。枠が2つの日は2つ。id="forecast" は前の #forecast へのリンクの着き先 */}
           <div id="forecast" class="now-strip now-px">
-            <div id="now-frames" class="now-frames" set:html={framesHtml(snap.forecast)} />
+            <div id="now-frames" class="now-frames" set:html={framesHtml(snap.forecast, today)} />
           </div>
           <div class="now-strip-link"><a href="#week">週間天気予報を見る</a></div>
         </div>
@@ -782,6 +805,13 @@ const DESCRIPTION =
       weekHtml,
     } from "../../lib/nowRender";
     import {
+      type BookPhoto,
+      fetchPhotoBook,
+      type PhotoBook,
+      photoAttrs,
+      pickBookPhoto,
+    } from "../../lib/nowPhotoBook";
+    import {
       addDaysStr,
       CATCHPHRASE,
       decideScene,
@@ -831,10 +861,8 @@ const DESCRIPTION =
     // SVG には hidden プロパティが無いので、属性で切り替える
     const setHidden = (el: Element | null, h: boolean) => { if (el) el.toggleAttribute("hidden", h); };
     const root = getEl("now-root") as HTMLElement;
-    // ビルド時の今日の予報（アイコンと降水確率）。空文字の降水確率は「無い」＝null で渡し、0 と区別する
-    const buildForecast = () => ({
-      frames: [{ icon_key: root.dataset.f0Key, pop: root.dataset.f0Pop ? Number(root.dataset.f0Pop) : null }],
-    });
+    // ビルド時の予報の枠（日付つき）
+    const buildForecast: Json = { frames: JSON.parse(root.dataset.frames || "[]") };
 
     // ブロック別の取得時刻注記を更新する（data-stamp 属性で対応付け）。prefix は注記の頭の語
     function touchStamp(key: string, iso?: string | null): void {
@@ -851,8 +879,112 @@ const DESCRIPTION =
       return d;
     }
 
+    // ── 一番上の写真 ───────────────────────────────────────────
+    // App の一覧の今日の1枚。無い・読み込めないときは nowPhotos.ts の写真（HTML に隠して置いてある）。
+    // 出す写真が変わるときだけ、読み込みが終わってから差し替える（それまで前の写真のまま）。
+    // 写真は絶対配置なので、差し替えても高さは動かない
+    const heroShade = document.querySelector(".now-hero-shade") as HTMLElement;
+    const localPhotos = [...document.querySelectorAll<HTMLImageElement>("[data-scene-photo]")];
+    let photoBook: PhotoBook | null = JSON.parse(getEl("now-photo-book")?.textContent || "null");
+    let bookImg = document.querySelector<HTMLImageElement>("[data-book-photo]");
+    /** 読み込めなかった App の写真（srcset）。「最新に更新」でもう一度試す */
+    const brokenPhotos = new Set<string>();
+    /** 読み込み中の写真（App の写真は srcset、置いてある写真は img）。変わったら前の読み込みの結果は使わない */
+    let loadingPhoto: string | HTMLImageElement | null = null;
+
+    // HTML に入っている App の写真が読み込めなかったとき（この script の前に失敗していることもある）
+    function watchBookImg(img: HTMLImageElement): void {
+      const onBroken = () => {
+        brokenPhotos.add(img.srcset);
+        if (img === bookImg) syncPhoto();
+      };
+      if (img.complete && img.naturalWidth === 0) onBroken();
+      else img.addEventListener("error", onBroken, { once: true });
+    }
+
+    function showBookPhoto(p: BookPhoto): void {
+      const { alt, src, srcset, sizes, style } = photoAttrs(p);
+      if (bookImg?.srcset === srcset) {
+        // 同じ写真：説明と切り抜きの位置だけ合わせる
+        loadingPhoto = null;
+        bookImg.alt = alt;
+        bookImg.style.cssText = style;
+        return;
+      }
+      if (loadingPhoto === srcset) return;
+      loadingPhoto = srcset;
+      const img = new Image();
+      img.className = "now-hero-img";
+      img.alt = alt;
+      img.style.cssText = style;
+      img.sizes = sizes;
+      img.srcset = srcset;
+      img.src = src;
+      img.decode().then(
+        () => {
+          if (loadingPhoto !== srcset) return;
+          loadingPhoto = null;
+          heroShade.before(img);
+          bookImg?.remove();
+          bookImg = img;
+          for (const l of localPhotos) l.hidden = true;
+        },
+        () => {
+          brokenPhotos.add(srcset);
+          if (loadingPhoto !== srcset) return;
+          loadingPhoto = null;
+          syncPhoto();
+        },
+      );
+    }
+
+    function showLocalPhoto(next: HTMLImageElement): void {
+      if (!bookImg && !next.hidden) {
+        loadingPhoto = null;
+        return;
+      }
+      if (loadingPhoto === next) return;
+      loadingPhoto = next;
+      const swap = () => {
+        if (loadingPhoto !== next) return;
+        loadingPhoto = null;
+        bookImg?.remove();
+        bookImg = null;
+        for (const l of localPhotos) l.hidden = l !== next;
+      };
+      if (next.complete && next.naturalWidth > 0) {
+        swap();
+        return;
+      }
+      // 隠れている lazy の写真は読み込まれないので、eager にして読み込ませる
+      next.addEventListener("load", () => next.decode().then(swap, swap), { once: true });
+      next.loading = "eager";
+    }
+
+    // 今の場面と今日の日付で、出す写真を決める
+    function syncPhoto(): void {
+      const today = jstDate(Date.now());
+      const p = pickBookPhoto(photoBook, scene, today);
+      if (p && !brokenPhotos.has(photoAttrs(p).srcset)) {
+        showBookPhoto(p);
+        return;
+      }
+      const list = localPhotos.filter((l) => l.dataset.scenePhoto === scene);
+      showLocalPhoto(list[photoIndex(list.length, today)]);
+    }
+
+    // 最新の一覧。ほかの API を待たせないよう別に取る。読めなければ nowPhotos.ts の写真にする
+    let bookRequest = 0;
+    async function loadPhotoBook(): Promise<void> {
+      const request = ++bookRequest;
+      const latest = await fetchPhotoBook();
+      if (request !== bookRequest) return;
+      photoBook = latest;
+      syncPhoto();
+    }
+
     // ── 場面（色・写真・文の組）────────────────────────────────────
-    // 決め方は lib/nowScene.ts（ビルド時と同じ関数）。写真は前もって置いてあるものの出し入れだけ＝高さは動かない
+    // 決め方は lib/nowScene.ts（ビルド時と同じ関数）
     let scene = root.dataset.scene as NowScene;
     let severe = false;
 
@@ -863,17 +995,7 @@ const DESCRIPTION =
       root.dataset.scene = next;
       root.dataset.palette = paletteOf(next);
 
-      // 写真：その場面の今日の1枚だけ出す
-      const photos = document.querySelectorAll<HTMLImageElement>("[data-scene-photo]");
-      const counts: Record<string, number> = {};
-      photos.forEach((p) => { counts[p.dataset.scenePhoto!] = (counts[p.dataset.scenePhoto!] ?? 0) + 1; });
-      const pick = photoIndex(counts[next] ?? 1, today);
-      photos.forEach((p) => {
-        const on = p.dataset.scenePhoto === next && Number(p.dataset.idx) === pick;
-        if (on) p.loading = "eager";
-        p.hidden = !on;
-      });
-
+      syncPhoto();
       setHidden(document.querySelector(".now-rain"), next !== "rain");
 
       const catchEl = getEl("now-catch");
@@ -893,16 +1015,29 @@ const DESCRIPTION =
     }
 
     // ── 1. 写真の上の今の天気・今日〜あさって ─────────────────────────
+    /** いちばん新しく読めた予報（初めはビルド時の枠） */
+    let lastForecast = buildForecast;
+
+    // 今日の日付で枠を選び直して描く。取得を待つ間に使える枠が無ければ、場所だけ残して見せない
+    function renderFrames(waiting = false): void {
+      const fr = getEl("now-frames");
+      if (!fr) return;
+      const html = framesHtml(lastForecast, jstDate(Date.now()));
+      const hide = waiting && html === "";
+      fr.style.visibility = hide ? "hidden" : "";
+      if (!hide) fr.innerHTML = html;
+    }
+
     function renderHero(current: Json | null, forecast: Json | null): void {
       const today = jstDate(Date.now());
       setText("now-date", fmtMdDow(today));
       const cur = getEl("now-current");
       if (cur) cur.innerHTML = heroNowHtml(current, Date.now());
       if (forecast) {
-        const fr = getEl("now-frames");
-        if (fr) fr.innerHTML = framesHtml(forecast);
+        lastForecast = forecast;
         touchStamp("forecast", forecast.generated_at);
       }
+      renderFrames();
     }
 
     // ── 2. 注意報・警報の帯 ─────────────────────────────────────────
@@ -1476,6 +1611,7 @@ const DESCRIPTION =
 
       // 台風は他の更新を待たせないよう別に取る
       fetchJson(API.typhoon).then(renderTyphoonLine, () => renderTyphoonLine(null));
+      loadPhotoBook();
 
       const [curR, fcR, wnR, lcR, advR] = await Promise.allSettled([
         fetchJson(API.current),
@@ -1495,7 +1631,7 @@ const DESCRIPTION =
       applyScene(
         decideScene(
           current ?? { stations: { uketsuke: { icon_key: root.dataset.nowKey } } },
-          forecast ?? buildForecast(),
+          forecast ?? buildForecast,
           Date.now(),
         ),
         warning ? hasSevereWarning(warning) : severe,
@@ -1513,18 +1649,20 @@ const DESCRIPTION =
       if (btn) { btn.textContent = "最新に更新"; btn.disabled = false; }
     }
 
-    // ページを開いた時刻で、ビルド時の天気から場面を決め直す（取得の前に色と写真を合わせる）
+    // ページを開いた時刻で、ビルド時の天気から予報の枠と場面を決め直す（取得の前に色と写真を合わせる）
+    if (bookImg) watchBookImg(bookImg);
+    renderFrames(true);
     severe = (getEl("a3-warnings")?.querySelector(".now-band--warning, .now-band--emergency") ?? null) !== null;
     applyScene(
       decideScene(
         { stations: { uketsuke: { icon_key: root.dataset.nowKey } } },
-        buildForecast(),
+        buildForecast,
         Date.now(),
       ),
       severe,
     );
 
-    getEl("btn-refresh")?.addEventListener("click", () => { init(); loadLapses(); loadDaily(); });
+    getEl("btn-refresh")?.addEventListener("click", () => { brokenPhotos.clear(); init(); loadLapses(); loadDaily(); });
     initCam();
     initTrend();
     init();

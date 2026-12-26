@@ -6,7 +6,7 @@
 // 対象外：気温推移の折れ線グラフ本体（SVG はクライアント描画）
 
 import { getKoyomi, getMoonAge, getSunTimes, moonPhaseSvg } from "./koyomi";
-import { addDaysStr, dowOf, isDark } from "./nowScene";
+import { addDaysStr, dayFrames, dowOf, isDark } from "./nowScene";
 import {
 	DOW,
 	fmtDate,
@@ -178,23 +178,22 @@ const TONIGHT_LATER: Record<string, string> = {
 	jma_414: "jma_300",
 };
 
-// frames（気象庁の2/3枠）が正。無ければ today/tomorrow に縮退。無い値は出さない。
-export function framesHtml(forecast: NowJson | null): string {
-	const frames: NowJson[] = Array.isArray(forecast?.frames)
-		? forecast.frames.filter(Boolean).slice(0, 3)
-		: [forecast?.today, forecast?.tomorrow].filter(Boolean);
-	return frames
-		.map((f, i) => {
+// 枠の選び方と「何日後か」は日付で決める（dayFrames）。無い値は出さない。
+export function framesHtml(forecast: NowJson | null, today: string): string {
+	return dayFrames(forecast, today)
+		.map(({ frame: f, offset }) => {
+			const tonight = offset === 0 && f.kind === "tonight";
 			const [, , d] = String(f.date ?? "")
 				.split("-")
 				.map(Number);
 			const label =
-				i === 0
-					? f.kind === "tonight"
+				offset === 0
+					? tonight
 						? "今夜"
 						: "今日"
-					: `${i === 1 ? "あす" : "あさって"}${d ? ` ${d}日` : ""}`;
-			const tonight = i === 0 && f.kind === "tonight";
+					: [["", "あす", "あさって"][offset], d ? `${d}日` : ""]
+							.filter(Boolean)
+							.join(" ");
 			// アイコンと文字に使うコード（今夜の「〜のち〜」は後半）。読み上げは元の天気の文のまま
 			const key: string | null | undefined = tonight
 				? (TONIGHT_LATER[f.icon_key] ?? f.icon_key)

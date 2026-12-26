@@ -52,10 +52,40 @@ export function isDark(nowMs: number): boolean {
 	return t >= sun.set || t < sun.rise;
 }
 
+export type DayFrame = {
+	frame: NowJson;
+	/** 枠の日付（"YYYY-MM-DD"） */
+	date: string;
+	/** 今日から何日後か（0=今日） */
+	offset: number;
+};
+
+/**
+ * 予報の枠のうち、使うもの（最大3つ）。frames（気象庁の2/3枠）が正。無ければ today/tomorrow。
+ * 気象庁の予報は朝まで前の日の夕方のものが続くので、並び順でなく日付で「何日後か」を決め、
+ * 今日より前の日付の枠は使わない。日付が無い枠は、残った並びの順（1つ目が今日）。
+ */
+export function dayFrames(forecast: NowJson | null, today: string): DayFrame[] {
+	const raw: NowJson[] = Array.isArray(forecast?.frames)
+		? forecast.frames
+		: [forecast?.today, forecast?.tomorrow];
+	const dated = (f: NowJson) => /^\d{4}-\d\d-\d\d$/.test(String(f.date ?? ""));
+	return raw
+		.filter((f) => f && !(dated(f) && f.date < today))
+		.slice(0, 3)
+		.map((frame, i) => {
+			if (!dated(frame))
+				return { frame, date: addDaysStr(today, i), offset: i };
+			const days = Date.parse(frame.date) - Date.parse(today);
+			return { frame, date: frame.date, offset: days / 86_400_000 };
+		});
+}
+
 /**
  * 場面を決める。上から順に当てはめる。
  * 1. 今の天気（受付の icon_key）が now_snow → 雪。now_rain / now_thunder → 雨
- * 2. 今日の予報（frames[0]）の pop が 50 以上のときだけ、icon_key が jma_4xx → 雪。jma_3xx → 雨
+ * 2. 今日の日付の予報の枠（dayFrames の offset 0。無ければ当てはめない）の pop が 50 以上のときだけ、
+ *    icon_key が jma_4xx → 雪。jma_3xx → 雨
  *    （pop が 50 未満・無いときは当てはめず 3 へ）
  * 3. 日の入りの60分前〜30分後 → 夕方
  * 4. 日の入りの30分後〜日の出 → 夜
@@ -70,9 +100,9 @@ export function decideScene(
 	if (nowKey === "now_snow") return "snow";
 	if (nowKey === "now_rain" || nowKey === "now_thunder") return "rain";
 
-	const f0 = Array.isArray(forecast?.frames)
-		? forecast.frames[0]
-		: forecast?.today;
+	const f0 = dayFrames(forecast, jstDate(nowMs)).find(
+		(d) => d.offset === 0,
+	)?.frame;
 	const fKey: string = f0?.icon_key ?? "";
 	// 予報の雪・雨は、降水確率が数値で 50 以上のときだけ（雨が上がったあとも雨の画面のままにしない）
 	const pop = typeof f0?.pop === "number" ? f0.pop : null;
