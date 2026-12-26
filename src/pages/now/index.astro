@@ -880,7 +880,7 @@ const DESCRIPTION =
     }
 
     // ── 一番上の写真 ───────────────────────────────────────────
-    // App の一覧の今日の1枚。無い・読み込めないときは nowPhotos.ts の写真（HTML に隠して置いてある）。
+    // App の一覧の今日の1枚。枠が空・読み込めないときは nowPhotos.ts の写真（HTML に隠して置いてある）。
     // 出す写真が変わるときだけ、読み込みが終わってから差し替える（それまで前の写真のまま）。
     // 写真は絶対配置なので、差し替えても高さは動かない
     const heroShade = document.querySelector(".now-hero-shade") as HTMLElement;
@@ -973,13 +973,13 @@ const DESCRIPTION =
       showLocalPhoto(list[photoIndex(list.length, today)]);
     }
 
-    // 最新の一覧。ほかの API を待たせないよう別に取る。読めなければ nowPhotos.ts の写真にする
+    // 最新の一覧。ほかの API を待たせないよう別に取る。読めなければ、今の一覧（初めはビルド時のもの）を使い続ける
     let bookRequest = 0;
     async function loadPhotoBook(): Promise<void> {
       const request = ++bookRequest;
       const latest = await fetchPhotoBook();
       if (request !== bookRequest) return;
-      photoBook = latest;
+      if (latest) photoBook = latest;
       syncPhoto();
     }
 

@@ -1,6 +1,7 @@
 // /now/ の一番上の写真の一覧（OirasApp の公開 API）。サーバー（ビルド時）とクライアント共用。
 // 季節×場面の枠ごとに、ナオが App の管理画面で写真を入れ替える。HP は読むだけ。
-// 枠が空・読めない・形が違うときは null を返し、呼ぶ側が src/data/nowPhotos.ts の写真を出す
+// ブラウザで読めない・形が違うときは、ビルド時の一覧を使い続ける。使っている一覧でその枠が空・
+// 一覧が1つも無い・写真が読み込めないときは、呼ぶ側が src/data/nowPhotos.ts の写真を出す
 // （ほかの季節や場面の写真では代用しない）。決め方の正本は docs/spec.md §12.5。
 
 import { type NowScene, photoIndex } from "./nowScene";
@@ -24,7 +25,8 @@ export type BookPhoto = {
 	urls: { width: number; url: string }[];
 };
 export type PhotoBook = {
-	seasons: Record<Season, { start: string; end: string }>;
+	/** まだ一度も写真を入れ替えていないときは null（slots は空） */
+	seasons: Record<Season, { start: string; end: string }> | null;
 	/** 鍵は「季節/場面」。写真のある枠だけ */
 	slots: Record<string, BookPhoto[]>;
 };
@@ -60,10 +62,12 @@ function parsePhoto(p: NowJson | null): BookPhoto | null {
 	};
 }
 
-/** API の返事から、使う値だけを取り出す。形が違う・まだ写真が無い（seasons が null）ときは null */
+/** API の返事から、使う値だけを取り出す。形が違うときは null（写真がまだ無い返事は、空の一覧として返す） */
 export function parsePhotoBook(d: NowJson | null): PhotoBook | null {
 	if (d?.ok !== true || d.format !== 1 || !Array.isArray(d.slots)) return null;
-	const seasons = {} as PhotoBook["seasons"];
+	if (d.seasons === null && d.slots.length === 0)
+		return { seasons: null, slots: {} };
+	const seasons = {} as NonNullable<PhotoBook["seasons"]>;
 	for (const s of SEASONS) {
 		const { start, end } = d.seasons?.[s] ?? {};
 		if (typeof start !== "string" || !MD.test(start)) return null;
@@ -97,10 +101,12 @@ export async function fetchPhotoBook(): Promise<PhotoBook | null> {
 
 /** その日の季節（start・end の両端を含む。start > end は年をまたぐ） */
 function seasonOf(book: PhotoBook, date: string): Season | null {
+	const { seasons } = book;
+	if (!seasons) return null;
 	const md = date.slice(5); // "MM-DD"
 	return (
 		SEASONS.find((s) => {
-			const { start, end } = book.seasons[s];
+			const { start, end } = seasons[s];
 			return start <= end ? md >= start && md <= end : md >= start || md <= end;
 		}) ?? null
 	);
