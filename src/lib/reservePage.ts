@@ -208,6 +208,10 @@ export function initReservePage(): void {
 	};
 	const field = (tab: Tab) => (tab === "deep" ? "deep" : "light");
 
+	/** 口が読めないときの、今の予約先へのリンク */
+	const fallbackLink = (tab: Tab) =>
+		`<a class="rsv-link" href="${esc(FALLBACK_URL[tab])}" target="_blank" rel="noopener noreferrer" data-cta="reserve" data-cta-place="reserve-error" data-cta-field="${field(tab)}">予約画面を開く<span aria-hidden="true">&nbsp;↗</span></a>`;
+
 	/** 条件を変える。URL に書き、前の金額をすぐ消して、止まってから読む */
 	function change(patch: Partial<Conditions>): void {
 		if (!cond) return;
@@ -375,7 +379,7 @@ export function initReservePage(): void {
 
 		if (failed) {
 			const tab = now?.plan.tab ?? "light";
-			board.innerHTML = `<div class="rsv-error" role="alert"><p>うまく読み込めませんでした。少し待ってから、もう一度お試しください</p><div><button type="button" class="rsv-primary" data-do="retry">もう一度読み込む</button><a class="rsv-link" href="${esc(FALLBACK_URL[tab])}" target="_blank" rel="noopener noreferrer" data-cta="reserve" data-cta-place="reserve-error" data-cta-field="${field(tab)}">予約画面を開く<span aria-hidden="true">&nbsp;↗</span></a></div></div>`;
+			board.innerHTML = `<div class="rsv-error" role="alert"><p>うまく読み込めませんでした。少し待ってから、もう一度お試しください</p><div><button type="button" class="rsv-primary" data-do="retry">もう一度読み込む</button>${fallbackLink(tab)}</div></div>`;
 			return;
 		}
 		if (!now) {
@@ -696,7 +700,7 @@ export function initReservePage(): void {
 				list = await fetchTents(q, ctrl.signal);
 			} catch {
 				if (mine === searchSeq && box.isConnected) {
-					box.innerHTML = `<p class="rsv-text">うまく読み込めませんでした。少し待ってから、もう一度お試しください</p><button type="button" class="rsv-outline" data-do="find-again">もう一度読み込む</button>`;
+					box.innerHTML = `<p class="rsv-text">うまく読み込めませんでした。少し待ってから、もう一度お試しください</p><button type="button" class="rsv-outline" data-do="find-again">もう一度読み込む</button>${fallbackLink(current()?.plan.tab ?? "light")}`;
 				}
 				return;
 			}

@@ -254,11 +254,33 @@ export class ApiError extends Error {
 	}
 }
 
+// 3つの口を合わせた制限（毎秒2回・まとめて10回）に触れないよう、送る間隔を1か所で空ける。
+// 続けて8回まではすぐ送り、それより速く続いたら 0.5 秒に1回にする。
+const INTERVAL_MS = 500;
+const BURST_MS = INTERVAL_MS * 7;
+let nextSlot = 0;
+
+/** 送ってよいときまで待つ。待っている間に取り消されたら、枠を使わずに投げる */
+async function waitTurn(signal: AbortSignal | null): Promise<void> {
+	for (;;) {
+		if (signal?.aborted) throw new Error("aborted");
+		const now = Date.now();
+		const slot = Math.max(nextSlot, now);
+		const wait = slot - now - BURST_MS;
+		if (wait <= 0) {
+			nextSlot = slot + INTERVAL_MS;
+			return;
+		}
+		await new Promise((done) => setTimeout(done, wait));
+	}
+}
+
 async function get<T>(
 	path: string,
 	params: [string, string][],
 	signal: AbortSignal | null,
 ): Promise<T> {
+	await waitTurn(signal);
 	// AbortSignal.any・timeout は古い iPhone に無いので、自分で打ち切る
 	const ctrl = new AbortController();
 	const abort = () => ctrl.abort();
