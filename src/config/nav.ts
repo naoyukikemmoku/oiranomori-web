@@ -86,7 +86,13 @@ export const APP_MEMBER_URL = "https://oiranomori.com/app/member/";
 
 /** 外部予約サイト。公式（PROX）が主導線で、こちらは補助。 */
 export const RAKUTEN_CAMP_URL =
-	"https://camp.travel.rakuten.co.jp/properties/836?adults=1&reservationType=stay";
+	"https://camp.travel.rakuten.co.jp/properties/836";
+export const NAPPU_CAMP_URL = "https://www.nap-camp.com/tochigi/16990";
+
+/** 外部予約サイトで予約した方の、予約の確認・キャンセル（未ログインならログイン画面が出る）。 */
+export const RAKUTEN_BOOKING_URL = "https://camp.travel.rakuten.co.jp/travels";
+export const NAPPU_BOOKING_URL =
+	"https://www.nap-camp.com/identity/users/reservations";
 
 /**
  * 日帰りデイキャンプの予約URL。日帰り（nights=0）の条件で検索を開く。
