@@ -137,7 +137,7 @@ GA4 タグは `src/layouts/BaseLayout.astro` に直書き。全ページに適�
 
 #### CTAクリック計測（GA4）
 
-data-cta 属性を持つ要素（現状はすべてリンク）のクリックで、GA4にイベントを送る。
+data-cta 属性を持つ要素（リンクと、/reserve/ の金額のボタン）のクリックで、GA4にイベントを送る。
 - data-cta="reserve"（予約先へのリンク）：reserve_cta_click
 - それ以外の data-cta：internal_cta_click
 
@@ -147,6 +147,8 @@ data-cta 属性を持つ要素（現状はすべてリンク）のクリック�
 - field：data-cta-field の値（light / deep）。行き先がどちらかに限られるリンクだけに付く。無い場合は空
 - target：data-cta-target の値。無い場合はリンク先（href）
 - page_path：押されたページのパス
+
+予約ページ（/reserve/）：金額を押した＝cta `reserve-price`・place `reserve-table`（internal_cta_click）、予約手続きへ進んだ＝cta `reserve`・place `reserve-page`（reserve_cta_click）。target は App のプランと部屋の番号（`54/1103` の形）だけで、日付・人数・相談の文は送らない。読めないときの予約先のリンクは place `reserve-error`。
 
 GA4側では cta・place・field・target をカスタムディメンションに登録済み。reserve_cta_click と、ProXの予約完了画面（/oiranomori/completed/）の表示から作った booking_complete をキーイベントにしている。
 
@@ -304,9 +306,23 @@ LP・全幅レイアウト用。BaseLayout をラップし、以下を追加す�
 | `/access/` | LpLayout | アクセス |
 | `/faq/` | PageLayout | よくある質問（「団体・撮影・貸し切りは可能ですか？」は、撮影・ロケを `/media/#location`、団体貸し切りを `/sites/group/#charter` へ案内） |
 | `/reservation-guide/` | PageLayout | 予約ガイド |
+| `/reserve/` | BaseLayout（直接使用） | 予約ページ（空き状況・料金・予約）。§4.2。**公開前**：noindex・サイトマップに載せない・どのページからもリンクしない |
 | `/policy/` | PageLayout | ご利用のルール（利用規約・プライバシーポリシー・キャンセルポリシー・特定商取引法に基づく表示） |
 | `/contact/` | BaseLayout（直接使用） | お問い合わせフォーム |
 | `/contact/thanks/` | BaseLayout（直接使用） | お問い合わせ完了（noindex） |
+
+#### 4.2 予約ページ（`/reserve/`）
+
+日程・人数・泊数・テント（任意）から、部屋 × 開始日7日ぶんの税込合計と空きを表で出し、金額を押すと確認の枠を1回出してから、条件の入った予約画面を同じタブで開く。骨組みと見た目は `src/pages/reserve/index.astro`、画面の動きは `src/lib/reservePage.ts`、条件・日付・口の呼び出しは `src/lib/reserve.ts`。
+
+- プランと部屋の名前・説明・写真・上限・金額・空き・テントの判定は、App の口（§12.1 #18〜#20）の値だけを使い、HP に書かない。リポの写真を使うのは最初の写真（タブごと）だけ
+- 固定の「予約する」（ReserveCTA）と縦タブ（FloatingNav）は出さない（条件の入らない予約先と並ぶ・スマホで右端の金額に重なる）
+- タブはライトフォレスト・ディープフォレスト・日帰り。プランが1つのタブではプランの選択を出さない。初期はライトの最初のプラン・大人2名・1泊・今日から（日本時間の12時からは明日から）
+- 人数は5区分。子どもを受けないプランでは大人の行だけ。そのプランへ移るときに子どもがいる・大人が上限を超えていれば、人数が変わることを枠で確かめる。ほかのプランの間では人数を変えず、超えた部屋は口の理由を表に出す
+- 泊数は1〜7泊。日帰りは選ばせない
+- 押せるマスは、空きあり・残りわずか・空きが分からない（unknown）だけ。テントが広さ不足の行は押せない。空きの数は出さない
+- 条件は URL に持つ：`plan`・`from`・`nights`・`adults`・`high_school`・`junior_high`・`elementary`・`preschool`・`tent`（テントの番号）か `style`（設営スタイル）。口の引数と同じ名前で、ほかのページから条件付きで開ける。おかしな値はその項目だけ初期値になる。表の位置・テントの名前は sessionStorage（同じタブの間だけ）
+- 読めないときは、金額と印を出さずに、読み直すボタンと今の予約先へのリンクを出す
 
 ### コンテンツ・関係者系
 
@@ -524,6 +540,7 @@ description?: string
 `astro.config.mjs` の `sitemap.filter` に定義。
 
 - `/thanks/` を含むすべてのパス（`/contact/thanks/`）
+- `/reserve/`（公開の指示が出るまで。外すときはページの `noindex` も一緒に外す）
 
 ---
 
@@ -677,6 +694,9 @@ HP（oiranomori.jp）は、OirasApp 本体（**別リポ・別ホスティング
 | 15 | `https://oiranomori.com/app/camp/api/shop_items.php` | GET | **ビルド時だけ**（ブラウザでは読まない）。1回のビルドで1回だけ読む。回線・App の一時的な失敗は3回まで読み直す。読めない（404 `no_snapshot`・503・500・回線）・`ok` が true でない・`format` が 1 でない・`items` が空・`snapshot.item_count` と `items` の数が違う・品の `category` が `categories` に無い・要る項目が無いか型が違う（`price` が数でも null でもない など）、のどれかでビルドを止める | `src/lib/shopItems.ts`（`loadShopItems`・`parseShopItems`）→ `src/pages/shop/index.astro`・`src/lib/firewood.ts`（`buildFirewood`）→ `src/pages/firewood/index.astro` | `ok` / `snapshot`（`id`・`created_at`・`item_count`）/ `format`（1）/ `categories[]`（分類の名前の並び）/ `items[]`（`item_id`・`name`・`category`・`position`・`price`〔税込・null あり〕・`unit_name`・`unit_decimals`・`firewood`・`selfreg`〔セルフレジで買える品・bool・2026-12-18〜〕。薪の品も値段と単位が入る〔2026-12-13〜〕・/shop/ は薪の値段を出さない）。取り決めの正本は OirasApp `docs/spec_register.md`・`docs/ref_apis.md` | `/shop/` の取り扱い商品・量り売りの表・セルフレジの印・JSON-LD（`ItemList`）。`/firewood/` の薪の札・「薪の買い方」の値段・FAQ のスウェーデントーチの値段 |
 | 16 | `https://oiranomori.com/app/camp/api/rental_items.php` | GET | **ビルド時だけ**（ブラウザでは読まない）。1回のビルドで1回だけ読む。回線・App の一時的な失敗は3回まで読み直す。読めない（404 `no_snapshot`・404 `no_items`・503・500・回線）・`ok` が true でない・`format` が 1 でない・`groups` が空・`items` が空・`snapshot.item_count` と `items` の数が違う・品の `group` が `groups` に無い・`charge` が `per_night`／`per_stay` でない・要る項目が無いか型が違う・値段のある品が1つも無い、のどれかでビルドを止める | `src/lib/rentalItems.ts`（`loadRentalItems`・`parseRentalItems`・`rentalPriceLabel`）→ `src/pages/rental/index.astro` | `ok` / `snapshot`（`id`・`created_at`・`item_count`〔レンタル品の数〕）/ `format`（1）/ `groups[]`（見出しの並び＝ポータルの申し込みのページと同じ）/ `items[]`（`item_id`・`name`・`group`・`position`〔見出しの中の並び・1から〕・`price`〔税込・null＝価格指定〕・`charge`〔`per_night`＝1泊ごと／`per_stay`＝1回のご滞在〕・`description`〔null か文字・改行あり〕）。売店（#15）と同じ版のレンタル品だけ。取り決めの正本は OirasApp `docs/ref_apis.md`・`src/Pricing/HpShop.php::publicRentalResponse` | `/rental/` のレンタルアイテム（見出し・品・値段・説明・薪ストーブの写真の位置）・JSON-LD（`ItemList`） |
 | 17 | `https://oiranomori.com/app/weather/api/public/now_photos.php` | GET | ビルド時（10秒で打ち切る。読めなくてもビルドは止めない）とクライアント fetch（ページ init 時・「最新に更新」ボタン。ほかの API とは別に読み、待たせない）。HTTP キャッシュ 300s。CORS は oiranomori.jp と *.pages.dev に許可 | `src/lib/nowPhotoBook.ts`（`fetchPhotoBook`・`parsePhotoBook`・`pickBookPhoto`・`photoAttrs`）→ `src/pages/now/index.astro` | `ok` / `format`（1）/ `seasons`（`spring`・`summer`・`autumn`・`winter` の `start`・`end`〔MM-DD〕。まだ一度も入れ替えていないときは `null`）/ `slots[]`（`season`・`scene`・`photos[]{id,alt,pc_position,sp_position,width,height,urls[]{width,url}}`） | `/now/` の一番上の写真（§12.5）。ブラウザで読めない・形が違うときはビルド時の一覧を使い続ける。枠が空・一覧が1つも無い・写真が読み込めないときは `src/data/nowPhotos.ts` の写真 |
+| 18 | `https://oiranomori.com/app/camp/api/reserve_plans.php` | GET | クライアント fetch（/reserve/ を開いたときに1回）。HTTP キャッシュ 60s。CORS は https://oiranomori.jp だけ（#18〜#20 とも）。3つ合わせて同じ相手から毎秒2回・まとめて10回まで（超えると 429。CORS のヘッダーが無く、通信の失敗に見える） | `src/lib/reserve.ts`（`fetchPlans`） | `plans[]`（`plan_id`・`name`・`lead`・`tab`・`kind`・`min_nights`・`max_nights`・`min_age`・`rooms[]`） | `/reserve/` のタブ・プラン・部屋・人数の上限 |
+| 19 | `https://oiranomori.com/app/camp/api/reserve_quote.php?plan=&from=&days=7&nights=&adults=…` | GET | クライアント fetch（条件を変えて 400ms 止まってから1回。前の呼び出しは取り消し、古い応答は捨てる）。HTTP キャッシュ 60s | `src/lib/reserve.ts`（`fetchQuote`） | `rooms[].days[]`（`state`・`label`・`reason`・`total`・`nights`・`url`）/ `rooms[].tent_fit` / `tent_plan` | `/reserve/` の表と、金額を押した後の枠 |
+| 20 | `https://oiranomori.com/app/camp/api/reserve_tents.php?q=` | GET | クライアント fetch（テントの枠を最初に開いたとき・2文字以上打って 600ms 止まってから）。HTTP キャッシュ 60s | `src/lib/reserve.ts`（`fetchTents`） | `styles[]`（`key`・`label`）/ `tents[]`（`tent_id`・`maker`・`name`） | `/reserve/` のテントの枠 |
 
 ### 12.2 補足・前提
 

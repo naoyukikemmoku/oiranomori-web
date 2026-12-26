@@ -1,0 +1,898 @@
+// 予約ページ（/reserve/）の画面の動き。条件・日付・口の呼び出しは reserve.ts。
+// 骨組み（タブ・条件の欄・送りのボタン・表の置き場・枠の dialog）は src/pages/reserve/index.astro にある。
+
+import {
+	PROX_DAYCAMP_URL,
+	PROX_DEEP_RESERVE_URL,
+	PROX_SEARCH_URL,
+} from "../config/nav";
+import {
+	ApiError,
+	addDays,
+	type Cell,
+	CHILD_KEYS,
+	type Conditions,
+	childCount,
+	clampNights,
+	DAYS,
+	dayNo,
+	defaultFrom,
+	fetchPlans,
+	fetchQuote,
+	fetchTents,
+	isAdultOnly,
+	jpDate,
+	lastFrom,
+	md,
+	nightsRange,
+	type People,
+	type PeopleKey,
+	type Plan,
+	peopleMax,
+	type Quote,
+	type QuoteRoom,
+	type Room,
+	readConditions,
+	type Style,
+	type Tab,
+	type TentFit,
+	type TentList,
+	today,
+	toUtc,
+	wd,
+	weekday,
+	writeConditions,
+	yen,
+	ym,
+} from "./reserve";
+
+/** 条件を続けて変えたとき、止まってから1回だけ呼ぶまでの間（ms） */
+const QUOTE_WAIT_MS = 400;
+const SEARCH_WAIT_MS = 600;
+/** 口のキャッシュと同じ。戻ったときに、これより古い表は読み直す */
+const FRESH_MS = 60_000;
+const SAVE_KEY = "reserve-page";
+const LINE_URL = "https://line.me/R/ti/p/@oiranomori";
+
+const ICONS = {
+	available: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
+	few: "M12 4 21 20H3Z",
+	full: "M5 5l14 14M19 5 5 19",
+	info: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 11v6M12 7v.4",
+	check: "m4 12 5 5L20 6",
+	left: "m15 5-7 7 7 7",
+	right: "m9 5 7 7-7 7",
+	plus: "M5 12h14M12 5v14",
+	minus: "M5 12h14",
+};
+const icon = (name: keyof typeof ICONS, cls = ""): string =>
+	`<svg class="${cls}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[name]}"/></svg>`;
+
+const esc = (v: unknown): string =>
+	String(v ?? "").replace(
+		/[&<>"']/g,
+		(c) =>
+			({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+				c
+			] as string,
+	);
+
+const el = <T extends HTMLElement = HTMLElement>(id: string): T => {
+	const found = document.getElementById(id);
+	if (!found) throw new Error(`#${id} が無い`);
+	return found as T;
+};
+
+type Selected = { room: QuoteRoom; cell: Cell };
+type Saved = {
+	search: string;
+	/** 画面の上端から表までの距離（表より上の高さは、字の読み込みなどで変わるため） */
+	y: number;
+	x: number;
+	datePicked: boolean;
+	tentName: string | null;
+};
+
+const TAB_LABEL: Record<Tab, string> = {
+	light: "ライトフォレスト",
+	deep: "ディープフォレスト",
+	daytrip: "日帰り",
+};
+const FALLBACK_URL: Record<Tab, string> = {
+	light: PROX_SEARCH_URL,
+	deep: PROX_DEEP_RESERVE_URL,
+	daytrip: PROX_DAYCAMP_URL,
+};
+
+export function initReservePage(): void {
+	const sheet = el<HTMLDialogElement>("rsv-sheet");
+	const board = el("rsv-board");
+
+	let plans: Plan[] = [];
+	let cond: Conditions | null = null;
+	let quote: Quote | null = null;
+	let failed = false;
+	let loadedAt = 0;
+	let seq = 0;
+	let timer = 0;
+	let running: AbortController | null = null;
+
+	let styles: Style[] = [];
+	let tentName: string | null = null;
+	/** お客さんが自分で日付を選んだか（相談の文に日付を入れるのは、選んだときだけ） */
+	let datePicked = false;
+
+	// 枠の中で使うもの
+	let draft: People | null = null;
+	let month = "";
+	let selected: Selected | null = null;
+	let pendingPlan: Plan | null = null;
+	let searchSeq = 0;
+	let searchTimer = 0;
+	let searching: AbortController | null = null;
+
+	// ---- 前に見ていた位置 ----
+
+	function readSaved(): Saved | null {
+		try {
+			const saved = JSON.parse(sessionStorage.getItem(SAVE_KEY) ?? "null");
+			return saved?.search === location.search ? saved : null;
+		} catch {
+			return null;
+		}
+	}
+	function save(): void {
+		if (!cond) return;
+		const saved: Saved = {
+			search: location.search,
+			y: board.getBoundingClientRect().top,
+			x: board.querySelector(".rsv-scroll")?.scrollLeft ?? 0,
+			datePicked,
+			tentName,
+		};
+		try {
+			sessionStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+		} catch {
+			// 書けない設定のブラウザでは、位置を戻さないだけ
+		}
+	}
+	const saved = readSaved();
+	const nav = performance.getEntriesByType("navigation")[0] as
+		| PerformanceNavigationTiming
+		| undefined;
+	let restore =
+		saved && (nav?.type === "back_forward" || nav?.type === "reload")
+			? saved
+			: null;
+	// ブラウザの位置戻しは、表が出る前に動いてこちらの位置合わせとぶつかるので、このページでは使わない
+	history.scrollRestoration = "manual";
+	// 読み込みを待つ間にお客さんが動かしたら、位置は戻さない
+	let moved = false;
+	for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) {
+		window.addEventListener(
+			type,
+			() => {
+				moved = true;
+				restore = null;
+			},
+			{ passive: true, once: true },
+		);
+	}
+
+	// ---- 今の条件 ----
+
+	const planOf = (id: number) => plans.find((p) => p.plan_id === id);
+	const current = (): { c: Conditions; plan: Plan } | null => {
+		const plan = cond ? planOf(cond.plan) : undefined;
+		return cond && plan ? { c: cond, plan } : null;
+	};
+	const stay = (c: Conditions) => (c.nights === 0 ? "日帰り" : `${c.nights}泊`);
+	const total = (p: People) => p.adults + childCount(p);
+	const guests = (p: People) =>
+		childCount(p)
+			? `大人${p.adults}・子ども${childCount(p)}`
+			: `大人${p.adults}名`;
+	const childLabel = (plan: Plan, key: PeopleKey) =>
+		plan.rooms[0]?.children.find((c) => c.key === key)?.label ?? "";
+	const peopleList = (plan: Plan, p: People, unit: string) => [
+		`大人${p.adults}${unit}`,
+		...CHILD_KEYS.filter((k) => p[k] > 0).map(
+			(k) => `${childLabel(plan, k)}${p[k]}${unit}`,
+		),
+	];
+	const tentLabel = (c: Conditions): string | null => {
+		if (c.style) {
+			return styles.find((s) => s.key === c.style)?.label ?? "選んだスタイル";
+		}
+		return c.tent ? (tentName ?? "選んだテント") : null;
+	};
+	const field = (tab: Tab) => (tab === "deep" ? "deep" : "light");
+
+	/** 条件を変える。URL に書き、前の金額をすぐ消して、止まってから読む */
+	function change(patch: Partial<Conditions>): void {
+		if (!cond) return;
+		cond = { ...cond, ...patch };
+		writeUrl();
+		renderConditions();
+		load(QUOTE_WAIT_MS);
+	}
+	function writeUrl(): void {
+		if (!cond) return;
+		history.replaceState(
+			history.state,
+			"",
+			location.pathname +
+				writeConditions(location.search, cond) +
+				location.hash,
+		);
+	}
+	function setPlan(plan: Plan, people?: People): void {
+		if (!cond) return;
+		change({
+			plan: plan.plan_id,
+			nights: clampNights(plan, cond.nights),
+			people: people ?? cond.people,
+		});
+	}
+	/** 子どもを受けないプランへ移るときだけ、人数が変わることを先に確かめる */
+	function goPlan(plan: Plan): void {
+		if (!cond) return;
+		const max = peopleMax(plan).adults;
+		if (
+			isAdultOnly(plan) &&
+			(childCount(cond.people) > 0 || cond.people.adults > max)
+		) {
+			pendingPlan = plan;
+			confirmAdults(plan, Math.min(cond.people.adults, max));
+			return;
+		}
+		sheet.close();
+		setPlan(plan);
+	}
+
+	// ---- 読む ----
+
+	function load(wait: number): void {
+		const mine = ++seq;
+		clearTimeout(timer);
+		running?.abort();
+		quote = null;
+		failed = false;
+		renderBoard();
+		timer = window.setTimeout(() => run(mine), wait);
+	}
+
+	async function run(mine: number): Promise<void> {
+		const ctrl = new AbortController();
+		running = ctrl;
+		try {
+			if (plans.length === 0) {
+				const list = await fetchPlans();
+				if (mine !== seq) return;
+				plans = list;
+				cond = readConditions(location.search, plans);
+				renderConditions();
+				renderBoard();
+				loadStyles();
+			}
+			if (!cond) return;
+			if (cond.from < today()) cond = { ...cond, from: today() }; // 日付をまたいで開いたままのとき
+			const result = await fetchQuote(cond, ctrl.signal);
+			if (mine !== seq) return;
+			quote = result;
+			loadedAt = Date.now();
+			renderBoard();
+			restorePosition();
+		} catch (e) {
+			if (mine !== seq) return;
+			if (e instanceof ApiError && cond && (cond.tent || cond.style)) {
+				// 口に無くなったテント・スタイルは、指定を外して読み直す
+				if (
+					e.code === "tent_not_found" ||
+					e.field === "tent" ||
+					e.field === "style"
+				) {
+					change({ tent: null, style: null });
+					return;
+				}
+			}
+			if (e instanceof ApiError && e.code === "plan_not_found") plans = [];
+			failed = true;
+			renderBoard();
+		}
+	}
+
+	/** URL の設営スタイルの名前を出すために読む（読めなくても表は出す） */
+	async function loadStyles(): Promise<void> {
+		if (!cond?.style || styles.length > 0) return;
+		try {
+			styles = (await fetchTents("", null)).styles;
+			renderConditions();
+		} catch {
+			// 名前の代わりに「選んだスタイル」と出たままにする
+		}
+	}
+
+	function restorePosition(): void {
+		if (!restore) return;
+		const { x, y } = restore;
+		restore = null;
+		const box = board.querySelector(".rsv-scroll");
+		if (box) box.scrollLeft = x;
+		const align = () =>
+			window.scrollBy({
+				top: board.getBoundingClientRect().top - y,
+				behavior: "instant",
+			});
+		align();
+		// 字が後から読み込まれて上の高さが変わったら、もう一度合わせる（その間にお客さんが動かしたらやめる）
+		document.fonts.ready.then(() => {
+			if (!moved) align();
+		});
+	}
+
+	// ---- 条件の欄 ----
+
+	function renderConditions(): void {
+		const now = current();
+		if (!now) return;
+		const { c, plan } = now;
+		const inTab = plans.filter((p) => p.tab === plan.tab);
+		for (const b of document.querySelectorAll<HTMLButtonElement>(
+			"[data-rsv-tab]",
+		)) {
+			b.disabled = !plans.some((p) => p.tab === b.dataset.rsvTab);
+			b.setAttribute("aria-pressed", String(b.dataset.rsvTab === plan.tab));
+		}
+		for (const h of document.querySelectorAll<HTMLElement>("[data-rsv-hero]")) {
+			h.hidden = h.dataset.rsvHero !== plan.tab;
+		}
+		const set = (id: string, value: string, locked = false) => {
+			const b = el<HTMLButtonElement>(id);
+			b.disabled = locked;
+			b.querySelector("b")?.replaceChildren(value);
+		};
+		el("rsv-plan").hidden = inTab.length < 2;
+		set("rsv-plan", plan.name);
+		set("rsv-people", guests(c.people));
+		const [min, max] = nightsRange(plan);
+		set("rsv-nights", stay(c), min === max);
+		set("rsv-tent", tentLabel(c) ?? "指定なし");
+		el("rsv-lead").textContent = plan.lead ?? "";
+	}
+
+	// ---- 表 ----
+
+	function renderBoard(): void {
+		const now = current();
+		const from = now?.c.from ?? defaultFrom();
+		el("rsv-month").querySelector("b")?.replaceChildren(ym(from));
+		el<HTMLButtonElement>("rsv-month").disabled = !now;
+		el<HTMLButtonElement>("rsv-prev").disabled = !now || from <= today();
+		el<HTMLButtonElement>("rsv-next").disabled =
+			!now || addDays(from, DAYS) > lastFrom();
+		board.setAttribute("aria-busy", String(!quote && !failed));
+
+		if (failed) {
+			const tab = now?.plan.tab ?? "light";
+			board.innerHTML = `<div class="rsv-error" role="alert"><p>うまく読み込めませんでした。少し待ってから、もう一度お試しください</p><div><button type="button" class="rsv-primary" data-do="retry">もう一度読み込む</button><a class="rsv-link" href="${esc(FALLBACK_URL[tab])}" target="_blank" rel="noopener noreferrer" data-cta="reserve" data-cta-place="reserve-error" data-cta-field="${field(tab)}">予約画面を開く<span aria-hidden="true">&nbsp;↗</span></a></div></div>`;
+			return;
+		}
+		if (!now) {
+			board.innerHTML =
+				'<p class="rsv-wait">空き状況と料金を読み込んでいます…</p>';
+			return;
+		}
+		const x = board.querySelector(".rsv-scroll")?.scrollLeft ?? 0;
+		const { c, plan } = now;
+		const dates = Array.from({ length: DAYS }, (_, i) => addDays(c.from, i));
+		const head = dates
+			.map((d) => {
+				const w = weekday(d);
+				const cls = w === 0 ? "sun" : w === 6 ? "sat" : "";
+				return `<th scope="col" class="${cls}">${md(d)}<span>(${wd(d)})</span></th>`;
+			})
+			.join("");
+		const rows = quote
+			? quote.rooms.map((r, i) => rowHtml(plan, r, i)).join("")
+			: plan.rooms
+					.map(
+						(r) =>
+							`<tr>${roomHtml(plan, r.room_id, r.name, null)}${'<td class="rsv-none"><span class="rsv-blank"></span></td>'.repeat(DAYS)}</tr>`,
+					)
+					.join("");
+		const other = quote?.tent_plan;
+		const guide =
+			other && planOf(other.plan_id)
+				? `<button type="button" class="rsv-guide" data-do="tent-plan" data-id="${other.plan_id}">このテントに合うサイトは、${esc(other.name)}にあります</button>`
+				: "";
+		board.innerHTML = `${guide}<div class="rsv-scroll" tabindex="0" role="group" aria-label="空き状況と料金の表"><table class="rsv-table"><caption class="sr-only">${esc(plan.name)}の空き状況と料金</caption><thead><tr><th scope="col" class="rsv-corner">${total(c.people)}名・${stay(c)} 合計<small>税込・追加料別</small></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+		const box = board.querySelector(".rsv-scroll");
+		if (box) box.scrollLeft = x;
+	}
+
+	function roomHtml(
+		plan: Plan,
+		id: number,
+		name: string,
+		fit: TentFit | null,
+	): string {
+		const room = plan.rooms.find((r) => r.room_id === id);
+		const photo = (room?.photos[0] ?? plan.photos[0])?.thumb;
+		const img = photo
+			? `<img src="${esc(photo)}" alt="" width="480" height="320" loading="lazy" decoding="async">`
+			: "";
+		const mark = fit?.label
+			? `<em class="is-${esc(fit.mark)}">${esc(fit.label)}${fit.note ? `<small>${esc(fit.note)}</small>` : ""}</em>`
+			: "";
+		const narrow =
+			fit?.mark === "narrow"
+				? '<small class="rsv-why">このテントには小さいサイトです</small>'
+				: "";
+		return `<th scope="row"><button type="button" class="rsv-room" data-do="room" data-id="${id}">${img}<span>${mark}<b>${esc(name)}${icon("info", "rsv-info")}</b>${narrow}</span></button></th>`;
+	}
+
+	function rowHtml(plan: Plan, r: QuoteRoom, i: number): string {
+		const fit = r.tent_fit ?? null;
+		const narrow = fit?.mark === "narrow";
+		const cls = narrow
+			? "is-narrow"
+			: fit?.mark === "recommended"
+				? "is-recommended"
+				: "";
+		const first = r.days[0];
+		// 7日とも同じ理由で選べない部屋は、1つにまとめて理由まで出す
+		const same =
+			first?.reason &&
+			!canOpen(first) &&
+			r.days.every((d) => d.state === first.state && d.reason === first.reason);
+		const cells = same
+			? `<td colspan="${r.days.length}" class="rsv-none rsv-same"><span>${esc(first.label)}<small>${esc(first.reason)}</small></span></td>`
+			: r.days.map((d, k) => cellHtml(plan, r, d, i, k, narrow)).join("");
+		return `<tr class="${cls}">${roomHtml(plan, r.room_id, r.name, fit)}${cells}</tr>`;
+	}
+
+	/** 押せるマスか（空きあり・残りわずかは金額があるとき、空きが分からないときはいつも） */
+	const canOpen = (d: Cell): boolean =>
+		/^https:\/\//.test(d.url ?? "") &&
+		(d.state === "unknown" ||
+			((d.state === "available" || d.state === "few") && d.total !== null));
+
+	function cellHtml(
+		plan: Plan,
+		r: QuoteRoom,
+		d: Cell,
+		i: number,
+		k: number,
+		narrow: boolean,
+	): string {
+		const sign =
+			d.state === "available" || d.state === "few" || d.state === "full"
+				? icon(d.state, `rsv-sign is-${d.state}`)
+				: "";
+		const price = d.total === null ? "" : `<b>${yen(d.total)}</b>`;
+		if (canOpen(d)) {
+			const body =
+				d.state === "unknown"
+					? `${price}<small>${esc(d.label)}</small>`
+					: sign + price;
+			if (narrow) return `<td class="rsv-none"><span>${body}</span></td>`;
+			const name = `${jpDate(d.date)} ${r.name} ${d.total === null ? "" : `${d.total}円 `}${d.label}`;
+			return `<td><button type="button" class="rsv-cell" data-do="select" data-row="${i}" data-col="${k}" aria-label="${esc(name)}" data-cta="reserve-price" data-cta-place="reserve-table" data-cta-field="${field(plan.tab)}" data-cta-target="${plan.plan_id}/${r.room_id}">${body}</button></td>`;
+		}
+		const why = d.reason
+			? `<span class="sr-only">（${esc(d.reason)}）</span>`
+			: "";
+		return `<td class="rsv-none"${d.reason ? ` title="${esc(d.reason)}"` : ""}><span>${sign}${esc(d.label)}${why}</span></td>`;
+	}
+
+	// ---- 枠 ----
+
+	function show(title: string, body: string, keepScroll = false): void {
+		const y = keepScroll ? sheet.scrollTop : 0;
+		sheet.innerHTML = `<div class="rsv-cap"><h2 id="rsv-sheet-title">${esc(title)}</h2><button type="button" class="rsv-round" data-do="close" aria-label="閉じる">${icon("full")}</button></div><div class="rsv-inside">${body}</div>`;
+		if (!sheet.open) sheet.showModal();
+		sheet.scrollTop = y;
+	}
+	const choice = (
+		action: string,
+		id: string | number,
+		label: string,
+		sub: string | null,
+		on: boolean,
+	) =>
+		`<button type="button" class="rsv-choice" data-do="${action}" data-id="${esc(id)}" aria-pressed="${on}"><span>${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ""}</span>${on ? icon("check") : ""}</button>`;
+
+	function planSheet(): void {
+		const now = current();
+		if (!now) return;
+		show(
+			"プラン",
+			plans
+				.filter((p) => p.tab === now.plan.tab)
+				.map((p) =>
+					choice("set-plan", p.plan_id, p.name, p.lead, p === now.plan),
+				)
+				.join(""),
+		);
+	}
+
+	function nightsSheet(): void {
+		const now = current();
+		if (!now) return;
+		const [min, max] = nightsRange(now.plan);
+		show(
+			"泊数を選ぶ",
+			Array.from({ length: max - min + 1 }, (_, i) => min + i)
+				.map((n) => choice("set-nights", n, `${n}泊`, null, n === now.c.nights))
+				.join(""),
+		);
+	}
+
+	function peopleSheet(redraw = false): void {
+		const now = current();
+		if (!now || !draft) return;
+		const max = peopleMax(now.plan);
+		const age = now.plan.min_age;
+		const rows: [PeopleKey, string, string | null][] = [
+			["adults", "大人", age ? `${age}歳以上` : null],
+			...CHILD_KEYS.filter((k) => max[k] > 0).map(
+				(k): [PeopleKey, string, null] => [k, childLabel(now.plan, k), null],
+			),
+		];
+		const people = draft;
+		show(
+			"ご利用人数",
+			`${rows
+				.map(([key, label, sub]) => {
+					const n = people[key];
+					const step = (by: number, off: boolean) =>
+						`<button type="button" class="rsv-round" data-do="step" data-id="${key}" data-by="${by}" aria-label="${label}を${by > 0 ? "増やす" : "減らす"}"${off ? " disabled" : ""}>${icon(by > 0 ? "plus" : "minus")}</button>`;
+					return `<div class="rsv-step"><span>${label}${sub ? `<small>${sub}</small>` : ""}</span>${step(-1, n <= (key === "adults" ? 1 : 0))}<output aria-live="polite">${n}</output>${step(1, n >= max[key])}</div>`;
+				})
+				.join(
+					"",
+				)}<button type="button" class="rsv-primary" data-do="set-people">この人数で料金を見る</button>`,
+			redraw,
+		);
+	}
+
+	function confirmAdults(plan: Plan, adults: number): void {
+		const age = plan.min_age ? `${plan.min_age}歳以上の方、` : "大人の方、";
+		show(
+			`${TAB_LABEL[plan.tab]}の人数`,
+			`<p>${age}1組${peopleMax(plan).adults}名までのプランです。人数を大人${adults}名に変えて、料金を表示します。</p><button type="button" class="rsv-primary" data-do="set-adults" data-id="${adults}">大人${adults}名で料金を見る</button><button type="button" class="rsv-link" data-do="close">今の条件に戻る</button>`,
+		);
+	}
+
+	function dateSheet(redraw = false): void {
+		const now = current();
+		if (!now) return;
+		const count = new Date(
+			Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0),
+		).getUTCDate();
+		const days = Array.from({ length: count }, (_, i) => addDays(month, i))
+			.map((d) => {
+				const w = weekday(d);
+				const cls = w === 0 ? "sun" : w === 6 ? "sat" : "";
+				const off = d < today() || d > lastFrom();
+				return `<button type="button" class="${cls}" data-do="set-date" data-id="${d}" aria-label="${jpDate(d)}" aria-pressed="${d === now.c.from}"${off ? " disabled" : ""}>${dayNo(d)}</button>`;
+			})
+			.join("");
+		const move = (by: number, off: boolean) =>
+			`<button type="button" class="rsv-round" data-do="month" data-by="${by}" aria-label="${by > 0 ? "翌月" : "前月"}"${off ? " disabled" : ""}>${icon(by > 0 ? "right" : "left")}</button>`;
+		show(
+			"表示する日付を選ぶ",
+			`<div class="rsv-months">${move(-1, month <= today())}<b aria-live="polite">${ym(month)}</b>${move(1, addDays(month, count) > lastFrom())}</div><div class="rsv-days">${[..."日月火水木金土"].map((d) => `<span>${d}</span>`).join("")}${"<i></i>".repeat(weekday(month))}${days}</div><p class="rsv-meta">選んだ日からの空き状況と料金を表示します。</p>`,
+			redraw,
+		);
+	}
+
+	function moveMonth(by: number): void {
+		const d = new Date(toUtc(month));
+		d.setUTCMonth(d.getUTCMonth() + by);
+		month = d.toISOString().slice(0, 10);
+	}
+
+	function roomSheet(id: number): void {
+		const room = current()?.plan.rooms.find((r: Room) => r.room_id === id);
+		if (!room) return;
+		const photos = room.photos
+			.map(
+				(p, i) =>
+					`<img src="${esc(p.url)}" alt="${esc(p.title || `${room.name}の写真${i + 1}`)}" width="1600" height="1067"${i ? ' loading="lazy"' : ""} decoding="async">`,
+			)
+			.join("");
+		show(
+			room.name,
+			`${photos ? `<div class="rsv-photos" tabindex="0" role="group" aria-label="${esc(room.name)}の写真">${photos}</div>${room.photos.length > 1 ? `<p class="rsv-meta">写真は${room.photos.length}枚あります。横に送ってご覧いただけます。</p>` : ""}` : ""}<h3>${esc(room.long_name)}</h3>${room.description ? `<p class="rsv-text">${esc(room.description)}</p>` : ""}<button type="button" class="rsv-outline" data-do="close">料金表に戻る</button>`,
+		);
+	}
+
+	function reviewSheet(): void {
+		const now = current();
+		if (!now || !selected) return;
+		const { c, plan } = now;
+		const { room, cell } = selected;
+		const info = plan.rooms.find((r) => r.room_id === room.room_id);
+		const photo = (info?.photos[0] ?? plan.photos[0])?.url;
+		const year = `${cell.date.slice(0, 4)}年`;
+		const when =
+			c.nights === 0
+				? `${year}${jpDate(cell.date)}${plan.checkin_from && plan.checkout ? ` ${plan.checkin_from}〜${plan.checkout}` : ""}`
+				: `${year}${jpDate(cell.date)}〜${jpDate(addDays(cell.date, c.nights))}`;
+		const nights = (cell.nights ?? [])
+			.map((n) => {
+				const parts = [
+					["大人", n.adults],
+					["7人目以降の大人", n.extra_adults],
+					["子ども", n.children],
+				].filter(([, v]) => Number(v) > 0);
+				const detail =
+					parts.length > 1
+						? `<small>${parts.map(([l, v]) => `${l} ${yen(Number(v))}`).join("・")}</small>`
+						: "";
+				return `<div><dt>${jpDate(n.date)}${detail}</dt><dd>${yen(n.amount)}</dd></div>`;
+			})
+			.join("");
+		const notes = [
+			cell.state === "unknown" ? "空きは予約画面で確かめます" : "",
+			c.people.adults >= 7 ? "7人目以降は、予約画面では別の欄に入ります" : "",
+		]
+			.filter(Boolean)
+			.map((t) => `<p class="rsv-note">${t}</p>`)
+			.join("");
+		const check =
+			room.tent_fit?.mark === "check"
+				? '<div class="rsv-note"><p>このテントには小さめかもしれません。写真と広さをご確認ください</p><button type="button" class="rsv-link" data-do="consult-room">LINEでAIおいらに相談</button></div>'
+				: "";
+		show(
+			"予約内容の確認",
+			`${photo ? `<img class="rsv-photo" src="${esc(photo)}" alt="" width="1600" height="1067">` : ""}<h3>${esc(room.name)}</h3><p class="rsv-text">${esc(plan.name)}<br>${when}<br>${stay(c)}　${peopleList(plan, c.people, "名").join("・")}</p>${check}${nights ? `<dl class="rsv-bill">${nights}</dl>` : ""}${cell.total === null ? "" : `<p class="rsv-total"><span>合計（税込）</span><strong>${yen(cell.total)}</strong></p>`}<p class="rsv-meta">追加の車やレンタルなどのオプションは含まれません</p>${notes}<a class="rsv-primary" href="${esc(cell.url)}" data-do="proceed" data-cta="reserve" data-cta-place="reserve-page" data-cta-field="${field(plan.tab)}" data-cta-target="${plan.plan_id}/${room.room_id}">この内容で予約手続きへ</a><button type="button" class="rsv-link" data-do="close">ほかの日・サイトを見る</button>`,
+		);
+	}
+
+	// ---- テントの枠 ----
+
+	function tentSheet(): void {
+		const now = current();
+		if (!now) return;
+		show(
+			"テントで広さを選ぶ",
+			`<label class="rsv-meta" for="rsv-find">テントの名前で探す</label><input id="rsv-find" class="rsv-input" type="search" maxlength="50" autocomplete="off" enterkeyhint="search"><p class="rsv-text">張り綱やタープの分もご確認ください</p><div id="rsv-tents" aria-live="polite"></div><h3>設営スタイルから選ぶ</h3><div id="rsv-styles"></div>${now.c.tent || now.c.style ? '<button type="button" class="rsv-link" data-do="clear-tent">テントの指定を外す</button>' : ""}`,
+		);
+		const input = el<HTMLInputElement>("rsv-find");
+		const onType = () => findTents(input.value.trim(), SEARCH_WAIT_MS);
+		input.addEventListener("input", (e) => {
+			if (!(e as InputEvent).isComposing) onType();
+		});
+		input.addEventListener("compositionend", onType);
+		if (styles.length > 0) drawStyles();
+		else findTents("", 0);
+	}
+	function drawStyles(): void {
+		const box = document.getElementById("rsv-styles");
+		if (!box) return;
+		box.innerHTML = styles
+			.map((s) =>
+				choice("set-style", s.key, s.label, null, cond?.style === s.key),
+			)
+			.join("");
+	}
+	function findTents(q: string, wait: number): void {
+		const mine = ++searchSeq;
+		clearTimeout(searchTimer);
+		searching?.abort();
+		const box = document.getElementById("rsv-tents");
+		if (!box) return;
+		box.innerHTML = "";
+		// 1文字では口が何も返さないので呼ばない（設営スタイルがまだ無いときだけ、空の語で呼ぶ）
+		if (q.length < 2 && styles.length > 0) return;
+		searchTimer = window.setTimeout(async () => {
+			const ctrl = new AbortController();
+			searching = ctrl;
+			let list: TentList;
+			try {
+				list = await fetchTents(q, ctrl.signal);
+			} catch {
+				if (mine === searchSeq && box.isConnected) {
+					box.innerHTML = `<p class="rsv-text">うまく読み込めませんでした。少し待ってから、もう一度お試しください</p><button type="button" class="rsv-outline" data-do="find-again">もう一度読み込む</button>`;
+				}
+				return;
+			}
+			styles = list.styles;
+			if (mine !== searchSeq || !box.isConnected) return;
+			drawStyles();
+			if (q.length < 2) return;
+			box.innerHTML =
+				list.tents
+					.map((t) =>
+						choice(
+							"set-tent",
+							t.tent_id,
+							`${t.maker} ${t.name}`.trim(),
+							null,
+							cond?.tent === t.tent_id,
+						),
+					)
+					.join("") ||
+				'<p class="rsv-text">このテントは一覧にありませんでした。設営スタイルからも選べます。</p>';
+		}, wait);
+	}
+
+	// ---- AIおいらへの相談 ----
+
+	function consultSheet(picked: Selected | null): void {
+		const now = current();
+		if (!now) return;
+		const { c, plan } = now;
+		const date = picked?.cell.date ?? (datePicked ? c.from : null);
+		const people = peopleList(plan, c.people, "人").join("、");
+		const start = date
+			? `${jpDate(date)}${c.nights === 0 ? "に" : "から"}`
+			: "";
+		const tent = tentLabel(c);
+		const text = `${start}${c.nights === 0 ? "日帰り" : stay(c)}、${people}で、${c.nights === 0 ? "日帰りのプラン" : TAB_LABEL[plan.tab]}を利用したいです。${tent ? `テントは「${tent}」です。` : ""}${picked ? `${picked.room.name}に張れますか？` : "おすすめのサイトはありますか？"}`;
+		show(
+			"LINEでAIおいらに相談",
+			`<label class="rsv-meta" for="rsv-message">相談の文（書き直せます）</label><textarea id="rsv-message" class="rsv-input" rows="5">${esc(text)}</textarea><button type="button" class="rsv-outline" data-do="copy">相談文をコピー</button><a class="rsv-primary" href="${LINE_URL}" target="_blank" rel="noopener noreferrer">公式LINEを開く</a><p class="rsv-meta">文は自動では送られません。LINEのトークに貼り付けて送れます。</p>`,
+		);
+	}
+	async function copyMessage(button: HTMLElement): Promise<void> {
+		const box = el<HTMLTextAreaElement>("rsv-message");
+		try {
+			await navigator.clipboard.writeText(box.value);
+			button.textContent = "コピーしました";
+		} catch {
+			box.focus();
+			box.select();
+			button.textContent = "文を選びました。長押しでコピーできます";
+		}
+	}
+
+	// ---- 操作 ----
+
+	const actions: Record<string, (b: HTMLElement, id: string) => void> = {
+		close: () => sheet.close(),
+		retry: () => load(0),
+		plan: planSheet,
+		people: () => {
+			if (cond) draft = { ...cond.people };
+			peopleSheet();
+		},
+		nights: nightsSheet,
+		tent: tentSheet,
+		date: () => {
+			if (cond) month = `${cond.from.slice(0, 7)}-01`;
+			dateSheet();
+		},
+		consult: () => consultSheet(null),
+		"consult-room": () => consultSheet(selected),
+		copy: (b) => void copyMessage(b),
+		tab: (b) => {
+			const plan = plans.find((p) => p.tab === b.dataset.rsvTab);
+			if (plan && plan.tab !== current()?.plan.tab) goPlan(plan);
+		},
+		"set-plan": (_, id) => {
+			const plan = planOf(Number(id));
+			if (plan) goPlan(plan);
+		},
+		"tent-plan": (_, id) => {
+			const plan = planOf(Number(id));
+			if (plan) goPlan(plan);
+		},
+		"set-adults": (_, id) => {
+			sheet.close();
+			if (!pendingPlan) return;
+			const none = Object.fromEntries(CHILD_KEYS.map((k) => [k, 0]));
+			setPlan(pendingPlan, { ...none, adults: Number(id) } as People);
+			pendingPlan = null;
+		},
+		"set-nights": (_, id) => {
+			sheet.close();
+			change({ nights: Number(id) });
+		},
+		step: (b, id) => {
+			if (!draft) return;
+			const key = id as PeopleKey;
+			const by = Number(b.dataset.by);
+			draft = { ...draft, [key]: draft[key] + by };
+			peopleSheet(true);
+			// 描き直すと選んでいたボタンが消えるので、同じボタン（押せなくなったら反対側）を選び直す
+			const buttons = [
+				...sheet.querySelectorAll<HTMLButtonElement>(
+					`[data-do="step"][data-id="${key}"]`,
+				),
+			].filter((x) => !x.disabled);
+			(buttons.find((x) => x.dataset.by === String(by)) ?? buttons[0])?.focus();
+		},
+		"set-people": () => {
+			sheet.close();
+			if (draft) change({ people: draft });
+		},
+		month: (b) => {
+			const by = Number(b.dataset.by);
+			moveMonth(by);
+			dateSheet(true);
+			sheet
+				.querySelector<HTMLButtonElement>(`[data-do="month"][data-by="${by}"]`)
+				?.focus();
+		},
+		"set-date": (_, id) => {
+			sheet.close();
+			datePicked = true;
+			change({ from: id });
+		},
+		prev: () => moveWeek(-DAYS),
+		next: () => moveWeek(DAYS),
+		room: (_, id) => roomSheet(Number(id)),
+		select: (b) => {
+			const room = quote?.rooms[Number(b.dataset.row)];
+			const cell = room?.days[Number(b.dataset.col)];
+			if (!room || !cell) return;
+			selected = { room, cell };
+			reviewSheet();
+		},
+		// リンクそのものはブラウザに任せる。戻ったときのために、条件を URL に残してから移る
+		proceed: () => {
+			writeUrl();
+			save();
+		},
+		"set-tent": (b, id) => {
+			sheet.close();
+			tentName = b.textContent;
+			change({ tent: Number(id), style: null });
+		},
+		"set-style": (_, id) => {
+			sheet.close();
+			tentName = null;
+			change({ tent: null, style: id });
+		},
+		"clear-tent": () => {
+			sheet.close();
+			tentName = null;
+			change({ tent: null, style: null });
+		},
+		"find-again": () =>
+			findTents(el<HTMLInputElement>("rsv-find").value.trim(), 0),
+	};
+
+	function moveWeek(by: number): void {
+		if (!cond) return;
+		const to = addDays(cond.from, by);
+		datePicked = false; // 週を送っただけの日付は、選んだ日ではない
+		change({ from: to < today() ? today() : to });
+	}
+
+	document.addEventListener("click", (e) => {
+		if (!(e.target instanceof Element)) return;
+		if (e.target === sheet) {
+			sheet.close(); // 枠の外を押したとき
+			return;
+		}
+		const b = e.target.closest<HTMLElement>("[data-do]");
+		if (b) actions[b.dataset.do ?? ""]?.(b, b.dataset.id ?? "");
+	});
+	sheet.addEventListener("close", () => {
+		if (sheet.open) return; // 閉じた知らせは遅れて届く。もう次の枠を開いていれば何もしない
+		clearTimeout(searchTimer);
+		searching?.abort();
+		searchSeq++;
+	});
+
+	window.addEventListener("pagehide", save);
+	window.addEventListener("pageshow", (e) => {
+		if (!e.persisted) return;
+		if (sheet.open) sheet.close();
+		if (!failed && Date.now() - loadedAt > FRESH_MS) load(0);
+	});
+
+	// ---- 始める ----
+
+	// 日付の入ったリンクから開いたときは、その日付を選んだものとして扱う
+	datePicked = saved
+		? saved.datePicked
+		: new URLSearchParams(location.search).has("from");
+	tentName = saved?.tentName ?? null;
+	load(0);
+}
