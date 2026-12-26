@@ -380,7 +380,7 @@ const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
       <div class="mt-8 grid gap-4 sm:grid-cols-2">
         {[
           { href: "/light-guide/",       title: "ライトフォレスト 利用案内", desc: "受付・売店の時間、施設、ルール一覧。" },
-          { href: "/reservation-guide/", title: "予約ガイド",                 desc: "ネット予約の手順・会員制度・キャンセルポリシー。" },
+          { href: "/reservation-guide/", title: "予約ガイド",                 desc: "ネット予約の手順・締切・変更とキャンセル。" },
         ].map((item) => (
           <a href={item.href} class="group border-t border-zinc-700 pt-5 transition hover:border-zinc-500">
             <p class="text-xs tracking-[0.2em] text-zinc-500">{item.desc}</p>
