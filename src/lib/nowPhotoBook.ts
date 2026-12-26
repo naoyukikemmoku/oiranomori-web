@@ -38,22 +38,22 @@ const PHOTO_URL = /^https:\/\/media\.oiranomori\.jp\/now\/(?!.*\.\.)[\w./-]+$/;
 
 const isSize = (n: unknown): n is number =>
 	typeof n === "number" && Number.isInteger(n) && n > 0;
-const positionOf = (v: unknown): string =>
-	typeof v === "string" && POSITION.test(v) ? v : "50% 50%";
+const isText = (v: unknown): v is string => typeof v === "string";
+const positionOf = (v: string): string => (POSITION.test(v) ? v : "50% 50%");
 
+/** 写真1枚。項目が欠けている・型が違うときは null。使えない URL は除く（urls が空になることがある） */
 function parsePhoto(p: NowJson | null): BookPhoto | null {
-	if (!isSize(p?.width) || !isSize(p?.height) || !Array.isArray(p.urls))
-		return null;
-	const urls = (p.urls as NowJson[])
-		.filter(
-			(u) =>
-				isSize(u?.width) && typeof u.url === "string" && PHOTO_URL.test(u.url),
-		)
-		.map((u) => ({ width: u.width as number, url: u.url as string }))
-		.sort((a, b) => a.width - b.width);
-	if (urls.length === 0) return null;
+	if (!isSize(p?.width) || !isSize(p.height) || !isText(p.alt)) return null;
+	if (!isText(p.pc_position) || !isText(p.sp_position)) return null;
+	if (!Array.isArray(p.urls)) return null;
+	const urls: BookPhoto["urls"] = [];
+	for (const u of p.urls as (NowJson | null)[]) {
+		if (!isSize(u?.width) || !isText(u.url)) return null;
+		if (PHOTO_URL.test(u.url)) urls.push({ width: u.width, url: u.url });
+	}
+	urls.sort((a, b) => a.width - b.width);
 	return {
-		alt: typeof p.alt === "string" ? p.alt : "",
+		alt: p.alt,
 		pc: positionOf(p.pc_position),
 		sp: positionOf(p.sp_position),
 		width: p.width,
@@ -62,7 +62,11 @@ function parsePhoto(p: NowJson | null): BookPhoto | null {
 	};
 }
 
-/** API の返事から、使う値だけを取り出す。形が違うときは null（写真がまだ無い返事は、空の一覧として返す） */
+/**
+ * API の返事から、使う値だけを取り出す。写真がまだ無い返事は、空の一覧として返す。
+ * 枠や写真の1つでも項目が欠けている・型が違うときは、返事の形が違うものとして全体を null にする
+ * （崩れた所だけ抜くと、その枠が空に見えて代わりの写真に替わってしまうため）。
+ */
 export function parsePhotoBook(d: NowJson | null): PhotoBook | null {
 	if (d?.ok !== true || d.format !== 1 || !Array.isArray(d.slots)) return null;
 	if (d.seasons === null && d.slots.length === 0)
@@ -75,11 +79,15 @@ export function parsePhotoBook(d: NowJson | null): PhotoBook | null {
 		seasons[s] = { start, end };
 	}
 	const slots: PhotoBook["slots"] = {};
-	for (const slot of d.slots as NowJson[]) {
-		if (!Array.isArray(slot?.photos)) continue;
-		const photos = (slot.photos as NowJson[])
-			.map(parsePhoto)
-			.filter((p) => p !== null);
+	for (const slot of d.slots as (NowJson | null)[]) {
+		if (!isText(slot?.season) || !isText(slot.scene)) return null;
+		if (!Array.isArray(slot.photos)) return null;
+		const photos: BookPhoto[] = [];
+		for (const raw of slot.photos as (NowJson | null)[]) {
+			const photo = parsePhoto(raw);
+			if (!photo) return null;
+			if (photo.urls.length > 0) photos.push(photo);
+		}
 		if (photos.length > 0) slots[`${slot.season}/${slot.scene}`] = photos;
 	}
 	return { seasons, slots };
@@ -126,8 +134,8 @@ export function pickBookPhoto(
 /**
  * img に渡す値（ビルド時の HTML とブラウザの差し替えで同じものを使う）。
  * sizes は、枠いっぱいに切り抜くときの写真の幅。枠の高さは .now-hero の min-height と同じ。
- * スマホは縦長の枠なので写真の幅が画面の3倍ほどになるが、いちばん大きい写し（1MB 近いものがある）を
- * 避けて 1600px の写しになる値にする。
+ * スマホは縦長の枠なので写真の幅が画面の3倍ほどになるが、そのまま渡すとどの端末でもいちばん大きい写し
+ * （1MB 近いものがある）になるため、画面の幅（小さくても 500px）を渡す。写しは端末が画素の細かさに合わせて選ぶ。
  */
 export function photoAttrs(p: BookPhoto) {
 	const ratio = (p.width / p.height).toFixed(3);
