@@ -176,7 +176,13 @@ export function clampNights(plan: Plan, nights: number): number {
 	return Math.min(max, Math.max(min, nights));
 }
 
-/** URL の条件を読む。整数でない・範囲の外の値は、その項目だけ初期値にする */
+/** 引数の tab（プランの番号の代わりに、タブだけを指定する入口） */
+export function readTab(search: string): Tab | null {
+	const tab = new URLSearchParams(search).get("tab");
+	return tab === "light" || tab === "deep" || tab === "daytrip" ? tab : null;
+}
+
+/** 引数の条件を読む。整数でない・範囲の外の値は、その項目だけ初期値にする */
 export function readConditions(search: string, plans: Plan[]): Conditions {
 	const q = new URLSearchParams(search);
 	const int = (key: string, min: number, max: number, fallback: number) => {
@@ -185,7 +191,11 @@ export function readConditions(search: string, plans: Plan[]): Conditions {
 		const n = Number(v);
 		return n < min || n > max ? fallback : n;
 	};
-	const first = plans.find((p) => p.tab === "light") ?? plans[0];
+	const tab = readTab(search);
+	const first =
+		plans.find((p) => p.tab === tab) ??
+		plans.find((p) => p.tab === "light") ??
+		plans[0];
 	const planId = int("plan", 1, 999_999_999, first.plan_id);
 	const plan = plans.find((p) => p.plan_id === planId) ?? first;
 	const [minNights, maxNights] = nightsRange(plan);
@@ -215,7 +225,7 @@ export function readConditions(search: string, plans: Plan[]): Conditions {
 	};
 }
 
-/** 条件を引数にする（口の引数と URL の引数は同じ名前） */
+/** 条件を引数にする（口の引数と、ページを開くときの引数は同じ名前） */
 function conditionParams(c: Conditions): [string, string][] {
 	return [
 		["plan", String(c.plan)],
@@ -231,16 +241,9 @@ function conditionParams(c: Conditions): [string, string][] {
 	];
 }
 
-/** 今の URL の引数のうち条件だけを入れ替える（計測の utm などは残す） */
-export function writeConditions(search: string, c: Conditions): string {
-	const q = new URLSearchParams(search);
-	for (const k of ["plan", "from", "nights", "adults", "tent", "style"]) {
-		q.delete(k);
-	}
-	for (const k of CHILD_KEYS) q.delete(k);
-	for (const [k, v] of conditionParams(c)) q.set(k, v);
-	return `?${q}`;
-}
+/** 条件を1つの文字にする（readConditions で読める形。ブラウザに覚えるときに使う） */
+export const writeConditions = (c: Conditions): string =>
+	new URLSearchParams(conditionParams(c)).toString();
 
 // ---- App の口 ----
 

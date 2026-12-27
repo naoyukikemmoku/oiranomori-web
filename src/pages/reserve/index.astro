@@ -34,7 +34,6 @@ const filters = [
 	{ id: "tent", label: "テント（任意）", icon: "tent" },
 ] as const;
 const related = [
-	{ label: "予約ガイド", href: "/reservation-guide/" },
 	{ label: "予約の確認・変更・キャンセル", href: "/reservation-guide/#change" },
 	{ label: "現地の天気", href: "/now/" },
 ];
@@ -100,6 +99,7 @@ const related = [
         </noscript>
       </div>
       <p class="ui-meta">写真で詳細を、金額で予約内容を確認できます。オプション料金は別途かかります。</p>
+      <p><a class="ui-link" href="/reservation-guide/">予約の流れ・変更・キャンセルは予約ガイドへ</a></p>
 
       <section class="ui-ask" aria-labelledby="rsv-consult-title">
         <Fragment set:html={icon("chat", "ui-icon")} />

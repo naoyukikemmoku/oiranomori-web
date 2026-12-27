@@ -34,6 +34,7 @@ import {
 	type QuoteRoom,
 	type Room,
 	readConditions,
+	readTab,
 	type Style,
 	type Tab,
 	type TentFit,
@@ -52,7 +53,6 @@ const QUOTE_WAIT_MS = 400;
 const SEARCH_WAIT_MS = 600;
 /** 口のキャッシュと同じ。戻ったときに、これより古い表は読み直す */
 const FRESH_MS = 60_000;
-const SAVE_KEY = "reserve-page";
 const LINE_URL = "https://line.me/R/ti/p/@oiranomori";
 
 const ICONS = {
@@ -101,7 +101,10 @@ const dayClass = (d: string): string =>
 
 type Selected = { room: QuoteRoom; cell: Cell };
 type Saved = {
-	search: string;
+	/** 条件（writeConditions の形） */
+	conditions: string;
+	/** 選んでいたタブ（プランの一覧が読めないとき、予約先のリンクを合わせる） */
+	tab: Tab | null;
 	/** 画面の上端から表までの距離（表より上の高さは、字の読み込みなどで変わるため） */
 	y: number;
 	x: number;
@@ -160,12 +163,20 @@ export function initReservePage(): void {
 	let searchTimer = 0;
 	let searching: AbortController | null = null;
 
-	// ---- 前に見ていた位置 ----
+	// ---- 前に見ていた条件と位置 ----
+	// 条件は URL に書かない（書き換えるたびに GA4 の閲覧数が増えるため）。同じタブの間だけブラウザに覚え、
+	// 戻る・進む・読み直しで開いたときに使う。リンクから新しく開いたときは URL の引数を読む
+
+	// 覚える場所の名前。同じタブで何度か開いても混ざらないよう、履歴の1件ごとに分ける
+	// （履歴の印が無い古いブラウザでは、開いた URL の引数ごと）
+	const entry = (
+		window as { navigation?: { currentEntry?: { key: string } | null } }
+	).navigation?.currentEntry;
+	const saveKey = `reserve-page:${entry?.key ?? location.search}`;
 
 	function readSaved(): Saved | null {
 		try {
-			const saved = JSON.parse(sessionStorage.getItem(SAVE_KEY) ?? "null");
-			return saved?.search === location.search ? saved : null;
+			return JSON.parse(sessionStorage.getItem(saveKey) ?? "null");
 		} catch {
 			return null;
 		}
@@ -173,26 +184,25 @@ export function initReservePage(): void {
 	function save(): void {
 		if (!cond) return;
 		const saved: Saved = {
-			search: location.search,
+			conditions: writeConditions(cond),
+			tab: current()?.plan.tab ?? null,
 			y: board.getBoundingClientRect().top,
 			x: board.querySelector(".ui-table-scroll")?.scrollLeft ?? 0,
 			datePicked,
 			tentName,
 		};
 		try {
-			sessionStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+			sessionStorage.setItem(saveKey, JSON.stringify(saved));
 		} catch {
-			// 書けない設定のブラウザでは、位置を戻さないだけ
+			// 書けない設定のブラウザでは、条件と位置を戻さないだけ
 		}
 	}
-	const saved = readSaved();
 	const nav = performance.getEntriesByType("navigation")[0] as
 		| PerformanceNavigationTiming
 		| undefined;
-	let restore =
-		saved && (nav?.type === "back_forward" || nav?.type === "reload")
-			? saved
-			: null;
+	const saved =
+		nav?.type === "back_forward" || nav?.type === "reload" ? readSaved() : null;
+	let restore = saved;
 	// ブラウザの位置戻しは、表が出る前に動いてこちらの位置合わせとぶつかるので、このページでは使わない
 	history.scrollRestoration = "manual";
 	// 読み込みを待つ間にお客さんが動かしたら、位置は戻さない
@@ -241,23 +251,13 @@ export function initReservePage(): void {
 	const fallbackLink = (tab: Tab) =>
 		`<a class="ui-link" href="${esc(FALLBACK_URL[tab])}" target="_blank" rel="noopener noreferrer" data-cta="reserve" data-cta-place="reserve-error" data-cta-field="${field(tab)}">予約画面を開く<span aria-hidden="true">&nbsp;↗</span></a>`;
 
-	/** 条件を変える。URL に書き、前の金額をすぐ消して、止まってから読む */
+	/** 条件を変える。ブラウザに覚え、前の金額をすぐ消して、止まってから読む */
 	function change(patch: Partial<Conditions>): void {
 		if (!cond) return;
 		cond = { ...cond, ...patch };
-		writeUrl();
+		save();
 		renderConditions();
 		load(QUOTE_WAIT_MS);
-	}
-	function writeUrl(): void {
-		if (!cond) return;
-		history.replaceState(
-			history.state,
-			"",
-			location.pathname +
-				writeConditions(location.search, cond) +
-				location.hash,
-		);
 	}
 	function setPlan(plan: Plan, people?: People): void {
 		if (!cond) return;
@@ -303,7 +303,10 @@ export function initReservePage(): void {
 				const list = await fetchPlans();
 				if (mine !== seq) return;
 				plans = list;
-				cond = readConditions(location.search, plans);
+				cond = readConditions(
+					cond ? writeConditions(cond) : (saved?.conditions ?? location.search),
+					plans,
+				);
 				renderConditions();
 				renderBoard();
 				loadStyles();
@@ -335,7 +338,7 @@ export function initReservePage(): void {
 		}
 	}
 
-	/** URL の設営スタイルの名前を出すために読む（読めなくても表は出す） */
+	/** 引数の設営スタイルの名前を出すために読む（読めなくても表は出す） */
 	async function loadStyles(): Promise<void> {
 		if (!cond?.style || styles.length > 0) return;
 		try {
@@ -410,7 +413,8 @@ export function initReservePage(): void {
 		board.setAttribute("aria-busy", String(!quote && !failed));
 
 		if (failed) {
-			const tab = now?.plan.tab ?? "light";
+			const tab =
+				now?.plan.tab ?? saved?.tab ?? readTab(location.search) ?? "light";
 			board.innerHTML = `<div class="ui-error" role="alert"><p>うまく読み込めませんでした。少し待ってから読み直せます。</p><div><button type="button" class="ui-btn" data-do="retry">もう一度読み込む</button>${fallbackLink(tab)}</div></div>`;
 			return;
 		}
@@ -682,7 +686,7 @@ export function initReservePage(): void {
 				: "";
 		show(
 			"予約内容の確認",
-			`${photo ? `<img class="ui-photo" src="${esc(photo)}" alt="" width="1600" height="1067">` : ""}<h3>${esc(room.name)}</h3><p class="ui-text">${esc(plan.name)}<br>${when}<br>${stay(c)}　${peopleList(plan, c.people, "名").join("・")}</p>${check}${nights ? `<dl class="ui-bill">${nights}</dl>` : ""}${cell.total === null ? "" : `<p class="ui-total"><span>合計（税込）</span><strong>${yen(cell.total)}</strong></p>`}<p class="ui-meta">追加の車やレンタルなどのオプションは含まれません</p>${notes}<a class="ui-btn" href="${esc(cell.url)}" data-do="proceed" data-cta="reserve" data-cta-place="reserve-page" data-cta-field="${field(plan.tab)}" data-cta-target="${plan.plan_id}/${room.room_id}">この内容で予約手続きへ</a><button type="button" class="ui-link" data-do="close">ほかの日・サイトを見る</button>`,
+			`${photo ? `<img class="ui-photo" src="${esc(photo)}" alt="" width="1600" height="1067">` : ""}<h3>${esc(room.name)}</h3><p class="ui-text">${esc(plan.name)}<br>${when}<br>${stay(c)}　${peopleList(plan, c.people, "名").join("・")}</p>${check}${nights ? `<dl class="ui-bill">${nights}</dl>` : ""}${cell.total === null ? "" : `<p class="ui-total"><span>合計（税込）</span><strong>${yen(cell.total)}</strong></p>`}<p class="ui-meta">追加の車・レンタル・薪などのオプションは、このあとの予約手続きの中で選べます。</p>${notes}<a class="ui-btn" href="${esc(cell.url)}" data-do="proceed" data-cta="reserve" data-cta-place="reserve-page" data-cta-field="${field(plan.tab)}" data-cta-target="${plan.plan_id}/${room.room_id}">この内容で予約手続きへ</a><button type="button" class="ui-link" data-do="close">ほかの日・サイトを見る</button>`,
 		);
 	}
 
@@ -867,11 +871,8 @@ export function initReservePage(): void {
 			selected = { room, cell };
 			reviewSheet();
 		},
-		// リンクそのものはブラウザに任せる。戻ったときのために、条件を URL に残してから移る
-		proceed: () => {
-			writeUrl();
-			save();
-		},
+		// リンクそのものはブラウザに任せる。戻ったときのために、条件と位置を覚えてから移る
+		proceed: save,
 		"set-tent": (b, id) => {
 			sheet.close();
 			tentName = b.textContent;
