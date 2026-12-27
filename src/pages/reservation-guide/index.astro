@@ -20,14 +20,17 @@ const description =
 
 // 画面の手順と、構造化データ（HowTo）の両方に使う
 const steps: { title: string; note?: string }[] = [
-	{ title: "利用日と人数を選ぶ" },
 	{
-		title: "プランとサイトを選び、料金を確認する",
-		note: "予約画面の「お部屋」は、キャンプのサイトのことです。",
+		title: "人数と泊数を選ぶ",
+		note: "プランやお持ちのテントでも選べます。",
 	},
 	{
-		title: "予約内容を確認して確定する",
-		note: "追加車両や電源は、オプションで選べます。",
+		title: "表から、泊まる日とサイトの金額を押す",
+		note: "金額は、選んだ人数と泊数の合計（税込）です。",
+	},
+	{
+		title: "内容を確かめて、予約手続きへ進む",
+		note: "追加車両や電源などのオプションは、予約手続きの中で選べます。手続きの画面の「お部屋」は、キャンプのサイトのことです。",
 	},
 ];
 
@@ -264,7 +267,10 @@ const entryIconCls = "h-6 w-6 shrink-0 md:h-7 md:w-7";
       <section class={sectionCls}>
         <h2 class={h2Cls}>満室のとき</h2>
         <p class={`mt-2 ${textCls}`}>
-          希望の日が満室のときは、予約画面でキャンセル待ちに登録できます。空きが出ると、メールでお知らせが届きます。
+          満室の日でも、キャンセルが出ると、また予約できるようになります。最新の空き状況は、予約ページで確かめられます。
+        </p>
+        <p class="mt-2">
+          <a href={RESERVE_URL} class={linkCls} data-cta="reserve">予約ページで空き状況を見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span></a>
         </p>
       </section>
 
@@ -311,7 +317,7 @@ const entryIconCls = "h-6 w-6 shrink-0 md:h-7 md:w-7";
           <div class={priceRowCls}>
             <dt class={termCls}>正確な総額</dt>
             <dd>
-              予約システムで利用日と人数を指定すると確認できます。表示された内容を確認してから手続きへ進めるため、この時点では予約は確定しません。
+              予約ページで人数と泊数を選ぶと、日ごとの合計が表で見られます。金額を見ただけでは、予約は確定しません。
               当日の精算では、10円未満の端数を切り捨てます。
             </dd>
           </div>
