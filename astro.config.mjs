@@ -13,7 +13,7 @@ export default defineConfig({
 			filter: (page) => {
 				const pathname = new URL(page).pathname;
 				// /sites/ とその客層ページ5件は index 対象のため除外しない。
-				// /reserve/ は公開の指示が出るまで載せない（ページの noindex と一緒に外す）。
+				// /reserve/ は入口の付け替えのときに載せる（それまでは載せない）。
 				return (
 					pathname !== "/404/" &&
 					pathname !== "/reserve/" &&
