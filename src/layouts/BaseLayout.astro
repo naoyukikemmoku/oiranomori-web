@@ -131,6 +131,7 @@ const breadcrumbJson = pathSegments.length > 0 ? JSON.stringify({
       //  CTAクリック計測（既存 GA4 / gtag のみ使用。新規サービスは導入しない）
       //  - イベント委譲。data-cta を持つ要素のクリックを1か所で拾う
       //  - 予約CTA: data-cta="reserve" + data-cta-field="light|deep"
+      //    予約ページ（/reserve/）への入口は reserve_entry_click、proX へ出るときだけ reserve_cta_click
       //  - 内部遷移: data-cta="sites-audience" 等
       //  - 設置場所: data-cta-place="menu|footer|calendar" 等（未指定は "content"）
       //  gtag 未読込（ブロッカー等）でも黙って何もしない。
@@ -152,7 +153,11 @@ const breadcrumbJson = pathSegments.length > 0 ? JSON.stringify({
         var el = e.target instanceof Element ? e.target.closest("[data-cta]") : null;
         if (!el || typeof window.gtag !== "function") return;
         var name = el.getAttribute("data-cta") || "";
-        window.gtag("event", name === "reserve" ? "reserve_cta_click" : "internal_cta_click", {
+        var event = "internal_cta_click";
+        if (name === "reserve") {
+          event = (el.getAttribute("href") || "").indexOf("/reserve/") === 0 ? "reserve_entry_click" : "reserve_cta_click";
+        }
+        window.gtag("event", event, {
           cta: name,
           field: el.getAttribute("data-cta-field") || "",
           target: stripLinkerParams(el.getAttribute("data-cta-target") || el.getAttribute("href") || ""),

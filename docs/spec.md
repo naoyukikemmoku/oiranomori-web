@@ -138,7 +138,8 @@ GA4 タグは `src/layouts/BaseLayout.astro` に直書き。全ページに適�
 #### CTAクリック計測（GA4）
 
 data-cta 属性を持つ要素（リンクと、/reserve/ の金額のボタン）のクリックで、GA4にイベントを送る。
-- data-cta="reserve"（予約ページ `/reserve/` への入口と、予約ページから予約手続きへ進むリンク）：reserve_cta_click
+- data-cta="reserve" で、リンク先が予約ページ（`/reserve/`）のもの（入口）：reserve_entry_click
+- data-cta="reserve" で、それ以外（proX へ出るもの）：reserve_cta_click
 - それ以外の data-cta：internal_cta_click
 
 送信項目：
@@ -148,7 +149,7 @@ data-cta 属性を持つ要素（リンクと、/reserve/ の金額のボタン�
 - target：data-cta-target の値。無い場合はリンク先（href）
 - page_path：押されたページのパス
 
-予約ページ（/reserve/）：金額を押した＝cta `reserve-price`・place `reserve-table`（internal_cta_click）、予約手続きへ進んだ＝cta `reserve`・place `reserve-page`（reserve_cta_click）。target は App のプランと部屋の番号（`54/1103` の形）だけで、日付・人数・相談の文は送らない。読めないときの予約先のリンクは place `reserve-error`。reserve_cta_click のうち、proX へ出た数は place が `reserve-page` と `reserve-error` のもの、予約ページへの入口はそれ以外。トップの表のマスの target には日付を入れない（`/reserve/`・`/reserve/?plan=56`）。
+予約ページ（/reserve/）：金額を押した＝cta `reserve-price`・place `reserve-table`（internal_cta_click）、予約手続きへ進んだ＝cta `reserve`・place `reserve-page`（reserve_cta_click）。target は App のプランと部屋の番号（`54/1103` の形）だけで、日付・人数・相談の文は送らない。読めないときの予約先のリンクは place `reserve-error`。reserve_cta_click は proX へ出たときだけで、入口を予約ページに集める前（各ページから proX へ直に出ていた頃）と同じ意味。JavaScript が無いときの予約先は数えられない。トップの表のマスの target には日付を入れない（`/reserve/`・`/reserve/?plan=56`）。
 
 GA4側では cta・place・field・target をカスタムディメンションに登録済み。reserve_cta_click と、ProXの予約完了画面（/oiranomori/completed/）の表示から作った booking_complete をキーイベントにしている。
 
