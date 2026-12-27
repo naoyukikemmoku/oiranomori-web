@@ -1,6 +1,6 @@
 # 里山パークおいらの森 HP — Claude Code 向け開発ガイド（運用フェーズ）
 
-> **Version: 1.67**（変更履歴は `docs/changelog.md`）
+> **Version: 1.68**（変更履歴は `docs/changelog.md`）
 
 ---
 
