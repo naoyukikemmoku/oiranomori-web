@@ -107,7 +107,7 @@ const articleSchema = {
   .prose-news :global(h2) {
     font-size: 1.1rem;
     font-weight: 600;
-    color: #27272a;
+    color: var(--ui-accent);
     margin-top: 2rem;
     margin-bottom: 0.75rem;
     padding-bottom: 0.4rem;
@@ -124,7 +124,7 @@ const articleSchema = {
     margin-bottom: 1rem;
   }
   .prose-news :global(a) {
-    color: #2d3a30;
+    color: var(--ui-accent);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -153,25 +153,43 @@ const articleSchema = {
   .prose-news :global(figure img) {
     margin: 0;
   }
+  /* 表。microCMS は thead を出さない：1行目は全部 th（表の頭）、2行目からは左が th・右が td。
+     色は global.css の --ui-。形の決まりは docs/tone_guide.md §12 */
   .prose-news :global(table) {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     margin: 0 0 1.5rem;
     line-height: 1.6;
   }
   .prose-news :global(th),
   .prose-news :global(td) {
-    border-bottom: 1px solid #d4d4d8;
-    padding: 0.55rem 0.75rem 0.55rem 0;
-    text-align: left;
-    vertical-align: top;
+    border-bottom: 1px solid var(--ui-line);
+    padding: 12px 3px;
+    background: #fff;
+    text-align: center;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+  .prose-news :global(th) {
+    color: var(--ui-ink);
+  }
+  .prose-news :global(td) {
+    color: var(--ui-sub);
+  }
+  /* 2列の表だけ、左を 48% にする。3列からは等分 */
+  .prose-news :global(tr > :first-child:nth-last-child(2)) {
+    width: 48%;
   }
   .prose-news :global(tr:first-child th) {
-    border-bottom: 1px solid #71717a;
+    padding: 10px 5px;
+    background: var(--ui-accent);
+    color: #fff;
     font-weight: 600;
-    color: #27272a;
-    font-size: 12px;
-    letter-spacing: 0.08em;
+  }
+  .prose-news :global(td strong) {
+    color: var(--ui-accent);
+    font-size: 1.08em;
   }
   .prose-news :global(th p),
   .prose-news :global(td p) {
