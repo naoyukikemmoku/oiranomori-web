@@ -468,7 +468,8 @@ export function initReservePage(): void {
 
 	function rowHtml(plan: Plan, r: QuoteRoom, i: number): string {
 		const fit = r.tent_fit ?? null;
-		const narrow = fit?.mark === "narrow";
+		// 広さ不足の行は、空いている日もこの言葉だけを出して押せなくする
+		const narrow = fit?.mark === "narrow" ? fit.label || "広さ不足" : null;
 		const cls = narrow
 			? "is-narrow"
 			: fit?.mark === "recommended"
@@ -498,7 +499,7 @@ export function initReservePage(): void {
 		d: Cell,
 		i: number,
 		k: number,
-		narrow: boolean,
+		narrow: string | null,
 	): string {
 		const sign =
 			d.state === "available" || d.state === "few" || d.state === "full"
@@ -506,11 +507,12 @@ export function initReservePage(): void {
 				: "";
 		const price = d.total === null ? "" : `<b>${yen(d.total)}</b>`;
 		if (canOpen(d)) {
+			if (narrow)
+				return `<td class="ui-table__off"><span>${esc(narrow)}</span></td>`;
 			const body =
 				d.state === "unknown"
 					? `${price}<small>${esc(d.label)}</small>`
 					: sign + price;
-			if (narrow) return `<td class="ui-table__off"><span>${body}</span></td>`;
 			const name = `${jpDate(d.date)} ${r.name} ${d.total === null ? "" : `${d.total}円 `}${d.label}`;
 			return `<td class="${dayClass(d.date)}"><button type="button" class="ui-table__pick" data-do="select" data-row="${i}" data-col="${k}" aria-label="${esc(name)}" data-cta="reserve-price" data-cta-place="reserve-table" data-cta-field="${field(plan.tab)}" data-cta-target="${plan.plan_id}/${r.room_id}">${body}</button></td>`;
 		}
