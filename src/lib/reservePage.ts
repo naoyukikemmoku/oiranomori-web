@@ -20,6 +20,7 @@ import {
 	defaultFrom,
 	fetchPlans,
 	fetchQuote,
+	fetchTentName,
 	fetchTents,
 	isAdultOnly,
 	jpDate,
@@ -39,6 +40,7 @@ import {
 	type Tab,
 	type TentFit,
 	type TentList,
+	tentTitle,
 	today,
 	toUtc,
 	wd,
@@ -95,9 +97,9 @@ const el = <T extends HTMLElement = HTMLElement>(id: string): T => {
 	return found as T;
 };
 
-/** 土日の列に付ける印（色は global.css） */
-const dayClass = (d: string): string =>
-	({ 0: "is-sun", 6: "is-sat" })[weekday(d)] ?? "";
+/** 土日と祝日の列に付ける印（色は global.css）。祝日は、土曜と重なる日も日曜と同じ */
+const dayClass = (d: string, holiday = false): string =>
+	holiday ? "is-sun" : ({ 0: "is-sun", 6: "is-sat" }[weekday(d)] ?? "");
 
 type Selected = { room: QuoteRoom; cell: Cell };
 type Saved = {
@@ -118,11 +120,12 @@ const TAB_LABEL: Record<Tab, string> = {
 	daytrip: "日帰り",
 };
 /**
- * 欄に入る短い名前。「【車の横付けOK】オートサイト｜選べる4つの広さ」→「オートサイト」。
+ * 欄に入る短い名前。口の short_name が無いプランは、名前から作る。「【車の横付けOK】オートサイト｜選べる4つの広さ」→「オートサイト」。
  * 残りがタブの名前と同じか空なら【】の中を使う（「【野営っぽくキャンプ】ライトフォレスト」）。
  * 全部の名前は、選ぶ枠と確認の枠に出す
  */
 const shortName = (plan: Plan): string => {
+	if (plan.short_name) return plan.short_name;
 	const rest = plan.name
 		.replace(/【[^】]*】/g, "")
 		.split("｜")[0]
@@ -151,6 +154,10 @@ export function initReservePage(): void {
 
 	let styles: Style[] = [];
 	let tentName: string | null = null;
+	/** 口から読んだ日の祝日（true・false・null）。読んだことのない日は入っていない */
+	const holidays = new Map<string, boolean | null>();
+	/** 祝日だけを口に聞いている最中の、先頭の日 */
+	let askingFrom = "";
 	/** お客さんが自分で日付を選んだか（相談の文に日付を入れるのは、選んだときだけ） */
 	let datePicked = false;
 
@@ -245,6 +252,12 @@ export function initReservePage(): void {
 		}
 		return c.tent ? (tentName ?? "選んだテント") : null;
 	};
+	const isHoliday = (d: string): boolean => holidays.get(d) === true;
+	function keepHolidays(q: Quote): void {
+		for (const r of q.rooms) {
+			for (const d of r.days) holidays.set(d.date, d.is_holiday ?? null);
+		}
+	}
 	const field = (tab: Tab) => (tab === "deep" ? "deep" : "light");
 
 	/** 口が読めないときの、今の予約先へのリンク */
@@ -313,9 +326,11 @@ export function initReservePage(): void {
 			}
 			if (!cond) return;
 			if (cond.from < today()) cond = { ...cond, from: today() }; // 日付をまたいで開いたままのとき
+			loadTentName();
 			const result = await fetchQuote(cond, ctrl.signal);
 			if (mine !== seq) return;
 			quote = result;
+			keepHolidays(result);
 			loadedAt = Date.now();
 			renderBoard();
 			restorePosition();
@@ -328,13 +343,36 @@ export function initReservePage(): void {
 					e.field === "tent" ||
 					e.field === "style"
 				) {
-					change({ tent: null, style: null });
+					dropTent();
 					return;
 				}
 			}
 			if (e instanceof ApiError && e.code === "plan_not_found") plans = [];
 			failed = true;
 			renderBoard();
+		}
+	}
+
+	function dropTent(): void {
+		tentName = null;
+		change({ tent: null, style: null });
+	}
+
+	/** 引数のテントの名前を出すために読む（読めなくても表は出し、次に表を読むときにもう一度読む） */
+	async function loadTentName(): Promise<void> {
+		const id = cond?.tent;
+		if (!id || tentName) return;
+		// 待つ間に、お客さんがほかのテントを選ぶことがある
+		const waiting = () => cond?.tent === id && !tentName;
+		try {
+			const name = await fetchTentName(id);
+			if (!waiting()) return;
+			tentName = name;
+			save();
+			renderConditions();
+		} catch (e) {
+			if (!waiting()) return;
+			if (e instanceof ApiError && e.code === "tent_not_found") dropTent();
 		}
 	}
 
@@ -428,7 +466,7 @@ export function initReservePage(): void {
 		const dates = Array.from({ length: DAYS }, (_, i) => addDays(c.from, i));
 		const head = dates
 			.map((d) => {
-				return `<th scope="col" class="${dayClass(d)}">${md(d)}<span>(${wd(d)})</span></th>`;
+				return `<th scope="col" class="${dayClass(d, isHoliday(d))}">${md(d)}<span${isHoliday(d) ? ' class="ui-table__holiday"' : ""}>(${wd(d, isHoliday(d))})</span></th>`;
 			})
 			.join("");
 		const rows = quote
@@ -517,8 +555,8 @@ export function initReservePage(): void {
 				d.state === "unknown"
 					? `${price}<small>${esc(d.label)}</small>`
 					: sign + price;
-			const name = `${jpDate(d.date)} ${r.name} ${d.total === null ? "" : `${d.total}円 `}${d.label}`;
-			return `<td class="${dayClass(d.date)}"><button type="button" class="ui-table__pick" data-do="select" data-row="${i}" data-col="${k}" aria-label="${esc(name)}" data-cta="reserve-price" data-cta-place="reserve-table" data-cta-field="${field(plan.tab)}" data-cta-target="${plan.plan_id}/${r.room_id}">${body}</button></td>`;
+			const name = `${jpDate(d.date, isHoliday(d.date))} ${r.name} ${d.total === null ? "" : `${d.total}円 `}${d.label}`;
+			return `<td class="${dayClass(d.date, isHoliday(d.date))}"><button type="button" class="ui-table__pick" data-do="select" data-row="${i}" data-col="${k}" aria-label="${esc(name)}" data-cta="reserve-price" data-cta-place="reserve-table" data-cta-field="${field(plan.tab)}" data-cta-target="${plan.plan_id}/${r.room_id}">${body}</button></td>`;
 		}
 		const why = d.reason
 			? `<span class="sr-only">（${esc(d.reason)}）</span>`
@@ -576,9 +614,11 @@ export function initReservePage(): void {
 		const age = now.plan.min_age;
 		const rows: [PeopleKey, string, string | null][] = [
 			["adults", "大人", age ? `${age}歳以上` : null],
-			...CHILD_KEYS.filter((k) => max[k] > 0).map(
-				(k): [PeopleKey, string, null] => [k, childLabel(now.plan, k), null],
-			),
+			...CHILD_KEYS.map((k): [PeopleKey, string, null] => [
+				k,
+				childLabel(now.plan, k),
+				null,
+			]),
 		];
 		const people = draft;
 		show(
@@ -586,6 +626,9 @@ export function initReservePage(): void {
 			`${rows
 				.map(([key, label, sub]) => {
 					const n = people[key];
+					if (max[key] === 0 && n === 0) {
+						return `<div class="ui-step is-off"><span>${label}</span><small>このプランでは選べません</small></div>`;
+					}
 					const step = (by: number, off: boolean) =>
 						`<button type="button" class="ui-round" data-do="step" data-id="${key}" data-by="${by}" aria-label="${label}を${by > 0 ? "増やす" : "減らす"}"${off ? " disabled" : ""}>${icon(by > 0 ? "plus" : "minus")}</button>`;
 					return `<div class="ui-step"><span>${label}${sub ? `<small>${sub}</small>` : ""}</span>${step(-1, n <= (key === "adults" ? 1 : 0))}<output aria-live="polite">${n}</output>${step(1, n >= max[key])}</div>`;
@@ -647,6 +690,32 @@ export function initReservePage(): void {
 		);
 	}
 
+	/** 枠の日付。後から祝日と分かったら、字だけを書き足す（fillHolidays） */
+	const dateHtml = (d: string): string =>
+		`<span data-date="${d}">${jpDate(d, isHoliday(d))}</span>`;
+
+	/** 確認の枠には、表の7日より後の日（泊まりの続き・出発の日）も出る。その日の祝日だけを口に聞く */
+	async function fillHolidays(): Promise<void> {
+		const dates = () => [...sheet.querySelectorAll<HTMLElement>("[data-date]")];
+		if (!cond || dates().every((s) => holidays.has(s.dataset.date ?? ""))) {
+			return;
+		}
+		const from = addDays(cond.from, DAYS);
+		if (askingFrom === from) return; // 聞いている間に開き直したとき。届いたら今の枠に書き足す
+		askingFrom = from;
+		try {
+			keepHolidays(await fetchQuote({ ...cond, from }, null));
+			for (const s of dates()) {
+				const d = s.dataset.date ?? "";
+				s.textContent = jpDate(d, isHoliday(d));
+			}
+		} catch {
+			// 読めないときは、曜日だけのままにする（次に枠を開いたときに、もう一度聞く）
+		} finally {
+			if (askingFrom === from) askingFrom = "";
+		}
+	}
+
 	function reviewSheet(): void {
 		const now = current();
 		if (!now || !selected) return;
@@ -657,8 +726,8 @@ export function initReservePage(): void {
 		const year = `${cell.date.slice(0, 4)}年`;
 		const when =
 			c.nights === 0
-				? `${year}${jpDate(cell.date)}${plan.checkin_from && plan.checkout ? ` ${plan.checkin_from}〜${plan.checkout}` : ""}`
-				: `${year}${jpDate(cell.date)}〜${jpDate(addDays(cell.date, c.nights))}`;
+				? `${year}${dateHtml(cell.date)}${plan.checkin_from && plan.checkout ? ` ${plan.checkin_from}〜${plan.checkout}` : ""}`
+				: `${year}${dateHtml(cell.date)}〜${dateHtml(addDays(cell.date, c.nights))}`;
 		const nights = (cell.nights ?? [])
 			.map((n) => {
 				const parts = [
@@ -670,7 +739,7 @@ export function initReservePage(): void {
 					parts.length > 1
 						? `<small>${parts.map(([l, v]) => `${l} ${yen(Number(v))}`).join("・")}</small>`
 						: "";
-				return `<div><dt>${jpDate(n.date)}${detail}</dt><dd>${yen(n.amount)}</dd></div>`;
+				return `<div><dt>${dateHtml(n.date)}${detail}</dt><dd>${yen(n.amount)}</dd></div>`;
 			})
 			.join("");
 		const notes = [
@@ -686,8 +755,9 @@ export function initReservePage(): void {
 				: "";
 		show(
 			"予約内容の確認",
-			`${photo ? `<img class="ui-photo" src="${esc(photo)}" alt="" width="1600" height="1067">` : ""}<h3>${esc(room.name)}</h3><p class="ui-text">${esc(plan.name)}<br>${when}<br>${stay(c)}　${peopleList(plan, c.people, "名").join("・")}</p>${check}${nights ? `<dl class="ui-bill">${nights}</dl>` : ""}${cell.total === null ? "" : `<p class="ui-total"><span>合計（税込）</span><strong>${yen(cell.total)}</strong></p>`}<p class="ui-meta">追加の車・レンタル・薪などのオプションは、このあとの予約手続きの中で選べます。</p>${notes}<a class="ui-btn" href="${esc(cell.url)}" data-do="proceed" data-cta="reserve" data-cta-place="reserve-page" data-cta-field="${field(plan.tab)}" data-cta-target="${plan.plan_id}/${room.room_id}">この内容で予約手続きへ</a><button type="button" class="ui-link" data-do="close">ほかの日・サイトを見る</button>`,
+			`${photo ? `<img class="ui-photo" src="${esc(photo)}" alt="" width="1600" height="1067">` : ""}<h3>${esc(room.name)}</h3><p class="ui-text">${esc(plan.name)}<br>${when}<br>${stay(c)}　${peopleList(plan, c.people, "名").join("・")}</p>${check}${nights ? `<dl class="ui-bill">${nights}</dl>` : ""}${cell.total === null ? "" : `<p class="ui-total"><span>合計（税込）</span><strong>${yen(cell.total)}</strong></p>`}<p class="ui-meta">追加の車・レンタル・薪などのオプションは、このあとの予約手続きの中で選べます。</p>${notes}<p class="ui-meta">この時点では、まだ予約は確定していません。</p><a class="ui-btn" href="${esc(cell.url)}" data-do="proceed" data-cta="reserve" data-cta-place="reserve-page" data-cta-field="${field(plan.tab)}" data-cta-target="${plan.plan_id}/${room.room_id}">この内容で予約手続きへ</a><button type="button" class="ui-link" data-do="close">ほかの日・サイトを見る</button>`,
 		);
+		void fillHolidays();
 	}
 
 	// ---- テントの枠 ----
@@ -748,7 +818,7 @@ export function initReservePage(): void {
 						choice(
 							"set-tent",
 							t.tent_id,
-							`${t.maker} ${t.name}`.trim(),
+							tentTitle(t),
 							null,
 							cond?.tent === t.tent_id,
 						),

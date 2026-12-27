@@ -409,7 +409,7 @@
   --ui-full: #7d877f;
   --ui-caution: #96520f;          /* 「要確認」の字と、注意書きの左の線 */
 
-  /* 土日 */
+  /* 土日と祝日（祝日は日曜と同じ） */
   --ui-sat: #2d5f8f;
   --ui-sat-face: #e9f1f8;
   --ui-sat-column: #f7fafd;
@@ -545,6 +545,22 @@
   }
   .ui-fields > [hidden] ~ :last-child {
     grid-column: 1 / -1;
+  }
+  /* 最後の欄の名前が長いとき：下の段だけ、最後の欄を広くする（1024px 以上は横1列に並ぶので効かない） */
+  .ui-fields--long-last {
+    grid-template-columns: repeat(8, 1fr);
+  }
+  .ui-fields--long-last > * {
+    grid-column: span 4;
+  }
+  .ui-fields--long-last > :nth-last-child(2) {
+    grid-column: span 3;
+  }
+  .ui-fields--long-last > :last-child {
+    grid-column: span 5;
+  }
+  .ui-fields--long-last > [hidden] ~ :nth-last-child(2) {
+    grid-column: span 4;
   }
   .ui-field {
     display: flex;
@@ -1059,6 +1075,13 @@
     margin-right: auto;
     font-weight: 700;
   }
+  .ui-step.is-off {
+    min-height: 3.95rem;
+    color: var(--ui-off);
+  }
+  .ui-step.is-off > span {
+    font-weight: 400;
+  }
   .ui-step output {
     width: 2rem;
     text-align: center;
@@ -1252,6 +1275,12 @@
       min-height: 4rem;
       padding: 0.5rem 0.9rem;
     }
+    /* 横1列では名前が切れる幅。2段のままにする */
+    @media (max-width: 1023px) {
+      .ui-fields--long-last {
+        display: grid;
+      }
+    }
     .ui-field small {
       font-size: 0.78rem;
     }
@@ -1288,6 +1317,11 @@
     .ui-table thead th span {
       display: inline;
       margin-left: 0.15rem;
+    }
+    /* 「(月・祝)」が日付の横に入らない幅では、途中で切らずに次の行へ送る */
+    .ui-table thead .ui-table__holiday {
+      display: inline-block;
+      white-space: nowrap;
     }
     .ui-table thead .ui-table__corner {
       padding-left: 0.8rem;

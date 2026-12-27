@@ -34,12 +34,14 @@ export type Room = {
 	adults_max: number;
 	adults_max_with_extra: number;
 	children_max: number;
-	children: { key: ChildKey; label: string; accepts: boolean }[];
+	/** max はその区分だけの上限（受けない区分は 0）。全区分の合計の上限は children_max */
+	children: { key: ChildKey; label: string; max: number }[];
 };
 
 export type Plan = {
 	plan_id: number;
 	name: string;
+	short_name: string | null;
 	lead: string | null;
 	tab: Tab;
 	kind: "stay" | "daytrip";
@@ -62,6 +64,8 @@ export type Night = {
 
 export type Cell = {
 	date: string;
+	/** 祝日と振替休日は true（土日だけの日は false）。祝日が未取り込みの年は null */
+	is_holiday: boolean | null;
 	state: string;
 	label: string;
 	reason: string | null;
@@ -123,11 +127,13 @@ export const weekday = (date: string): number =>
 const monthNo = (date: string): number => Number(date.slice(5, 7));
 export const dayNo = (date: string): number => Number(date.slice(8, 10));
 export const md = (date: string): string => `${monthNo(date)}/${dayNo(date)}`;
-export const wd = (date: string): string => WEEK[weekday(date)];
+/** 曜日。祝日は「月・祝」 */
+export const wd = (date: string, holiday = false): string =>
+	WEEK[weekday(date)] + (holiday ? "・祝" : "");
 export const ym = (date: string): string =>
 	`${date.slice(0, 4)}年${monthNo(date)}月`;
-export const jpDate = (date: string): string =>
-	`${monthNo(date)}月${dayNo(date)}日（${wd(date)}）`;
+export const jpDate = (date: string, holiday = false): string =>
+	`${monthNo(date)}月${dayNo(date)}日（${wd(date, holiday)}）`;
 
 function isDate(v: string): boolean {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
@@ -147,9 +153,7 @@ export function peopleMax(plan: Plan): People {
 	const top = (of: (r: Room) => number) =>
 		Math.min(MAX_PEOPLE, Math.max(0, ...plan.rooms.map(of)));
 	const child = (key: ChildKey) =>
-		top((r) =>
-			r.children.some((c) => c.key === key && c.accepts) ? r.children_max : 0,
-		);
+		top((r) => r.children.find((c) => c.key === key)?.max ?? 0);
 	return {
 		adults: top((r) => r.adults_max_with_extra),
 		high_school: child("high_school"),
@@ -315,7 +319,7 @@ export async function fetchPlans(): Promise<Plan[]> {
 
 export async function fetchQuote(
 	c: Conditions,
-	signal: AbortSignal,
+	signal: AbortSignal | null,
 ): Promise<Quote> {
 	const quote = await get<Quote>(
 		"reserve_quote.php",
@@ -326,6 +330,19 @@ export async function fetchQuote(
 		throw new Error("no rooms");
 	}
 	return quote;
+}
+
+/** 欄に出すテントの名前 */
+export const tentTitle = (t: Tent): string => `${t.maker} ${t.name}`.trim();
+
+/** 番号のテントの名前。隠したテントと無い番号は ApiError（tent_not_found） */
+export async function fetchTentName(id: number): Promise<string> {
+	const { tent } = await get<{ tent: Tent }>(
+		"reserve_tents.php",
+		[["tent", String(id)]],
+		null,
+	);
+	return tentTitle(tent);
 }
 
 /** テントを名前で探す。設営スタイルの選択肢は、どんな語でも一緒に返る */
