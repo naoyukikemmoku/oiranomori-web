@@ -1,0 +1,134 @@
+---
+// 節の切り替えタブ（docs/tone_guide.md §12・global.css の ui-entries）。
+// 使い方：<UiTabs label="…" tabs={[{ panel: "a", href: "#節のid", label: "…", icon: "…" }, …]}>
+//           <div data-ui-panel="a">…節…</div>
+//           <div data-ui-panel="b">…節…</div>
+//           …どのタブでも出す節は、data-ui-panel の外に書く…
+//         </UiTabs>
+// - タブはリンク。JS が無ければ全部の節が出て、ふつうのページ内リンクとして動く。
+// - JS があれば、選んだ節だけを出す。# 付きの URL で来たら、その # を含む節を開いてから、そこへ移る。
+// - panel の無い項目は、ほかのページへのふつうのリンク（id を付けられる）。
+// - 初めに開くのは、panel のある最初の項目。
+// - タブは節を出し分けるだけ。節の中身・順番・見出しの文は変えない。
+import type { UiIconName } from "../lib/uiIcons";
+import UiIcon from "./UiIcon.astro";
+
+interface Tab {
+	/** 出し分ける節の名前（data-ui-panel と同じ）。無ければふつうのリンク */
+	panel?: string;
+	href: string;
+	/** 名前。配列で渡すと、区切りの所でだけ折り返す */
+	label: string | string[];
+	icon?: UiIconName;
+	id?: string;
+	/** ほかのページへ行くリンクの矢印 */
+	arrow?: boolean;
+}
+interface Props {
+	tabs: Tab[];
+	/** 読み上げ用の名前 */
+	label: string;
+}
+const { tabs, label } = Astro.props;
+const n = tabs.length;
+const few = n <= 4;
+// スマホは4つまで1段、5つ以上は2段。768px 以上は8つまで1段
+const cols = few ? n : Math.ceil(n / 2);
+const colsWide = n <= 8 ? n : Math.ceil(n / 2);
+---
+<div data-ui-tabs>
+  <nav
+    class:list={["ui-entries", few && "ui-entries--few", !few && "ui-entries--wrap"]}
+    style={`--ui-entries-cols:${cols};--ui-entries-cols-wide:${colsWide}`}
+    aria-label={label}
+  >
+    {tabs.map((t) => (
+      <a href={t.href} id={t.id} data-ui-tab={t.panel}>
+        {t.icon && <UiIcon name={t.icon} />}
+        <span>
+          {Array.isArray(t.label) ? t.label.map((part) => <span class="inline-block">{part}</span>) : t.label}
+          {t.arrow && <span aria-hidden="true" class="link-arrow">&nbsp;→</span>}
+        </span>
+      </a>
+    ))}
+  </nav>
+  <slot />
+  <script is:inline>
+    (function () {
+      var script = document.currentScript;
+      var root = script && script.closest("[data-ui-tabs]");
+      if (!root) return;
+      var panels = Array.prototype.slice.call(root.querySelectorAll("[data-ui-panel]"));
+      var tabs = Array.prototype.slice.call(root.querySelectorAll("[data-ui-tab]"));
+      if (!panels.length || !tabs.length) return;
+      var first = tabs[0].getAttribute("data-ui-tab");
+
+      function show(name) {
+        panels.forEach(function (p) { p.classList.toggle("is-active", p.getAttribute("data-ui-panel") === name); });
+        tabs.forEach(function (t) {
+          if (t.getAttribute("data-ui-tab") === name) t.setAttribute("aria-current", "true");
+          else t.removeAttribute("aria-current");
+        });
+      }
+
+      // # の場所を含む節を開いてから、そこへ移る（隠れている間は位置が取れない）。
+      // 固定のヘッダーに隠れない余白は、CSS の scroll-margin-top で取る。
+      // どの節にも入っていない場所（いつも出ている節など）なら、節は今のまま。
+      function apply(hash, move) {
+        var el = null;
+        try { el = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch (e) { el = null; }
+        if (!el || !root.contains(el)) return false;
+        var panel = el.closest("[data-ui-panel]");
+        if (panel) show(panel.getAttribute("data-ui-panel"));
+        if (move) el.scrollIntoView({ behavior: "instant", block: "start" });
+        return true;
+      }
+
+      // 戻る・進む・再読み込みで開いたときは、ブラウザが戻す位置のままにする
+      var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+      var fresh = !nav || nav.type === "navigate";
+
+      root.setAttribute("data-ui-tabs-on", "");
+      show(first);
+      if (apply(location.hash, fresh) && fresh) {
+        // 字体が後から読み込まれると行の折り返しが変わり、着いた場所がずれる。お客さんが触るまでは合わせ直す
+        var opened = location.hash;
+        var touched = false;
+        ["touchstart", "wheel", "pointerdown", "keydown"].forEach(function (type) {
+          window.addEventListener(type, function () { touched = true; }, { passive: true, once: true });
+        });
+        var settle = function () { if (!touched && location.hash === opened) apply(opened, true); };
+        window.addEventListener("load", settle);
+        if (document.fonts) {
+          document.fonts.ready.then(settle);
+          document.fonts.addEventListener("loadingdone", settle);
+        }
+      }
+
+      tabs.forEach(function (t) {
+        t.addEventListener("click", function (e) {
+          // 新しいタブで開く操作は、ふつうのリンクのまま
+          if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          show(t.getAttribute("data-ui-tab"));
+          // タブはすぐ上にあるので動かさない。戻るで前の節に戻れるよう、履歴に足す
+          var hash = t.getAttribute("href");
+          if (location.hash !== hash) history.pushState(null, "", hash);
+        });
+      });
+
+      // リンク・戻る・進むで # が変わったとき。# が無い所へ戻ったら、初めの節
+      window.addEventListener("hashchange", function () {
+        if (!apply(location.hash, true) && !location.hash) show(first);
+      });
+
+      // 今と同じ # のリンクの押し直し（hashchange が起きない）
+      document.addEventListener("click", function (e) {
+        if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+        if (!a || !a.hash || a.target === "_blank" || a.href !== location.href) return;
+        if (apply(a.hash, true)) e.preventDefault();
+      });
+    })();
+  </script>
+</div>

@@ -5,6 +5,9 @@ import FloatingNav from "../components/FloatingNav.astro";
 import ReserveCTA from "../components/ReserveCTA.astro";
 
 const { title = "おいらの森", description, heading = "", noindex = false, ogImage, ogType, lastUpdated } = Astro.props;
+// 標準の形のページ（docs/spec.md §14.5）は、頭の帯を slot="band" で渡す（<UiBand slot="band" …>）。
+// 帯があるときだけ、帯を本文の枠の外（横幅いっぱい）に置き、本文の地を ui-page にする。帯の無いページの出力は変えない。
+const hasBand = Astro.slots.has("band");
 ---
 
 <BaseLayout title={title} description={description} noindex={noindex} ogImage={ogImage} ogType={ogType} lastUpdated={lastUpdated}><Fragment slot="head"><slot name="head" /></Fragment>
@@ -15,8 +18,17 @@ const { title = "おいらの森", description, heading = "", noindex = false, o
   {/* 767px 以下では、縦タブ（FloatingNav）はスクロールに合わせて出し入れし、本文の右の余白は広げない（左右とも 16px。
       出ている間は本文に重なる）。
       768px 以上で本文の右端がタブにかかる幅だけ、右の余白をタブの幅のぶん広げる（floating-tab-gutter・global.css） */}
+  {hasBand ? (
+    <main class="ui-page ui-top">
+      <slot name="band" />
+      <div class="mx-auto max-w-6xl px-4 pb-10 md:floating-tab-gutter">
+        <slot />
+      </div>
+    </main>
+  ) : (
   <main class="mx-auto max-w-6xl px-4 pb-10 pt-[calc(var(--header-offset)+1.25rem)] md:floating-tab-gutter">
     {heading && <h1 class="mb-6">{heading}</h1>}
     <slot />
   </main>
+  )}
 </BaseLayout>

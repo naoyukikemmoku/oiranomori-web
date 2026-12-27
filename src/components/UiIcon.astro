@@ -1,0 +1,12 @@
+---
+// 目印のアイコン（線だけの絵）。絵は src/lib/uiIcons.ts。言葉の代わりにせず、必ず言葉に添える（docs/tone_guide.md §12）。
+// 飾りなので読み上げの対象から外す。大きさと色は global.css の ui-icon（置く場所の部品が決める）。
+import { UI_ICONS, type UiIconName } from "../lib/uiIcons";
+
+interface Props {
+	name: UiIconName;
+	class?: string;
+}
+const { name, class: cls = "" } = Astro.props;
+---
+<svg class:list={["ui-icon", cls]} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={UI_ICONS[name]} /></svg>

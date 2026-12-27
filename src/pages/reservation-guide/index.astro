@@ -1,7 +1,10 @@
 ﻿---
-import { getImage, Image } from "astro:assets";
+import { Image } from "astro:assets";
 import heroPhoto from "../../../public/images/lp/lp-in-the-forest.jpg";
 import planStandard from "../../assets/images/plan_standard.JPEG";
+import UiBand from "../../components/UiBand.astro";
+import UiIcon from "../../components/UiIcon.astro";
+import UiTabs from "../../components/UiTabs.astro";
 import PageLayout from "../../layouts/PageLayout.astro";
 
 import {
@@ -77,69 +80,7 @@ const externalBookings = [
 	},
 ];
 
-// スマホに大きすぎる画像を送らないよう、写真の帯は幅ごとに作り直して出す
-const heroSrcset = (
-	await Promise.all(
-		[640, 828, 1200, 1800].map(async (width) => {
-			const img = await getImage({
-				src: heroPhoto,
-				width,
-				format: "webp",
-				quality: 50,
-			});
-			return `${img.src} ${width}w`;
-		}),
-	)
-).join(", ");
-
-// 線だけのアイコン（飾り。読み上げの対象から外す）
-const iconAttrs = {
-	viewBox: "0 0 24 24",
-	fill: "none",
-	stroke: "currentColor",
-	"stroke-width": "1.7",
-	"stroke-linecap": "round",
-	"stroke-linejoin": "round",
-	"aria-hidden": "true",
-} as const;
-const icons = {
-	calendar:
-		'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17h2M11 17h2"/>',
-	document:
-		'<path d="M13.5 3H6.5a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8.5L13.5 3Z"/><path d="M13.5 3v5.5H19M8.7 14.6l2.3 2.3 4.3-4.5"/>',
-	tent: '<path d="M10.5 3 12 5.4 13.5 3M12 5.4 2.8 20.5h18.4L12 5.4Z"/><path d="M12 12.5 7.8 20.5M12 12.5l4.2 8"/>',
-	check: '<path d="M4.5 12.5l5 5 10-11"/>',
-	clock: '<circle cx="12" cy="12" r="8.7"/><path d="M12 7v5.3l3.4 2"/>',
-	external:
-		'<path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
-};
-
-const h2MainCls =
-	"rg-serif [word-break:auto-phrase] text-[22px] font-semibold leading-[1.5] text-[#202f29] max-[359px]:leading-[1.35] md:text-[26px]";
-const h2Cls =
-	"text-[18px] font-bold leading-[1.6] tracking-[0.02em] text-[#202f29]";
-const sectionCls = "mt-7 scroll-mt-32 border-t border-[#dce3db] pt-7";
-const textCls = "max-w-2xl";
-const noteCls = "text-[13px] leading-[1.7] text-[#58665e] md:text-[14px]";
-const linkCls =
-	"text-[#18563e] underline underline-offset-4 transition hover:opacity-80";
-const listCls = "divide-y divide-[#dce3db] border-y border-[#dce3db]";
-const termCls = "text-[#58665e] [word-break:auto-phrase]";
-const priceRowCls =
-	"grid grid-cols-[6.5rem_1fr] gap-4 py-3.5 sm:grid-cols-[14rem_1fr]";
-const rowCls = "grid gap-x-4 gap-y-0.5 py-3.5 sm:grid-cols-[14rem_1fr]";
-// 枠のリンク（ほかの予約サイト）。このページだけの例外（spec §14.5）
-const boxListCls = "mt-4 grid gap-3 md:grid-cols-2 md:gap-4";
-const boxCls =
-	"flex h-full items-center justify-between gap-4 rounded-[7px] border border-[#cbd8ce] px-4 py-4 transition hover:border-[#18563e] hover:bg-[#f0f5f0] md:px-5";
-const boxNameCls = "block text-[17px] font-bold leading-[1.6] text-[#18563e] [word-break:auto-phrase]";
-const boxIconCls = "h-5 w-5 shrink-0 text-[#18563e]";
-const manageBtnCls =
-	"flex min-h-[50px] items-center justify-center rounded-[7px] border border-[#18563e] px-6 py-2 font-bold transition";
-const checkCls = "mt-[0.15em] h-[1.3em] w-[1.3em] shrink-0";
-const entryCls =
-	"guide-entry relative -mb-px flex flex-col items-center gap-1 border-b-[3px] border-transparent pb-2 pt-2.5 text-center text-[13px] font-bold leading-[1.45] tracking-normal text-[#58665e] transition hover:text-[#18563e] min-[375px]:text-[14px] md:flex-row md:justify-center md:gap-3 md:py-5 md:text-[16px]";
-const entryIconCls = "h-6 w-6 shrink-0 md:h-7 md:w-7";
+// 見た目は src/styles/global.css の ui- の部品だけで組む（docs/spec.md §14.5・docs/tone_guide.md §12）。色と大きさはここに書かない
 ---
 
 <PageLayout
@@ -177,145 +118,125 @@ const entryIconCls = "h-6 w-6 shrink-0 md:h-7 md:w-7";
     })} />
   </Fragment>
 
-  {/* このページだけの見た目（spec §14.5）。書体と色は .rg の中だけに効かせる。
-      スマホでは縦タブ（FloatingNav・幅30px）が、開いた直後と # で着いた直後に右端へ出るので、どこへ着いても重ならないよう .rg の右を 16px 広くあける */}
-  <div class="rg pr-4 md:pr-0">
-    {/* 写真の帯。画面の横幅いっぱいに出すため、中身は本文の枠の外（左右 0）に置き、外側の div で高さだけ取る */}
-    <div class="rg-hero-space">
-      <div class="rg-hero">
-        <picture>
-          <source type="image/webp" srcset={heroSrcset} sizes="100vw" />
-          <img src="/images/lp/lp-in-the-forest-1200.jpg" alt="" width="1200" height="675" loading="eager" fetchpriority="high" decoding="async" />
-        </picture>
-        <div class="rg-hero-text">
-          <p class="rg-hero-en">Reservation Guide</p>
-          <h1 class="rg-serif">予約ガイド</h1>
-        </div>
-      </div>
-    </div>
+  <UiBand slot="band" src={heroPhoto} en="Reservation Guide" title="予約ガイド" position="50% 54%" />
 
-  <div data-guide-root>
-    {/* 目的別の入口。初めの2つはこのページの中の切り替え（JS が無ければ、下の節へのふつうのリンク）、3つ目は別のページ */}
-    <nav class="mb-4 max-[359px]:mb-2 grid grid-cols-3 border-b border-[#dce3db] md:mb-9" aria-label="目的から選ぶ">
-      <a href="#steps" class={entryCls} data-guide-tab="new"><svg {...iconAttrs} class={entryIconCls} set:html={icons.calendar} /><span>これから予約</span></a>
-      <a href="#change" class={entryCls} data-guide-tab="manage"><svg {...iconAttrs} class={entryIconCls} set:html={icons.document} /><span><span class="inline-block">確認・変更・</span><span class="inline-block">キャンセル</span></span></a>
-      <a id="prepare" href="/portal-guide/" class={`${entryCls} scroll-mt-32`}><svg {...iconAttrs} class={entryIconCls} set:html={icons.tent} /><span>来場の準備<span aria-hidden="true" class="link-arrow">&nbsp;→</span></span></a>
-    </nav>
-
+  {/* 目的別の切り替え。初めの2つはこのページの中の切り替え（JS が無ければ、下の節へのふつうのリンク）、3つ目は別のページ */}
+  <UiTabs
+    label="目的から選ぶ"
+    tabs={[
+      { panel: "new", href: "#steps", label: "これから予約", icon: "calendar" },
+      { panel: "manage", href: "#change", label: ["確認・変更・", "キャンセル"], icon: "document" },
+      { href: "/portal-guide/", label: "来場の準備", icon: "tent", id: "prepare", arrow: true },
+    ]}
+  >
     {/* ── これから予約 ── */}
-    <div class="guide-panel" data-guide-panel="new">
+    <div data-ui-panel="new">
       <div class="lg:grid lg:grid-cols-[510px_1fr] lg:gap-12">
         <div>
           <section id="steps" class="scroll-mt-32">
             {/* 前のページの # の行き先（ほかのページや予約サイトからのリンクを切らさない） */}
             <div id="merit"></div>
             <div id="online"></div>
-            <h2 class={h2MainCls}>公式サイトでの予約手順</h2>
-            <div class="mt-2 space-y-1 text-[14px] font-bold leading-[1.6] text-[#18563e] md:mt-3 md:text-[16px]">
-              <p class="flex gap-2"><svg {...iconAttrs} stroke-width="2.4" class={checkCls} set:html={icons.check} /><span>同じ日程・人数・サイトなら、<span class="inline-block">公式予約が最安です。</span></span></p>
-              <p class="flex gap-2"><svg {...iconAttrs} stroke-width="2.4" class={checkCls} set:html={icons.check} /><span>公式予約は、当日のキャンセルも無料です<span class="inline-block">（無断キャンセルを除く）。</span></span></p>
+            <h2 class="ui-h2">公式サイトでの予約手順</h2>
+            <div class="mt-2 space-y-1 md:mt-3">
+              <p class="ui-point"><UiIcon name="check" /><span>同じ日程・人数・サイトなら、<span class="inline-block">公式予約が最安です。</span></span></p>
+              <p class="ui-point"><UiIcon name="check" /><span>公式予約は、当日のキャンセルも無料です<span class="inline-block">（無断キャンセルを除く）。</span></span></p>
             </div>
 
             <div class="mt-4 md:mt-5">
-              <a href={RESERVE_URL}
-                class="flex h-[54px] w-full items-center justify-center gap-2.5 rounded-[7px] bg-[#18563e] px-3 text-[17px] font-bold text-white transition hover:bg-[#124330]"
-                data-cta="reserve" data-cta-place="guide-main">
-                <svg {...iconAttrs} class="h-[22px] w-[22px] shrink-0" set:html={icons.calendar} />
+              <a href={RESERVE_URL} class="ui-btn" data-cta="reserve" data-cta-place="guide-main">
+                <UiIcon name="calendar" />
                 <span>空き状況・料金を見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span></span>
               </a>
-              <p class={`mt-2 text-center ${noteCls}`}>料金を見ただけでは、予約は確定しません。</p>
+              <p class="ui-sub mt-2 max-w-[26rem] text-center">料金を見ただけでは、予約は確定しません。</p>
             </div>
 
-            <ol class="mt-5 md:mt-6">
-              {steps.map((step, i) => (
-                <li class="relative grid grid-cols-[31px_1fr] gap-3.5 pb-5 last:pb-0">
-                  {i < steps.length - 1 && <span class="absolute bottom-0 left-[15px] top-[31px] w-px bg-[#cbd8ce]" aria-hidden="true"></span>}
-                  <span class="flex h-[31px] w-[31px] items-center justify-center rounded-full bg-[#e7f1ea] text-[15px] font-bold leading-none tracking-normal text-[#18563e]" aria-hidden="true">{i + 1}</span>
-                  <div class="pt-0.5">
-                    <p class="font-bold leading-[1.7]">{step.title}</p>
-                    {step.note && <p class={`mt-0.5 ${noteCls}`}>{step.note}</p>}
-                  </div>
+            <ol class="ui-steps mt-5 md:mt-6">
+              {steps.map((step) => (
+                <li>
+                  <p class="ui-steps__title">{step.title}</p>
+                  {step.note && <p class="ui-sub">{step.note}</p>}
                 </li>
               ))}
             </ol>
           </section>
 
           <section id="deadline" class="mt-7 scroll-mt-32">
-            <div class="rounded-lg bg-[#f0f5f0] px-4 py-4 md:px-5">
-              <h2 class={`${h2Cls} flex items-center gap-2`}><svg {...iconAttrs} class="h-5 w-5 shrink-0 text-[#18563e]" set:html={icons.clock} /><span>公式サイトのネット予約の締切</span></h2>
-              <dl class="mt-2 divide-y divide-[#dce3db]">
+            <div class="ui-panel">
+              <h2 class="ui-h3"><UiIcon name="clock" /><span>公式サイトのネット予約の締切</span></h2>
+              <dl class="ui-rows ui-rows--value mt-2">
                 {deadlines.map((d) => (
-                  <div class="grid grid-cols-[1fr_auto] items-center gap-x-4 py-2.5">
-                    <dt class="leading-[1.6]">{d.plan}</dt>
-                    <dd class="max-w-[7.5em] text-right font-bold leading-[1.6] text-[#18563e] sm:max-w-none">{d.until}</dd>
+                  <div>
+                    <dt>{d.plan}</dt>
+                    <dd class="max-w-[7.5em] sm:max-w-none">{d.until}</dd>
                   </div>
                 ))}
               </dl>
             </div>
-            <p class={`mt-3 ${noteCls}`}>
+            <p class="ui-sub mt-3">
               電車キャンパーの締切は、たとえば10月10日のご宿泊なら、10月4日の夜24時です。臨時休業などで、ネット予約を早めに締め切る日があります。締切の後の当日のご予約は、お電話か現地の受付で承ります。
             </p>
           </section>
         </div>
 
-        {/* 1024px 以上だけ。左の列の高さに合わせて切り抜く。lazy なので、隠れている幅では読み込まない */}
+        {/* 飾りの写真。1024px 以上だけ出す。左の列の高さに合わせて切り抜く。lazy なので、隠れている幅では読み込まない */}
         <div class="relative hidden overflow-hidden rounded-lg lg:block">
           <Image src={planStandard} alt="ライトフォレストのテント設営例" widths={[960, 1440, 1920]} sizes="(min-width: 1024px) 1440px, 1px" quality={60} loading="lazy" class="absolute inset-0 h-full w-full object-cover object-[42%_50%]" />
         </div>
       </div>
 
-      <section class={sectionCls}>
-        <h2 class={h2Cls}>満室のとき</h2>
-        <p class={`mt-2 ${textCls}`}>
+      <section class="ui-section">
+        <h2 class="ui-h3"><UiIcon name="info" /><span>満室のとき</span></h2>
+        <p class="ui-measure mt-2">
           満室の日でも、キャンセルが出ると、また予約できるようになります。最新の空き状況は、予約ページで確かめられます。
         </p>
         <p class="mt-2">
-          <a href={RESERVE_URL} class={linkCls} data-cta="reserve">予約ページで空き状況を見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span></a>
+          <a href={RESERVE_URL} class="ui-a" data-cta="reserve">予約ページで空き状況を見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span></a>
         </p>
       </section>
 
-      <section id="early" class={sectionCls}>
-        <h2 class={h2Cls}>アーリーチェックインは無料です</h2>
-        <p class={`mt-2 ${textCls}`}>
+      <section id="early" class="ui-section">
+        <h2 class="ui-h3"><UiIcon name="sun" /><span>アーリーチェックインは無料です</span></h2>
+        <p class="ui-measure mt-2">
           サイトの空き状況によりますが、9時からご利用いただけます。アーリーチェックインご希望の方は、ご予約の際に、到着予定時刻を12時より前にします。前日の夕方に、ポータルページとメールでアーリーチェックインの可否をお知らせします。
         </p>
       </section>
 
       {/* 料金の仕組み。/sites/ から詳細を移設し、ここを正本とする。 */}
-      <section id="price" class={sectionCls}>
+      <section id="price" class="ui-section">
         <div id="payment"></div>
-        <h2 class={h2Cls}>料金の決まり方</h2>
-        <p class={`mt-2 ${textCls}`}>
+        <h2 class="ui-h3"><UiIcon name="yen" /><span>料金の決まり方</span></h2>
+        <p class="ui-measure mt-2">
           宿泊料金は、利用人数に応じた料金と、日付・サイトサイズによって変わるサイト料金を合計して計算します。
           予約画面で表示される料金には、車1台分が含まれます（グランドAは2台分）。それより多い車は、追加車両料金がかかります。AC電源などを利用する場合は、オプション料金が加わります。
         </p>
 
-        <p class="mt-4 rounded-lg bg-[#f0f5f0] px-4 py-4 font-bold md:px-5">
+        <p class="ui-panel mt-4 font-bold">
           人数料金　＋　日付・サイズ別のサイト料金　＋　追加車両・電源等のオプション
         </p>
 
-        <dl class={`mt-4 ${listCls}`}>
-          <div class={priceRowCls}>
-            <dt class={termCls}>追加車両</dt>
+        <dl class="ui-rows ui-rows--side mt-4">
+          <div>
+            <dt>追加車両</dt>
             <dd>料金に含まれる台数より多い車は、1台につき普通車2,200円／バイク1,320円です。予約のときに、オプションの「追加車両」で入れます。入れ忘れたときは、当日、受付で精算します。</dd>
           </div>
-          <div class={priceRowCls}>
-            <dt class={termCls}>駐車場</dt>
+          <div>
+            <dt>駐車場</dt>
             <dd>オートサイト以外の駐車場は15台分あります。</dd>
           </div>
-          <div class={priceRowCls}>
-            <dt class={termCls}>テント・タープの数</dt>
+          <div>
+            <dt>テント・タープの数</dt>
             <dd>
               サイトの中に収まれば、いくつ張っても追加料金はかかりません。ドッグランサイトは、柵の中に整備した2か所に合わせて張ります。
-              <a href="/sites/dogrun/" class={`ml-1 ${linkCls}`}>ドッグランサイトについて →</a>
+              <a href="/sites/dogrun/" class="ui-a ml-1">ドッグランサイトについて →</a>
             </dd>
           </div>
-          <div class={priceRowCls}>
-            <dt class={termCls}>支払い</dt>
+          <div>
+            <dt>支払い</dt>
             <dd>お支払い方法は、公式サイト・楽天トラベルキャンプ・なっぷのどこから予約したかによって異なります。現地でのお支払いには、クレジットカード・電子マネー・QRコード決済・現金が使えます。</dd>
           </div>
-          <div class={priceRowCls}>
-            <dt class={termCls}>正確な総額</dt>
+          <div>
+            <dt>正確な総額</dt>
             <dd>
               予約ページで人数と泊数を選ぶと、日ごとの合計が表で見られます。金額を見ただけでは、予約は確定しません。
               当日の精算では、10円未満の端数を切り捨てます。
@@ -326,346 +247,144 @@ const entryIconCls = "h-6 w-6 shrink-0 md:h-7 md:w-7";
         <div class="mt-4 flex flex-wrap gap-x-8 gap-y-2">
           <a
             href={RESERVE_URL}
-            class={linkCls}
+            class="ui-a"
             data-cta="reserve" data-cta-field="light"
           >
             利用日と人数から料金を確認する<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
           </a>
-          <a href="/sites/" class={linkCls}>
+          <a href="/sites/" class="ui-a">
             サイズ別の目安を見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
           </a>
         </div>
       </section>
 
-      <section id="external" class={sectionCls}>
-        <h2 class={h2Cls}>ほかの予約サイトを利用する</h2>
-        <ul class={boxListCls}>
+      <section id="external" class="ui-section">
+        <h2 class="ui-h3"><UiIcon name="external" /><span>ほかの予約サイトを利用する</span></h2>
+        <ul class="ui-boxlinks mt-4">
           {externalSites.map((site) => (
             <li id={site.id} class="scroll-mt-32">
-              <a href={site.href} target="_blank" rel="noopener noreferrer" class={boxCls} data-cta={site.cta}>
-                <span class="min-w-0">
-                  <span class={boxNameCls}>{site.name}</span>
-                  <span class={`mt-1 block ${noteCls}`}>{site.desc}</span>
+              <a href={site.href} target="_blank" rel="noopener noreferrer" class="ui-boxlink" data-cta={site.cta}>
+                <span>
+                  <b>{site.name}</b>
+                  <small>{site.desc}</small>
                 </span>
-                <svg {...iconAttrs} class={boxIconCls} set:html={icons.external} />
+                <UiIcon name="external" />
               </a>
             </li>
           ))}
         </ul>
-        <p class={`mt-3 ${textCls}`}>
+        <p class="ui-measure mt-3">
           料金、プラン、キャンセルの条件は、予約サイトごとに異なります。変更・キャンセルは、予約したサイトで手続きします。
         </p>
       </section>
 
-      <section id="member" class={`${sectionCls} md:grid md:grid-cols-[minmax(0,42rem)_auto] md:items-center md:justify-between md:gap-x-10`}>
-        <div>
-          <h2 class={h2Cls}>会員登録のメリット</h2>
-          <p class={`mt-2 ${textCls}`}>
+      {/* 会員登録と電話。768px 以上は左右2列 */}
+      <div class="ui-cols mb-10">
+        <section id="member" class="ui-section">
+          <h2 class="ui-h3"><UiIcon name="user" /><span>会員登録のメリット</span></h2>
+          <p class="mt-2">
             会員登録をしなくても予約できます。無料で登録すると、次回から予約者情報の入力を省けます。ログインすると、予約の一覧から内容を確認できます。
           </p>
-        </div>
-        <p class="mt-3 flex flex-col items-start gap-2 md:mt-0">
-          <a href={PROX_MEMBER_SIGNUP_URL} target="_blank" rel="noopener noreferrer" class={linkCls}>無料会員登録<span aria-hidden="true" class="link-arrow">&nbsp;↗</span></a>
-          <a href={PROX_MEMBER_LOGIN_URL} target="_blank" rel="noopener noreferrer" class={linkCls}>ログイン<span aria-hidden="true" class="link-arrow">&nbsp;↗</span></a>
-        </p>
-      </section>
+          <p class="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+            <a href={PROX_MEMBER_SIGNUP_URL} target="_blank" rel="noopener noreferrer" class="ui-a">無料会員登録<span aria-hidden="true" class="link-arrow">&nbsp;↗</span></a>
+            <a href={PROX_MEMBER_LOGIN_URL} target="_blank" rel="noopener noreferrer" class="ui-a">ログイン<span aria-hidden="true" class="link-arrow">&nbsp;↗</span></a>
+          </p>
+        </section>
 
-      <section id="phone" class={`${sectionCls} mb-10`}>
-        <h2 class={h2Cls}>お電話でのご予約</h2>
-        <p class={`mt-2 ${textCls}`}>
-          お電話でのご予約は、ご来場の当日だけ承ります。日にちの聞き間違いを防ぐため、前日までのご予約はネットでお願いしています。お電話・受付での当日料金は、ネット予約の料金と異なります。
-        </p>
-        <div class="mt-4 flex flex-col items-start gap-x-10 gap-y-2 rounded-lg bg-[#f0f5f0] px-4 py-4 md:flex-row md:items-center md:justify-between md:px-5">
-          <a href="/faq/#reservation" class={linkCls}>予約・キャンセル・支払いのよくある質問<span aria-hidden="true" class="link-arrow">&nbsp;→</span></a>
-          <a href="tel:05036471047" class={`${linkCls} text-[17px] font-bold`}>050-3647-1047</a>
-        </div>
-      </section>
+        <section id="phone" class="ui-section">
+          <h2 class="ui-h3"><UiIcon name="phone" /><span>お電話でのご予約</span></h2>
+          <p class="mt-2"><a href="tel:05036471047" class="ui-tel"><UiIcon name="phone" />050-3647-1047</a></p>
+          <p class="ui-sub mt-2">
+            お電話でのご予約は、ご来場の当日だけ承ります。日にちの聞き間違いを防ぐため、前日までのご予約はネットでお願いしています。お電話・受付での当日料金は、ネット予約の料金と異なります。
+          </p>
+          <p class="mt-3">
+            <a href="/faq/#reservation" class="ui-a">予約・キャンセル・支払いのよくある質問<span aria-hidden="true" class="link-arrow">&nbsp;→</span></a>
+          </p>
+        </section>
+      </div>
     </div>
 
     {/* ── 確認・変更・キャンセル ── */}
-    <div class="guide-panel" data-guide-panel="manage">
+    <div data-ui-panel="manage">
       <section id="change" class="scroll-mt-32">
         <div id="account"></div>
-        <h2 class={h2MainCls}>予約の確認・変更・キャンセル</h2>
-        <p class={`mt-2 ${textCls}`}>ご予約に使ったサイトで手続きします。</p>
+        <h2 class="ui-h2">予約の確認・変更・キャンセル</h2>
+        <p class="ui-sub mt-2">ご予約に使ったサイトで手続きします。</p>
 
-        <div class="mt-4 rounded-lg bg-[#f0f5f0] px-4 py-5 max-[359px]:mt-2 max-[359px]:pt-3.5 md:px-6">
-          <h3 class={h2Cls}>公式サイトで予約した方</h3>
-          <div class="mt-3 flex flex-col gap-3 max-[359px]:mt-2 max-[359px]:gap-2 sm:flex-row">
-            <a href={PROX_BOOKING_LOOKUP_URL} target="_blank" rel="noopener noreferrer" class={`${manageBtnCls} bg-[#18563e] text-white hover:bg-[#124330]`} data-cta="manage-official"><span>予約番号で確認する<span aria-hidden="true" class="link-arrow">&nbsp;↗</span></span></a>
-            <a href={PROX_MEMBER_LOGIN_URL} target="_blank" rel="noopener noreferrer" class={`${manageBtnCls} bg-white text-[#18563e] hover:bg-[#e7f1ea]`} data-cta="manage-member"><span>会員ログイン<span aria-hidden="true" class="link-arrow">&nbsp;↗</span></span></a>
+        <div class="ui-panel mt-4">
+          <h3 class="ui-h3">公式サイトで予約した方</h3>
+          <div class="ui-btns mt-3">
+            <a href={PROX_BOOKING_LOOKUP_URL} target="_blank" rel="noopener noreferrer" class="ui-btn" data-cta="manage-official"><span>予約番号で確認する<span aria-hidden="true" class="link-arrow">&nbsp;↗</span></span></a>
+            <a href={PROX_MEMBER_LOGIN_URL} target="_blank" rel="noopener noreferrer" class="ui-btn-line" data-cta="manage-member"><span>会員ログイン<span aria-hidden="true" class="link-arrow">&nbsp;↗</span></span></a>
           </div>
-          <p class={`mt-3 ${textCls}`}>
+          <p class="ui-measure mt-3">
             予約完了メールのリンクから、日程の変更やキャンセルができます。会員の方は、マイページからも手続きできます。お電話は不要です。メールが見つからないときは、予約番号とメールアドレスで予約を確認できます。
           </p>
         </div>
 
-        <ul class={boxListCls}>
+        <ul class="ui-boxlinks mt-4">
           {externalBookings.map((b) => (
             <li>
-              <a href={b.href} target="_blank" rel="noopener noreferrer" class={boxCls} data-cta={b.cta}>
-                <span class="min-w-0">
-                  <span class={boxNameCls}>{b.who}</span>
-                  <span class={`mt-1 block ${noteCls}`}>{b.label}</span>
+              <a href={b.href} target="_blank" rel="noopener noreferrer" class="ui-boxlink" data-cta={b.cta}>
+                <span>
+                  <b>{b.who}</b>
+                  <small>{b.label}</small>
                 </span>
-                <svg {...iconAttrs} class={boxIconCls} set:html={icons.external} />
+                <UiIcon name="external" />
               </a>
             </li>
           ))}
         </ul>
       </section>
 
-      <section id="cancel" class={sectionCls}>
-        <h2 class={h2Cls}>公式予約のキャンセル料</h2>
+      <section id="cancel" class="ui-section">
+        <h2 class="ui-h3"><UiIcon name="document" /><span>公式予約のキャンセル料</span></h2>
         <p class="mt-2 font-bold">キャンセル料は、無断キャンセルのときだけかかります</p>
-        <p class={`mt-1 ${textCls}`}>
+        <p class="ui-measure mt-1">
           当日のキャンセルも無料です。連絡なく来場されない無断キャンセルのみ、ご予約料金の100%を申し受けます。
           天災・悪天候・施設トラブルなど当施設都合で中止する場合は、キャンセル料はかかりません。
         </p>
         <p class="mt-2">
-          <a href="/policy/#cancel" class={linkCls}>キャンセルポリシーの全文を見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span></a>
+          <a href="/policy/#cancel" class="ui-a">キャンセルポリシーの全文を見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span></a>
         </p>
-        <p class={`mt-3 ${textCls}`}>楽天トラベルキャンプとなっぷのご予約は、それぞれのキャンセル規定によります。</p>
+        <p class="ui-measure mt-3">楽天トラベルキャンプとなっぷのご予約は、それぞれのキャンセル規定によります。</p>
       </section>
 
-      <section class={`${sectionCls} mb-10`}>
-        <h2 class={h2Cls}>内容を変えたいとき</h2>
-        <dl class={`mt-3 ${listCls}`}>
-          <div class={rowCls}>
-            <dt class={termCls}>日程を変えたい</dt>
+      <section class="ui-section mb-10">
+        <h2 class="ui-h3"><UiIcon name="repeat" /><span>内容を変えたいとき</span></h2>
+        <dl class="ui-rows mt-3">
+          <div>
+            <dt>日程を変えたい</dt>
             <dd>予約完了メールに記載のリンク、または会員の方はマイページから、日程を変更できます。楽天トラベルキャンプとなっぷのご予約は、それぞれの画面で手続きします。</dd>
           </div>
-          <div class={rowCls}>
-            <dt class={termCls}>人数を変えたい</dt>
+          <div>
+            <dt>人数を変えたい</dt>
             <dd>オンラインでの操作は不要です。当日、現地の受付で精算します。</dd>
           </div>
-          <div class={rowCls}>
-            <dt class={termCls}>車の台数を増やしたい</dt>
+          <div>
+            <dt>車の台数を増やしたい</dt>
             <dd>
               追加の車は、予約のときにオプションの「追加車両」で入れます。入れ忘れたときは、当日、受付で精算します。
-              <a href="#price" class={linkCls}>追加車両の料金<span aria-hidden="true" class="link-arrow">&nbsp;→</span></a>
+              <a href="#price" class="ui-a">追加車両の料金<span aria-hidden="true" class="link-arrow">&nbsp;→</span></a>
             </dd>
           </div>
-          <div class={rowCls}>
-            <dt class={termCls}>サイトを追加したい</dt>
+          <div>
+            <dt>サイトを追加したい</dt>
             <dd>追加するサイトを、新しいご予約として取ります。</dd>
           </div>
-          <div class={rowCls}>
-            <dt class={termCls}>サイトの数を減らしたい</dt>
+          <div>
+            <dt>サイトの数を減らしたい</dt>
             <dd>予約したサイトの数だけを減らすことはできません。今のご予約をすべてキャンセルして、必要な数で取り直します。</dd>
           </div>
-          <div class={rowCls}>
-            <dt class={termCls}>オンラインの操作期限を過ぎた</dt>
+          <div>
+            <dt>オンラインの操作期限を過ぎた</dt>
             <dd>
               直前でオンライン操作ができない場合のみ、お電話またはメールでご連絡ください。
-              <a href="/contact/" class={linkCls}>連絡先を見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span></a>
+              <a href="/contact/" class="ui-a">連絡先を見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span></a>
             </dd>
           </div>
         </dl>
       </section>
     </div>
-  </div>
-  </div>
-
-<style is:global>
-  /* JS が動いているときだけ、選んでいないほうを隠す（静的 HTML には両方を出したまま） */
-  [data-guide-root][data-guide-tabs] .guide-panel:not(.is-active) {
-    display: none;
-  }
-  .guide-entry[aria-current] {
-    border-bottom-color: #18563e;
-    color: #18563e;
-  }
-</style>
-
-<style>
-  .rg {
-    color: #202f29;
-    font-family: Arial, "Hiragino Kaku Gothic ProN", "Yu Gothic Medium", "Yu Gothic", Meiryo, "Noto Sans CJK JP", sans-serif;
-    font-weight: 500;
-    font-size: 15px;
-    line-height: 1.8;
-    letter-spacing: 0.02em;
-  }
-  .rg-serif {
-    font-family: "Noto Serif JP", serif;
-  }
-
-  /* 入口の間の短い縦線 */
-  .guide-entry + .guide-entry::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 28%;
-    height: 44%;
-    width: 1px;
-    background: #cbd8ce;
-  }
-
-  /* 写真の帯。PageLayout の本文の上の余白（10px + 1.25rem）を打ち消して、ヘッダーのすぐ下に付ける。
-     実際のヘッダーは --header-height より、スマホで 9px 高く、パソコンで 7px 低いので、その分をずらす */
-  .rg-hero-space {
-    height: 110px;
-    margin-top: -21px;
-  }
-  .rg-hero {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 110px;
-    overflow: hidden;
-    background: #24382a;
-  }
-  .rg-hero img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 54%;
-  }
-  .rg-hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, rgba(7, 28, 19, 0.67) 0%, rgba(16, 36, 18, 0.21) 60%);
-  }
-  .rg-hero-text {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    height: 100%;
-    max-width: 72rem;
-    margin-inline: auto;
-    padding-inline: 1rem;
-    color: #fff;
-    /* 木漏れ日の明るい所に重なっても読めるように、字のまわりだけ暗くする */
-    text-shadow: 0 0 3px rgba(7, 28, 19, 0.9), 0 0 8px rgba(7, 28, 19, 0.85), 0 0 20px rgba(7, 28, 19, 0.75);
-  }
-  .rg-hero-en {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 12px;
-    line-height: 1.5;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-  }
-  .rg-hero-en::before {
-    content: "";
-    width: 24px;
-    height: 1px;
-    background: currentColor;
-  }
-  .rg-hero h1 {
-    margin-top: 2px;
-    color: #fff;
-    font-size: 26px;
-    font-weight: 600;
-    line-height: 1.4;
-  }
-
-  /* 360px 未満は「予約の確認・変更・キャンセル」が2行になる。開いた直後に「会員ログイン」が
-     固定の「予約する」に重ならないよう、帯を低くし、余白も詰める（max-[359px]: の付いた所） */
-  @media (max-width: 359px) {
-    .rg-hero-space,
-    .rg-hero {
-      height: 96px;
-    }
-  }
-
-  @media (min-width: 768px) {
-    .rg {
-      font-size: 16px;
-    }
-    .rg-hero-space {
-      height: 180px;
-      margin-top: -37px;
-    }
-    .rg-hero {
-      height: 180px;
-    }
-    .rg-hero h1 {
-      margin-top: 4px;
-      font-size: 38px;
-    }
-  }
-</style>
-
-<script is:inline>
-  (function () {
-    var root = document.querySelector("[data-guide-root]");
-    if (!root) return;
-    var panels = Array.prototype.slice.call(root.querySelectorAll("[data-guide-panel]"));
-    var tabs = Array.prototype.slice.call(root.querySelectorAll("[data-guide-tab]"));
-
-    function show(name) {
-      panels.forEach(function (p) { p.classList.toggle("is-active", p.getAttribute("data-guide-panel") === name); });
-      tabs.forEach(function (t) {
-        if (t.getAttribute("data-guide-tab") === name) t.setAttribute("aria-current", "true");
-        else t.removeAttribute("aria-current");
-      });
-    }
-
-    // # の場所を含むほうの画面を開いてから、そこへ移る（隠れている間は位置が取れない）。
-    // 固定のヘッダーに隠れない余白は、CSS の scroll-margin-top で取る。
-    // 入口のリンク（#prepare）のように、どちらの画面にも入っていない場所なら、画面は今のまま。
-    function apply(hash, move) {
-      var el = hash ? document.getElementById(hash.slice(1)) : null;
-      if (!el || !root.contains(el)) return false;
-      var panel = el.closest("[data-guide-panel]");
-      if (panel) show(panel.getAttribute("data-guide-panel"));
-      if (move) el.scrollIntoView({ behavior: "instant", block: "start" });
-      return true;
-    }
-
-    // 戻る・進む・再読み込みで開いたときは、ブラウザが戻す位置のままにする
-    var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
-    var fresh = !nav || nav.type === "navigate";
-
-    root.setAttribute("data-guide-tabs", "");
-    show("new");
-    if (apply(location.hash, fresh) && fresh) {
-      // 字体が後から読み込まれると行の折り返しが変わり、着いた場所がずれる。お客さんが触るまでは合わせ直す
-      var opened = location.hash;
-      var touched = false;
-      ["touchstart", "wheel", "pointerdown", "keydown"].forEach(function (type) {
-        window.addEventListener(type, function () { touched = true; }, { passive: true, once: true });
-      });
-      var settle = function () { if (!touched && location.hash === opened) apply(opened, true); };
-      window.addEventListener("load", settle);
-      if (document.fonts) {
-        document.fonts.ready.then(settle);
-        document.fonts.addEventListener("loadingdone", settle);
-      }
-    }
-
-    tabs.forEach(function (t) {
-      t.addEventListener("click", function (e) {
-        // 新しいタブで開く操作は、ふつうのリンクのまま
-        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        e.preventDefault();
-        show(t.getAttribute("data-guide-tab"));
-        // 入口はすぐ上にあるので動かさない。戻るで前の画面に戻れるよう、履歴に足す
-        var hash = t.getAttribute("href");
-        if (location.hash !== hash) history.pushState(null, "", hash);
-      });
-    });
-
-    // リンク・戻る・進むで # が変わったとき。# が無い所へ戻ったら、初めの画面
-    window.addEventListener("hashchange", function () {
-      if (!apply(location.hash, true) && !location.hash) show("new");
-    });
-
-    // 今と同じ # のリンクの押し直し（hashchange が起きない）
-    document.addEventListener("click", function (e) {
-      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      var a = e.target instanceof Element ? e.target.closest("a[href]") : null;
-      if (!a || !a.hash || a.target === "_blank" || a.href !== location.href) return;
-      if (apply(a.hash, true)) e.preventDefault();
-    });
-  })();
-</script>
+  </UiTabs>
 </PageLayout>

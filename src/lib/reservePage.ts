@@ -49,6 +49,7 @@ import {
 	yen,
 	ym,
 } from "./reserve";
+import { UI_ICONS } from "./uiIcons";
 
 /** 条件を続けて変えたとき、止まってから1回だけ呼ぶまでの間（ms） */
 const QUOTE_WAIT_MS = 400;
@@ -59,27 +60,8 @@ const FRESH_MS = 60_000;
 const UNKNOWN_TENT = "選んだテント";
 const LINE_URL = "https://line.me/R/ti/p/@oiranomori";
 
-const ICONS = {
-	available: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
-	few: "M12 4 21 20H3Z",
-	full: "M5 5l14 14M19 5 5 19",
-	info: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 11v6M12 7v.4",
-	check: "m4 12 5 5L20 6",
-	left: "m15 5-7 7 7 7",
-	right: "m9 5 7 7-7 7",
-	plus: "M5 12h14M12 5v14",
-	minus: "M5 12h14",
-	down: "m6 9 6 6 6-6",
-	tent: "M2 20 14 3M22 20 10 3M3 20h18M8 20l4-7 4 7",
-	forest: "M8 3 3 10h2l-4 6h13l-4-6h2ZM8 16v5M14 8l3-6 5 9h-2l3 6h-7M18 17v4",
-	sun: "M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2",
-	moon: "M20.8 14A9.2 9.2 0 0 1 10 3.2 9.2 9.2 0 1 0 20.8 14Z",
-	people:
-		"M16 21a7 7 0 0 0-14 0M12.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M16 4a3.5 3.5 0 0 1 0 7M17 14q5 1 5 7",
-	map: "M9 4 3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5ZM9 4v13.5M15 6.5V20",
-	date: "M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 2v5M17 2v5M3 10h18",
-	chat: "M22 11a10 9 0 0 1-10 9 12 12 0 0 1-4-.7L2 22l1.5-6.5A10 9 0 1 1 22 11ZM7 11h.3M12 11h.3M17 11h.3",
-};
+// 絵は src/lib/uiIcons.ts（標準の形のページと同じ絵を使う）
+const ICONS = UI_ICONS;
 /** 目印の絵。index.astro の骨組みもこれを使う */
 export const icon = (name: keyof typeof ICONS, cls = ""): string =>
 	`<svg class="${cls}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[name]}"/></svg>`;

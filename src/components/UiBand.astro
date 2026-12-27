@@ -1,0 +1,37 @@
+---
+// ページの頭の帯：低い写真に、題（h1）だけを載せる（docs/tone_guide.md §12・global.css の ui-band）。
+// PageLayout・FavoritesLayout では <UiBand slot="band" …> で渡す（レイアウトが本文の枠の外・横幅いっぱいに置く）。
+// BaseLayout を直に使うページでは、<main class="ui-top"> の初めに置く。
+// title を渡さなければ、写真だけの帯になる（お知らせの記事のように、題が長くて帯に載らないページ）。
+// 題の途中で改行の位置を決めたいときは、title の代わりに子（slot）へ h1 の中身を書く。
+import { Picture } from "astro:assets";
+
+interface Props {
+	src: ImageMetadata;
+	title?: string;
+	/** 英字の小見出し。今そのページにあるときだけ渡す */
+	en?: string;
+	/** 写真の見せる位置（object-position）。既定は 50% 45% */
+	position?: string;
+}
+const { src, title, en, position } = Astro.props;
+const hasTitle = Boolean(title) || Astro.slots.has("default");
+---
+<div class="ui-band ui-band--page">
+  <Picture
+    src={src}
+    formats={["avif", "webp"]}
+    alt=""
+    widths={[768, 1280, 1920]}
+    sizes="100vw"
+    loading="eager"
+    fetchpriority="high"
+    style={position ? `object-position: ${position}` : undefined}
+  />
+  {(hasTitle || en) && (
+    <div class="ui-band__text">
+      {en && <p class="ui-band__en">{en}</p>}
+      {hasTitle && <h1>{title}<slot /></h1>}
+    </div>
+  )}
+</div>

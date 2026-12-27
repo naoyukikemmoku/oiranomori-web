@@ -381,7 +381,8 @@
 /* ==========================================================================
    選ぶ・比べる画面の部品（ui-）。使う場面と使い分けは docs/tone_guide.md §12。
    どのページでも、同じ場面には同じ部品を使う。足りない形は、ページに書かずにここへ足す。
-   今は /reserve/ が使う。目印のアイコンは src/lib/reservePage.ts の icon()。
+   /reserve/ のほか、標準の形のページ（docs/spec.md §14.5）が使う。標準の形の部品は、このファイルの終わりにある。
+   目印のアイコンの絵は src/lib/uiIcons.ts（ページは UiIcon.astro、/reserve/ の描画は reservePage.ts の icon()）。
    ========================================================================== */
 :root {
   /* 書体。操作する所・数字・表はゴシック、見出しと読ませる文は明朝（body の Noto Serif JP） */
@@ -400,7 +401,11 @@
   --ui-line-field: #b9c6b8;       /* 押せる欄・ボタンの枠 */
   --ui-face: #f4f6f1;             /* 表の頭・まとまりの面 */
   --ui-face-off: #eff0ed;         /* 選べないマス */
-  --ui-face-pick: #eaf3e5;        /* おすすめの行・押そうとしているマス */
+  --ui-face-pick: #d6e7cc;        /* おすすめの行・押そうとしているマス（淡い緑の面より一段濃く、見分けられる色） */
+  --ui-face-soft: #eaf3e5;        /* 淡い緑の面（要点をまとめる囲み・相談の案内） */
+  --ui-face-num: #dcebd4;         /* 丸い番号の地 */
+  --ui-line-soft: #cfdfc6;        /* 淡い緑の面の中の区切り・手順の縦の線 */
+  --ui-measure: 42rem;            /* 文章の幅 */
   --ui-radius: 8px;
 
   /* 空きの印 */
@@ -921,7 +926,7 @@
     margin: 2rem 0 1.5rem;
     padding: 1.2rem 1.1rem;
     border-radius: var(--ui-radius);
-    background: var(--ui-face);
+    background: var(--ui-face-soft);
   }
   .ui-ask > .ui-icon {
     display: none;
@@ -1394,6 +1399,481 @@
     }
     .ui-table :is(.ui-table__pick, .ui-table__off) b {
       font-size: 1.06rem;
+    }
+  }
+}
+
+/* ==========================================================================
+   標準の形の部品（docs/spec.md §14.5・docs/tone_guide.md §12）。
+   /・/deep/・/deep-guide/・/stay-deep/ を除くページの、読む所の形。/reservation-guide/ で始めた形を部品にした。
+   ここに足す決まりは ui- のクラスだけに効かせる（要素そのものや、今あるクラスには効かせない）。
+   ========================================================================== */
+@layer components {
+  /* 標準のページの地：本文はゴシック。明朝は帯の題（ui-band）と大きな見出し（ui-h1・ui-h2）だけ */
+  .ui-page {
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.8;
+    letter-spacing: 0.02em;
+    color: var(--ui-ink);
+  }
+  .ui-page :is(h1, h2, h3, h4) {
+    color: inherit;
+    letter-spacing: inherit;
+  }
+  .ui-page :is(button, a, input, textarea, select, summary):focus-visible {
+    outline-color: var(--ui-accent);
+  }
+
+  /* 帯の下に本文を置くページの頭の余白（レイアウトが使う）。固定のヘッダーの実際の高さに合わせる
+     （スマホは --header-height より 9px 高く、768px 以上は 7px 低い） */
+  .ui-top {
+    padding-top: calc(var(--header-height) + 9px);
+  }
+
+  /* 標準のページの帯：題が2行になっても切れないよう、高さを中身に合わせて伸ばす */
+  .ui-band--page {
+    display: flex;
+    height: auto;
+    min-height: clamp(7rem, 13vw, 12rem);
+  }
+  .ui-band--page .ui-band__text {
+    flex: 1;
+    width: 100%;
+    height: auto;
+    padding-block: 0.9rem;
+    /* 木漏れ日の明るい所に重なっても読めるように、字のまわりだけ暗くする */
+    text-shadow: 0 0 3px rgb(10 24 14 / 0.9), 0 0 8px rgb(10 24 14 / 0.85), 0 0 20px rgb(10 24 14 / 0.75);
+  }
+  .ui-band--page h1 {
+    font-family: var(--font-read);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: #fff;
+    word-break: auto-phrase;
+  }
+  .ui-band--page .ui-band__en {
+    text-transform: uppercase;
+  }
+
+  /* 見出し。ui-h1 は帯の無いページの題、ui-h2 は節の大きな見出し（明朝）。ui-h3・ui-h4 は節の中の見出し（ゴシック） */
+  .ui-h1,
+  .ui-h2 {
+    font-family: var(--font-read);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--ui-ink);
+    word-break: auto-phrase;
+  }
+  .ui-h1 {
+    font-size: 26px;
+    line-height: 1.4;
+  }
+  .ui-h2 {
+    font-size: 22px;
+    line-height: 1.5;
+  }
+  .ui-h3 {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+    color: var(--ui-ink);
+  }
+  .ui-h4 {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+    color: var(--ui-ink);
+  }
+  /* 見出しにアイコンを付けるとき：左に置いて、字と高さをそろえる */
+  :is(.ui-h2, .ui-h3, .ui-h4):has(> .ui-icon) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .ui-h2 > .ui-icon {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+
+  /* 見出しのすぐ下の補足・添え書き（控えめな字。13px より小さくしない） */
+  .ui-sub {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--ui-sub);
+  }
+  /* 字の強調 */
+  .ui-strong {
+    font-weight: 700;
+    color: var(--ui-accent);
+  }
+  /* 要点をチェックの印と並べる行（アイコンは UiIcon の check） */
+  .ui-point {
+    display: flex;
+    gap: 0.5rem;
+    font-weight: 700;
+    line-height: 1.6;
+    color: var(--ui-accent);
+  }
+  .ui-point > .ui-icon {
+    width: 1.3em;
+    height: 1.3em;
+    margin-top: 0.15em;
+  }
+
+  /* 文章の幅：PC で横に広がっても、ここで止める */
+  .ui-measure {
+    max-width: var(--ui-measure);
+  }
+
+  /* 節の区切り：上に細い線 */
+  .ui-section {
+    margin-top: 1.75rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--ui-line);
+    scroll-margin-top: 8rem;
+  }
+
+  /* 手順：丸い番号と縦の線。番号は CSS が振る（ol の中の li に、題と補足を書く） */
+  .ui-steps {
+    counter-reset: ui-step;
+  }
+  .ui-steps > li {
+    position: relative;
+    min-height: 31px;
+    padding: 2px 0 1.25rem calc(31px + 0.875rem);
+    counter-increment: ui-step;
+  }
+  .ui-steps > li:last-child {
+    padding-bottom: 0;
+  }
+  .ui-steps > li::before {
+    content: counter(ui-step);
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 31px;
+    height: 31px;
+    border-radius: 50%;
+    background: var(--ui-face-num);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0;
+    color: var(--ui-accent);
+  }
+  .ui-steps > li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 31px;
+    bottom: 0;
+    left: 15px;
+    width: 1px;
+    background: var(--ui-line-soft);
+  }
+  .ui-steps__title {
+    font-size: inherit;
+    font-weight: 700;
+    line-height: 1.7;
+  }
+  .ui-steps__title + * {
+    margin-top: 0.125rem;
+  }
+
+  /* 要点をまとめる淡い緑の面。枠線と影は付けない */
+  .ui-panel {
+    padding: 1rem;
+    border-radius: var(--ui-radius);
+    background: var(--ui-face-soft);
+  }
+
+  /* 左に名前・右に値の行（dl の中に、行ごとの div・dt・dd）。面の外では上下にも線、面の中では行の間だけ */
+  .ui-rows {
+    border-block: 1px solid var(--ui-line);
+  }
+  .ui-rows > div {
+    display: grid;
+    gap: 0.125rem 1rem;
+    padding-block: 0.875rem;
+  }
+  .ui-rows > div + div {
+    border-top: 1px solid var(--ui-line);
+  }
+  .ui-rows dt {
+    color: var(--ui-sub);
+    word-break: auto-phrase;
+  }
+  .ui-panel .ui-rows {
+    border-block: 0;
+  }
+  .ui-panel .ui-rows > div {
+    padding-block: 0.625rem;
+  }
+  .ui-panel .ui-rows > div + div {
+    border-top-color: var(--ui-line-soft);
+  }
+  .ui-panel .ui-rows dt {
+    color: inherit;
+  }
+  /* スマホでも名前を左に置く（名前が短い行） */
+  .ui-rows--side > div {
+    grid-template-columns: 6.5rem 1fr;
+  }
+  /* 名前を広く、値を右端に太い緑で（締切・時間・金額など） */
+  .ui-rows--value > div {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .ui-rows--value dt {
+    line-height: 1.6;
+  }
+  .ui-rows--value dd {
+    font-weight: 700;
+    line-height: 1.6;
+    text-align: right;
+    color: var(--ui-accent);
+  }
+
+  /* 節の切り替えタブ（UiTabs.astro）。アイコンの下に名前、選んでいる所だけ緑の下線 */
+  .ui-entries {
+    display: grid;
+    grid-template-columns: repeat(var(--ui-entries-cols, 3), minmax(0, 1fr));
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--ui-line);
+  }
+  .ui-entries a {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    margin-bottom: -1px;
+    padding: 0.625rem 0.125rem 0.5rem;
+    border-bottom: 3px solid transparent;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.45;
+    letter-spacing: 0;
+    text-align: center;
+    color: var(--ui-sub);
+    transition: color 0.15s;
+  }
+  .ui-entries a > span {
+    word-break: auto-phrase;
+  }
+  .ui-entries .ui-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    color: inherit;
+  }
+  .ui-entries a[aria-current] {
+    border-bottom-color: var(--ui-accent);
+    color: var(--ui-accent);
+  }
+  /* タブの間の短い縦線（1段のときだけ） */
+  .ui-entries:not(.ui-entries--wrap) a + a::before {
+    content: "";
+    position: absolute;
+    top: 28%;
+    left: 0;
+    width: 1px;
+    height: 44%;
+    background: var(--ui-line-soft);
+  }
+  /* 2段に折り返すとき：段の間にも線を引く */
+  .ui-entries--wrap a:not([aria-current]) {
+    border-bottom: 1px solid var(--ui-line);
+    padding-bottom: calc(0.5rem + 2px);
+  }
+  /* JS が動いているときだけ、選んでいない節を隠す（静的な HTML には全部の節を出したまま） */
+  [data-ui-tabs][data-ui-tabs-on] [data-ui-panel]:not(.is-active) {
+    display: none;
+  }
+
+  /* 押せる枠のリンク（外の予約サイトなど）。左に名前と補足、右にアイコン */
+  .ui-boxlinks {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .ui-boxlink {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: 100%;
+    padding: 1rem;
+    border: 1px solid var(--ui-line-field);
+    border-radius: var(--ui-radius);
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .ui-boxlink > span {
+    min-width: 0;
+  }
+  .ui-boxlink b {
+    display: block;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.6;
+    color: var(--ui-accent);
+    word-break: auto-phrase;
+  }
+  .ui-boxlink small {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--ui-sub);
+  }
+
+  /* 大きく出す電話番号 */
+  .ui-tel {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.02em;
+    color: var(--ui-accent);
+  }
+  .ui-tel > .ui-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  /* 文の中のリンク（ui-link は /reserve/ の、上に余白を持つ1行のリンク。文の中ではこちら） */
+  .ui-a {
+    color: var(--ui-accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: from-font;
+    transition: color 0.15s;
+  }
+  /* ボタンにアイコンを添えるとき */
+  :is(.ui-btn, .ui-btn-line) > .ui-icon {
+    margin-right: 0.6rem;
+    color: inherit;
+  }
+  /* 標準のページでは、ボタンの幅を止める。横に並べるときは ui-btns で包む */
+  .ui-page :is(.ui-btn, .ui-btn-line) {
+    max-width: 26rem;
+  }
+  .ui-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .ui-btns > :is(.ui-btn, .ui-btn-line) {
+    margin-top: 0;
+  }
+
+  /* 飾りの写真：スマホでは出さない（文が指している物・場所・場面・人の写真には付けない） */
+  @media (max-width: 767px) {
+    .ui-deco {
+      display: none !important;
+    }
+  }
+
+  @media (hover: hover) {
+    .ui-entries a:hover {
+      color: var(--ui-accent);
+    }
+    .ui-boxlink:hover {
+      border-color: var(--ui-accent);
+      background: var(--ui-face-soft);
+    }
+    .ui-tel:hover,
+    .ui-a:hover {
+      color: var(--ui-accent-hover);
+    }
+  }
+
+  @media (min-width: 768px) {
+    .ui-page {
+      font-size: 16px;
+    }
+    .ui-top {
+      padding-top: calc(var(--header-height) - 7px);
+    }
+    .ui-h1 {
+      font-size: 38px;
+    }
+    .ui-h2 {
+      font-size: 26px;
+    }
+    .ui-sub {
+      font-size: 14px;
+    }
+    .ui-panel {
+      padding: 1rem 1.25rem;
+    }
+    .ui-rows > div {
+      grid-template-columns: 14rem 1fr;
+    }
+    .ui-rows--value > div {
+      grid-template-columns: 1fr auto;
+    }
+    .ui-entries {
+      grid-template-columns: repeat(var(--ui-entries-cols-wide, 3), minmax(0, 1fr));
+      margin-bottom: 2.25rem;
+    }
+    .ui-entries a {
+      font-size: 14px;
+    }
+    /* タブが4つまでなら、アイコンと名前を横に並べて大きく出す */
+    .ui-entries--few a {
+      flex-direction: row;
+      justify-content: center;
+      gap: 0.75rem;
+      padding-block: 1.25rem;
+      font-size: 16px;
+    }
+    .ui-entries--few .ui-icon {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+    .ui-entries--wrap a:not([aria-current]) {
+      border-bottom: 3px solid transparent;
+      padding-bottom: 0.5rem;
+    }
+    .ui-entries--wrap a + a::before {
+      content: "";
+      position: absolute;
+      top: 28%;
+      left: 0;
+      width: 1px;
+      height: 44%;
+      background: var(--ui-line-soft);
+    }
+    .ui-btns {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+    .ui-btns > :is(.ui-btn, .ui-btn-line) {
+      width: auto;
+      min-width: 14rem;
+    }
+    /* 2つのまとまりを左右に並べる（768px 以上） */
+    .ui-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 3rem;
+    }
+    .ui-boxlinks {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .ui-boxlink {
+      padding-inline: 1.25rem;
+    }
+    .ui-tel {
+      font-size: 30px;
     }
   }
 }
