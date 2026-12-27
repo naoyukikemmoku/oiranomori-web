@@ -167,12 +167,12 @@ export function initReservePage(): void {
 	// 条件は URL に書かない（書き換えるたびに GA4 の閲覧数が増えるため）。同じタブの間だけブラウザに覚え、
 	// 戻る・進む・読み直しで開いたときに使う。リンクから新しく開いたときは URL の引数を読む
 
-	// 覚える場所の名前。同じタブで何度か開いても混ざらないよう、履歴の1件ごとに分ける
-	// （履歴の印が無い古いブラウザでは、開いた URL の引数ごと）
-	const entry = (
-		window as { navigation?: { currentEntry?: { key: string } | null } }
-	).navigation?.currentEntry;
-	const saveKey = `reserve-page:${entry?.key ?? location.search}`;
+	// 同じタブで何度か開いても混ざらないよう、履歴の1件ごとに印を付けて、覚える場所を分ける。
+	// URL は渡さない（変わらない）ので、GA4 の閲覧数は増えない
+	const mark: string =
+		history.state?.reservePage ?? Math.random().toString(36).slice(2);
+	history.replaceState({ ...history.state, reservePage: mark }, "");
+	const saveKey = `reserve-page:${mark}`;
 
 	function readSaved(): Saved | null {
 		try {
