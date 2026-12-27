@@ -570,6 +570,8 @@ description?: string
 
 ProX へ直に出すのは、予約の確認、会員登録・ログイン、予約ページから予約手続きへ進むリンク、予約ページが読めないとき（JavaScript が無いときを含む）の予約先だけ。
 
+proX の「空室待ち」は、2026-12-27 時点で施設の設定がオフ。HP では案内しない。
+
 ProX のベース URL: `https://www.489pro-x.com/ja/s/oiranomori/`
 
 | 用途 | URL |
