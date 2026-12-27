@@ -55,6 +55,8 @@ const QUOTE_WAIT_MS = 400;
 const SEARCH_WAIT_MS = 600;
 /** 口のキャッシュと同じ。戻ったときに、これより古い表は読み直す */
 const FRESH_MS = 60_000;
+/** 名前がまだ分からないテントの、仮の呼び方 */
+const UNKNOWN_TENT = "選んだテント";
 const LINE_URL = "https://line.me/R/ti/p/@oiranomori";
 
 const ICONS = {
@@ -250,7 +252,7 @@ export function initReservePage(): void {
 		if (c.style) {
 			return styles.find((s) => s.key === c.style)?.label ?? "選んだスタイル";
 		}
-		return c.tent ? (tentName ?? "選んだテント") : null;
+		return c.tent ? (tentName ?? UNKNOWN_TENT) : null;
 	};
 	const isHoliday = (d: string): boolean => holidays.get(d) === true;
 	function keepHolidays(q: Quote): void {
@@ -355,7 +357,19 @@ export function initReservePage(): void {
 
 	function dropTent(): void {
 		tentName = null;
+		fixMessage("");
 		change({ tent: null, style: null });
+	}
+
+	const tentSentence = (name: string) => `テントは「${name}」です。`;
+	/** 名前が届く前に開いた相談の文を直す。お客さんが書き直した所は変えない */
+	function fixMessage(sentence: string): void {
+		const box = document.getElementById("rsv-message");
+		if (!(box instanceof HTMLTextAreaElement)) return;
+		const old = tentSentence(UNKNOWN_TENT);
+		if (box.value.includes(old)) {
+			box.value = box.value.replace(old, () => sentence);
+		}
 	}
 
 	/** 引数のテントの名前を出すために読む（読めなくても表は出し、次に表を読むときにもう一度読む） */
@@ -370,6 +384,7 @@ export function initReservePage(): void {
 			tentName = name;
 			save();
 			renderConditions();
+			fixMessage(tentSentence(name));
 		} catch (e) {
 			if (!waiting()) return;
 			if (e instanceof ApiError && e.code === "tent_not_found") dropTent();
@@ -840,7 +855,7 @@ export function initReservePage(): void {
 			? `${jpDate(date)}${c.nights === 0 ? "に" : "から"}`
 			: "";
 		const tent = tentLabel(c);
-		const text = `${start}${c.nights === 0 ? "日帰り" : stay(c)}、${people}で、${c.nights === 0 ? "日帰りのプラン" : TAB_LABEL[plan.tab]}を利用したいです。${tent ? `テントは「${tent}」です。` : ""}${picked ? `${picked.room.name}に張れますか？` : "おすすめのサイトはありますか？"}`;
+		const text = `${start}${c.nights === 0 ? "日帰り" : stay(c)}、${people}で、${c.nights === 0 ? "日帰りのプラン" : TAB_LABEL[plan.tab]}を利用したいです。${tent ? tentSentence(tent) : ""}${picked ? `${picked.room.name}に張れますか？` : "おすすめのサイトはありますか？"}`;
 		show(
 			"LINEでAIおいらに相談",
 			`<label class="ui-meta" for="rsv-message">相談の文（書き直せます）</label><textarea id="rsv-message" class="ui-input" rows="5">${esc(text)}</textarea><button type="button" class="ui-btn-line" data-do="copy">相談文をコピー</button><a class="ui-btn" href="${LINE_URL}" target="_blank" rel="noopener noreferrer">公式LINEを開く</a><p class="ui-meta">文は自動では送られません。LINEのトークに貼り付けて送れます。</p>`,
