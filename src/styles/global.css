@@ -1075,13 +1075,6 @@
     margin-right: auto;
     font-weight: 700;
   }
-  .ui-step.is-off {
-    min-height: 3.95rem;
-    color: var(--ui-off);
-  }
-  .ui-step.is-off > span {
-    font-weight: 400;
-  }
   .ui-step output {
     width: 2rem;
     text-align: center;

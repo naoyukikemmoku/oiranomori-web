@@ -629,11 +629,9 @@ export function initReservePage(): void {
 		const age = now.plan.min_age;
 		const rows: [PeopleKey, string, string | null][] = [
 			["adults", "大人", age ? `${age}歳以上` : null],
-			...CHILD_KEYS.map((k): [PeopleKey, string, null] => [
-				k,
-				childLabel(now.plan, k),
-				null,
-			]),
+			...CHILD_KEYS.filter((k) => max[k] > 0).map(
+				(k): [PeopleKey, string, null] => [k, childLabel(now.plan, k), null],
+			),
 		];
 		const people = draft;
 		show(
@@ -641,9 +639,6 @@ export function initReservePage(): void {
 			`${rows
 				.map(([key, label, sub]) => {
 					const n = people[key];
-					if (max[key] === 0 && n === 0) {
-						return `<div class="ui-step is-off"><span>${label}</span><small>このプランでは選べません</small></div>`;
-					}
 					const step = (by: number, off: boolean) =>
 						`<button type="button" class="ui-round" data-do="step" data-id="${key}" data-by="${by}" aria-label="${label}を${by > 0 ? "増やす" : "減らす"}"${off ? " disabled" : ""}>${icon(by > 0 ? "plus" : "minus")}</button>`;
 					return `<div class="ui-step"><span>${label}${sub ? `<small>${sub}</small>` : ""}</span>${step(-1, n <= (key === "adults" ? 1 : 0))}<output aria-live="polite">${n}</output>${step(1, n >= max[key])}</div>`;
