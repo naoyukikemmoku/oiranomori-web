@@ -564,7 +564,7 @@ description?: string
 | プラン | `/reserve/?plan={App のプラン番号}`。HP のプランの番号（ProX の番号）との対応は `nav.ts` の `RESERVE_PLAN_IDS`（4→54・5→55・6→59・7→56・23→2） |
 | 日付 | `/reserve/?from=YYYY-MM-DD`（トップの表のマス・`/now/` の土曜のボタン） |
 
-ProX へ直に出すのは、予約の確認、会員登録・ログイン、`/policy/` の特定商取引法の表示、予約ページから予約手続きへ進むリンク、予約ページが読めないとき（JavaScript が無いときを含む）の予約先だけ。
+ProX へ直に出すのは、予約の確認、会員登録・ログイン、予約ページから予約手続きへ進むリンク、予約ページが読めないとき（JavaScript が無いときを含む）の予約先だけ。
 
 ProX のベース URL: `https://www.489pro-x.com/ja/s/oiranomori/`
 

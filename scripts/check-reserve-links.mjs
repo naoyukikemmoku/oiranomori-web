@@ -21,7 +21,6 @@ const DEEP_LABEL = "ディープフォレストの空きを確認する";
 const ALLOWED = {
 	"*": ["booking/login/"], // 予約の確認
 	"/reservation-guide/": ["member/input/", "member/login/"], // 会員登録・ログイン
-	"/policy/": [""], // 特定商取引法の表示の「予約サイト ProX」
 	"/reserve/": ["search/"], // JavaScript が無いときの予約先
 };
 
