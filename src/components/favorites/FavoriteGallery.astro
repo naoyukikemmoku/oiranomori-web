@@ -14,7 +14,7 @@ const { photos, class: className = "" } = Astro.props;
 
 {photos.length > 0 && (
   <section class={className}>
-    <h2 class="text-base font-semibold text-zinc-700">ほかの写真</h2>
+    <h2 class="ui-h4">ほかの写真</h2>
     <ul class="mt-4 flex flex-wrap gap-2">
       {photos.map((p, i) => (
         <li class="min-w-0 max-w-full">
@@ -45,10 +45,10 @@ const { photos, class: className = "" } = Astro.props;
     <dialog
       id="fav-viewer"
       aria-label="写真"
-      class="m-auto max-h-[95vh] w-[calc(100%-2rem)] max-w-5xl bg-transparent p-0 text-zinc-100 backdrop:bg-black/85"
+      class="m-auto max-h-[95vh] w-[calc(100%-2rem)] max-w-5xl bg-transparent p-0 text-white backdrop:bg-black/85"
     >
       <p class="flex justify-end">
-        <button id="fav-viewer-close" type="button" class="px-1 py-2 text-sm tracking-[0.1em] text-zinc-300 underline underline-offset-4 hover:text-white">閉じる</button>
+        <button id="fav-viewer-close" type="button" class="px-1 py-2 text-sm tracking-[0.1em] text-white underline underline-offset-4 hover:opacity-80">閉じる</button>
       </p>
       <img id="fav-viewer-img" alt="" class="mx-auto block h-auto max-h-[80vh] w-auto max-w-full" />
       <p id="fav-viewer-caption" class="mt-2 text-sm leading-relaxed tracking-[0.04em]"></p>

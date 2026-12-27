@@ -1,16 +1,24 @@
 ﻿---
+import bandPhoto from "../../../public/images/access/accum-1.JPEG";
+import UiBand from "../../components/UiBand.astro";
+import UiIcon from "../../components/UiIcon.astro";
+import UiTabs from "../../components/UiTabs.astro";
 import LpLayout from "../../layouts/LpLayout.astro";
 
 // Google Maps の経路URL（api=1）。スマホでは Google マップアプリ、未導入なら既定のブラウザ地図で開く。
 // 目的地は JSON-LD の geo と同じ座標。出発地は省略＝現在地。
 const ROUTE_URL =
 	"https://www.google.com/maps/dir/?api=1&destination=36.639896,140.068402&travelmode=driving";
+
+// タブで出し分けているとき、その節はタブのすぐ下に来るので、節の区切りの線と余白を外す（JS が無く全部の節が並ぶときは残す）
+const firstInTab =
+	"[[data-ui-tabs-on]_&]:mt-0 [[data-ui-tabs-on]_&]:border-t-0 [[data-ui-tabs-on]_&]:pt-0";
 ---
 
 <LpLayout
   title="東京から車で約2時間｜宇都宮から約40分・アクセス | 里山パークおいらの森"
   description="おいらの森への行き方のご案内。宇都宮市街から車で約40分。JR烏山線でのルートや、入り口の急坂などカーナビの注意点も事前に確認できます。"
-  lastUpdated="2026年11月"
+  lastUpdated="2026年12月"
 >
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
@@ -36,261 +44,265 @@ const ROUTE_URL =
     })} />
   </Fragment>
 
-  {/* ページタイトル */}
-  <div class="border-b border-zinc-200 bg-white px-5 py-14 md:py-20">
-    <div class="mx-auto max-w-6xl">
-      <p class="text-xs tracking-[0.32em] text-zinc-400 uppercase">Access</p>
-      <h1 class="mt-4 text-3xl font-semibold text-zinc-800 md:text-5xl">東京から車で約2時間｜宇都宮から約40分</h1>
-      <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
-        最新のカーナビなら「おいらの森」で出てきます。古いカーナビには登録されていないので、このページの案内に沿って来てください。
-      </p>
-      <a
-        href={ROUTE_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="mt-8 inline-flex items-center gap-2 border-b border-[color:var(--forest-700)] pb-1 text-base font-medium text-[color:var(--forest-700)] transition hover:opacity-70"
-      >
-        地図でルートを開く
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-4 w-4">
-          <path d="M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
-          <path d="M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
-        </svg>
-      </a>
-    </div>
-  </div>
+  {/* 見た目は global.css の ui- の部品で組む（docs/spec.md §14.5）。色と大きさはここに書かない。
+      LpLayout の main が持つ頭の余白（--header-offset）は、帯を置くページの余白（ui-top）より少し広いので、その差を詰める */}
+  <div class="ui-page mt-[calc(var(--header-height)+9px-var(--header-offset))] md:mt-[calc(var(--header-height)-7px-var(--header-offset))]">
+    <UiBand src={bandPhoto} en="Access" title="東京から車で約2時間｜宇都宮から約40分" position="50% 52%" />
 
-  {/* お車・バイクでのアクセス */}
-  <section id="car" class="bg-[#f4f4f5] py-20 md:py-28">
-    <div class="mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
-      <p class="text-xs tracking-[0.32em] text-zinc-400 uppercase">By Car / Motorbike</p>
-      <h2 class="mt-4 text-3xl font-semibold text-zinc-800 md:text-4xl">お車・バイクでお越しの方</h2>
-      <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
-        最もアクセスしやすい方法です。Google Mapで「おいらの森」と検索し、案内に従ってお越しください。
-      </p>
-
-      {/* Google Map 埋め込み */}
-      <div class="mt-8 w-full overflow-hidden" style="height:400px;">
-        <iframe
-          src="https://maps.google.com/maps?q=里山パークおいらの森+栃木県那須烏山市福岡1047&t=&z=15&ie=UTF8&iwloc=&output=embed"
-          width="100%"
-          height="400"
-          style="border:0;"
-          allowfullscreen
-          loading="lazy"
-          referrerpolicy="no-referrer-when-downgrade"
-          title="里山パークおいらの森 地図"
-        ></iframe>
-      </div>
-
-      {/* 所要時間 */}
-      <div class="mt-12">
-        <h3 class="mb-6 text-lg font-semibold text-zinc-700">参考所要時間</h3>
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { from: "東京方面", via: "江北JCT", time: "約 2 時間" },
-            { from: "仙台方面", via: "仙台IC", time: "約 2 時間" },
-            { from: "宇都宮方面", via: "宇都宮上三川IC", time: "約 1 時間" },
-            { from: "宇都宮市内", via: "中心部より", time: "約 40 分" },
-          ].map((item) => (
-            <div class="border border-zinc-200 bg-white p-4">
-              <p class="text-xs tracking-[0.14em] text-zinc-400">{item.via}</p>
-              <p class="mt-1 text-sm font-medium text-zinc-700">{item.from}</p>
-              <p class="mt-2 text-xl font-semibold text-[color:var(--forest-700)]">{item.time}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 入り口の急坂 */}
-      <div class="mt-14">
-        <h3 class="mb-4 text-lg font-semibold text-zinc-700">入り口の急坂について</h3>
-        <p class="text-sm leading-loose text-zinc-600">
-          ライトフォレストへの出入口は<strong class="text-zinc-800">未舗装の急勾配</strong>です。アクセルを踏みすぎないようにご注意ください。
+    <div class="mx-auto max-w-6xl px-4 pb-10 md:floating-tab-gutter">
+      <div class="mt-5 mb-4 md:mt-7 md:mb-6">
+        <p class="ui-measure">
+          最新のカーナビなら「おいらの森」で出てきます。古いカーナビには登録されていないので、このページの案内に沿って来てください。
         </p>
-        <p class="mt-3 text-sm leading-loose text-zinc-600">
-          スリップした場合は一度停止し、バックして勢いをつけてから再チャレンジすると確実に登れます。無理に進もうとしないことが重要です。
-        </p>
-        <p class="mt-3 text-sm leading-loose text-zinc-500">
-          ※ライトフォレスト入り口には看板がありません。案内図を事前に保存しておくと迷いません。
-        </p>
-        <p class="mt-5 text-sm leading-loose text-zinc-600">
-          全長6mまでは問題なく入れます。それより長い車やトレーラーは、事前にご確認ください。<br />
-          バリアフリーには対応していません（段差・未舗装路があります）。
-        </p>
-      </div>
-
-    </div>
-  </section>
-
-  {/* 電車・公共交通 */}
-  <section id="train" class="bg-white py-20 md:py-28">
-    <div class="mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
-      <p class="text-xs tracking-[0.32em] text-zinc-400 uppercase">By Train</p>
-      <h2 class="mt-4 text-3xl font-semibold text-zinc-800 md:text-4xl">電車で行けるキャンプ場（烏山線・鴻野山駅から送迎）</h2>
-      {/* 東京駅からの時間は、2026-11 に組み直す前のトップ（周辺の段）から移した */}
-      <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
-        電車で東京駅から約2時間です。駅から徒歩30〜50分以上かかります。荷物がある場合は「電車キャンパー歓迎プラン」の予約を強くお勧めします。
-      </p>
-
-      {/* JR烏山線の注意 */}
-      <div class="mt-12 rounded-2xl border border-zinc-200 bg-zinc-50 p-7">
-        <h3 class="mb-4 text-base font-semibold text-zinc-800">JR烏山線ご利用の際の注意点</h3>
-        <ul class="space-y-3 text-sm leading-loose text-zinc-600">
-          <li class="flex items-start gap-3">
-            <span class="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xs font-bold text-zinc-600">!</span>
-            <span><strong class="text-zinc-800">Suica・PASMO等のICカードは利用不可。</strong> 宇都宮駅などで一度下車し、紙の切符を購入してから乗り換えてください。</span>
-          </li>
-          <li class="flex items-start gap-3">
-            <span class="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xs font-bold text-zinc-600">i</span>
-            <span><strong class="text-zinc-800">乗るとき：</strong>ドア横の「あける」ボタンを押してドアを開け、ドアの発行機から乗車駅証明書を取ります。</span>
-          </li>
-          <li class="flex items-start gap-3">
-            <span class="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xs font-bold text-zinc-600">i</span>
-            <span><strong class="text-zinc-800">降りるとき：</strong>鴻野山駅は無人駅で、改札はありません。一番前の車両の一番前のドア（運転士のすぐ後ろ）から降り、運転士の横の運賃箱に、切符か「乗車駅証明書＋運賃（現金）」を入れます。</span>
-          </li>
-          <li class="flex items-start gap-3">
-            <span class="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xs font-bold text-zinc-600">!</span>
-            <span><strong class="text-zinc-800">路線メンテナンスのため運休する場合があり、代替輸送はありません。</strong> お越しの際は運行状況をご確認ください。</span>
-          </li>
-        </ul>
-      </div>
-
-      {/* 移動手段の使い分け */}
-      <div class="mt-12 grid gap-4 md:grid-cols-3">
-        {[
-          {
-            method: "送迎（電車キャンパー歓迎プラン専用）",
-            station: "烏山線【鴻野山駅】下車",
-            detail: "鴻野山駅に次の時刻に着く列車に対応します。\n8:38\n11:01（混雑時不可）\n13:01（混雑時不可）\n15:02\n15:51\n混雑時ワンオペのため時刻厳守。",
-            note: "送迎が必要な方は、「電車キャンパー歓迎プラン」から予約してください。ディープフォレストへの送迎はしていません。",
-          },
-          {
-            method: "タクシー",
-            station: "烏山線【大金駅】下車",
-            detail: "料金目安：約¥2,000\n鴻野山駅にはタクシー待機所がないため注意。",
-            note: "",
-          },
-          {
-            method: "徒歩",
-            station: "各駅より",
-            detail: "鴻野山駅 → ライトフォレスト：約53分",
-            note: "",
-          },
-        ].map((item) => (
-          <div class="rounded-2xl border border-zinc-200 p-6">
-            <p class="text-xs tracking-[0.14em] text-zinc-400 uppercase">{item.method}</p>
-            <p class="mt-2 text-sm font-semibold text-zinc-800">{item.station}</p>
-            <p class="mt-3 whitespace-pre-line text-sm leading-loose text-zinc-600">{item.detail}</p>
-            {item.note && (
-              <p class="mt-3 text-xs text-zinc-500">{item.note}</p>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* 電車キャンパー歓迎プランの送迎。proX のプラン文はここ（/access/#train）へリンクする（2026-11-23 proX のプラン文から移した） */}
-      <div class="mt-12">
-        <h3 class="mb-4 text-lg font-semibold text-zinc-700">電車キャンパー歓迎プランの送迎</h3>
-        <dl class="divide-y divide-zinc-100 border-y border-zinc-200 text-sm">
-          {[
-            { label: "予約の締め切り", value: "宿泊日の5日前の0:00までです。" },
-            {
-              label: "着く列車の時刻",
-              value: "予約のときに「施設へのリクエスト」欄へ、鴻野山駅に着く列車の時刻を書いてください。書いていないと、駅でお待ちいただくことになります。予約の後でも、予約内容の変更から書き足せます。",
-            },
-            {
-              label: "帰りの送迎",
-              value: "鴻野山駅発 宇都宮方面行きの 9:59・11:59・13:59 の列車に合わせてお送りします。おいらの森を出るのは、それぞれの15分前です。",
-            },
-            { label: "途中のコンビニ", value: "送迎の途中で、コンビニ（ファミリーマート）に寄れます。" },
-            { label: "荷物", value: "バックパックやキャリーケースなど、一人で無理なく持ち運べる範囲でお願いします。" },
-          ].map((row) => (
-            <div class="grid grid-cols-[7rem_1fr] gap-4 py-4 sm:grid-cols-[12rem_1fr]">
-              <dt class="text-zinc-500">{row.label}</dt>
-              <dd class="leading-loose text-zinc-700">{row.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-
-      {/* 烏山線の画像 */}
-      <div class="mt-12 space-y-4">
-        <p class="max-w-2xl text-sm leading-loose text-zinc-600">
-          烏山線は、蓄電池で走る電車「ACCUM（アキューム）」が走るローカル線です。電車で来てもらうことが、この路線を残す支えにもなります。
-        </p>
-        <div class="overflow-hidden rounded-2xl">
-          <img
-            src="/images/access/accum-1.JPEG"
-            alt="JR烏山線 ACCUM（蓄電池駆動の電車）"
-            class="h-48 w-full object-cover"
-          />
-        </div>
-        <div class="flex justify-start">
-          <div class="overflow-hidden rounded-2xl">
-            <img
-              src="/images/access/kounoyama_station.JPEG"
-              alt="JR烏山線 鴻野山駅（おいらの森 最寄り駅・送迎対応）"
-              class="h-auto w-auto max-h-72"
-            />
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  {/* 重要なお知らせ */}
-  <section id="important" class="bg-[#f4f4f5] py-16 md:py-20">
-    <div class="mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
-      <p class="text-xs tracking-[0.32em] text-zinc-500 uppercase">Important</p>
-      <h2 class="mt-4 text-2xl font-semibold text-zinc-800 md:text-3xl">来場前に確認してください</h2>
-
-      {/* 電話番号（入りきらない幅では番号を次の行へ送る。番号の途中では折り返さない） */}
-      <div class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-1 border border-zinc-300 bg-white px-7 py-5">
-        <span class="text-zinc-500 text-sm shrink-0">道に迷ったら・たどり着けない場合</span>
-        <a href="tel:05036471047" class="whitespace-nowrap text-lg font-semibold tracking-wider text-zinc-800 transition hover:text-zinc-600">
-          TEL 050-3647-1047
+        <a
+          href={ROUTE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="ui-btn-line"
+        >
+          <UiIcon name="map" />
+          地図でルートを開く
         </a>
       </div>
 
-      <div class="mt-6 grid gap-6 md:grid-cols-2">
+      <UiTabs
+        label="来かたから選ぶ"
+        tabs={[
+          { panel: "car", href: "#car", label: "お車・バイク", icon: "car" },
+          { panel: "train", href: "#train", label: "電車", icon: "train" },
+        ]}
+      >
+        {/* お車・バイクでのアクセス */}
+        <div data-ui-panel="car">
+          <section id="car" class="scroll-mt-32">
+            <p class="ui-sub uppercase">By Car / Motorbike</p>
+            <h2 class="ui-h2"><UiIcon name="car" /><span>お車・バイクでお越しの方</span></h2>
+            <p class="ui-measure mt-2">
+              最もアクセスしやすい方法です。Google Mapで「おいらの森」と検索し、案内に従ってお越しください。
+            </p>
 
-        {/* カーナビ禁止 */}
-        <div class="border border-zinc-300 bg-white p-7">
-          <div class="mb-4 flex items-start gap-4">
-            <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-sm text-zinc-600">!</span>
-            <h3 class="text-lg font-semibold text-zinc-800">古いカーナビ・住所検索では正しく案内されません</h3>
-          </div>
-          <p class="text-sm leading-loose text-zinc-600">
-            カーナビでは、施設名「おいらの森」か電話番号（050-3647-1047）で調べてください。<strong class="text-zinc-800">住所で調べると、別の場所に案内されます</strong>。カーナビで出てこないときは、Google マップなどの地図アプリで「おいらの森」と調べてください。
-          </p>
-          <div class="mt-5 bg-zinc-50 p-4">
-            <p class="mb-2 text-xs tracking-[0.16em] text-zinc-400">正しい方法</p>
-            <p class="text-sm text-zinc-700">
-              <strong class="text-zinc-800">Google Map</strong> または <strong class="text-zinc-800">Yahoo!地図</strong> で
-              「おいらの森」と検索してください。
-            </p>
-            <p class="mt-3 text-xs leading-relaxed text-zinc-500">
-              カーナビを使う場合は「道の駅げんきあっぷ村」または「ファミリーマートこぶし台店」を目的地に設定し、
-              到着後に地図アプリへ切り替えてください。
-            </p>
-          </div>
+            {/* Google Map 埋め込み */}
+            <div class="mt-5 w-full overflow-hidden" style="height:400px;">
+              <iframe
+                src="https://maps.google.com/maps?q=里山パークおいらの森+栃木県那須烏山市福岡1047&t=&z=15&ie=UTF8&iwloc=&output=embed"
+                width="100%"
+                height="400"
+                style="border:0;"
+                allowfullscreen
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                title="里山パークおいらの森 地図"
+              ></iframe>
+            </div>
+
+            {/* 所要時間 */}
+            <div class="ui-panel ui-measure mt-7">
+              <h3 class="ui-h3"><UiIcon name="clock" /><span>参考所要時間</span></h3>
+              <dl class="ui-rows ui-rows--value mt-2">
+                {[
+                  { from: "東京方面", via: "江北JCT", time: "約 2 時間" },
+                  { from: "仙台方面", via: "仙台IC", time: "約 2 時間" },
+                  { from: "宇都宮方面", via: "宇都宮上三川IC", time: "約 1 時間" },
+                  { from: "宇都宮市内", via: "中心部より", time: "約 40 分" },
+                ].map((item) => (
+                  <div>
+                    <dt>
+                      <span class="ui-sub block">{item.via}</span>
+                      <span class="block">{item.from}</span>
+                    </dt>
+                    <dd>{item.time}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            {/* 入り口の急坂 */}
+            <div class="ui-section">
+              <h3 class="ui-h3"><UiIcon name="alert" /><span>入り口の急坂について</span></h3>
+              <p class="ui-measure mt-2">
+                ライトフォレストへの出入口は<strong>未舗装の急勾配</strong>です。アクセルを踏みすぎないようにご注意ください。
+              </p>
+              <p class="ui-measure mt-2">
+                スリップした場合は一度停止し、バックして勢いをつけてから再チャレンジすると確実に登れます。無理に進もうとしないことが重要です。
+              </p>
+              <p class="ui-sub ui-measure mt-2">
+                ※ライトフォレスト入り口には看板がありません。案内図を事前に保存しておくと迷いません。
+              </p>
+              <p class="ui-measure mt-4">
+                全長6mまでは問題なく入れます。それより長い車やトレーラーは、事前にご確認ください。<br />
+                バリアフリーには対応していません（段差・未舗装路があります）。
+              </p>
+            </div>
+          </section>
         </div>
 
-        {/* 騒音規制 */}
-        <div class="border border-zinc-300 bg-white p-7">
-          <div class="mb-4 flex items-start gap-4">
-            <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-sm text-zinc-600">!</span>
-            <h3 class="text-lg font-semibold text-zinc-800">近接排気音100dB以上の車両はご遠慮ください</h3>
-          </div>
-          <p class="text-sm leading-loose text-zinc-600">
-            静かな森の環境を守るため、近接排気音 <strong class="text-zinc-800">100デシベル以上</strong>（車検非対応レベル）の車両は入場をお断りしています。
-            該当する車両でご来場の場合は、その場でご退去をお願いすることがあります。
-          </p>
+        {/* 電車・公共交通 */}
+        <div data-ui-panel="train">
+          <section id="train" class={`ui-section ${firstInTab}`}>
+            <p class="ui-sub uppercase">By Train</p>
+            <h2 class="ui-h2"><UiIcon name="train" /><span>電車で行けるキャンプ場（烏山線・鴻野山駅から送迎）</span></h2>
+            {/* 東京駅からの時間は、2026-11 に組み直す前のトップ（周辺の段）から移した */}
+            <p class="ui-measure mt-2">
+              電車で東京駅から約2時間です。駅から徒歩30〜50分以上かかります。荷物がある場合は「電車キャンパー歓迎プラン」の予約を強くお勧めします。
+            </p>
+
+            {/* JR烏山線の注意 */}
+            <div class="ui-panel mt-5">
+              <h3 class="ui-h3">JR烏山線ご利用の際の注意点</h3>
+              <ul class="mt-2 space-y-3">
+                <li class="flex items-start gap-3">
+                  <UiIcon name="alert" class="mt-1" />
+                  <span><strong>Suica・PASMO等のICカードは利用不可。</strong> 宇都宮駅などで一度下車し、紙の切符を購入してから乗り換えてください。</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <UiIcon name="info" class="mt-1" />
+                  <span><strong>乗るとき：</strong>ドア横の「あける」ボタンを押してドアを開け、ドアの発行機から乗車駅証明書を取ります。</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <UiIcon name="info" class="mt-1" />
+                  <span><strong>降りるとき：</strong>鴻野山駅は無人駅で、改札はありません。一番前の車両の一番前のドア（運転士のすぐ後ろ）から降り、運転士の横の運賃箱に、切符か「乗車駅証明書＋運賃（現金）」を入れます。</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <UiIcon name="alert" class="mt-1" />
+                  <span><strong>路線メンテナンスのため運休する場合があり、代替輸送はありません。</strong> お越しの際は運行状況をご確認ください。</span>
+                </li>
+              </ul>
+            </div>
+
+            {/* 移動手段の使い分け */}
+            <dl class="ui-rows mt-7">
+              {[
+                {
+                  method: "送迎（電車キャンパー歓迎プラン専用）",
+                  station: "烏山線【鴻野山駅】下車",
+                  detail: "鴻野山駅に次の時刻に着く列車に対応します。\n8:38\n11:01（混雑時不可）\n13:01（混雑時不可）\n15:02\n15:51\n混雑時ワンオペのため時刻厳守。",
+                  note: "送迎が必要な方は、「電車キャンパー歓迎プラン」から予約してください。ディープフォレストへの送迎はしていません。",
+                },
+                {
+                  method: "タクシー",
+                  station: "烏山線【大金駅】下車",
+                  detail: "料金目安：約¥2,000\n鴻野山駅にはタクシー待機所がないため注意。",
+                  note: "",
+                },
+                {
+                  method: "徒歩",
+                  station: "各駅より",
+                  detail: "鴻野山駅 → ライトフォレスト：約53分",
+                  note: "",
+                },
+              ].map((item) => (
+                <div>
+                  <dt>{item.method}</dt>
+                  <dd>
+                    <p class="font-bold">{item.station}</p>
+                    <p class="mt-1 whitespace-pre-line">{item.detail}</p>
+                    {item.note && (
+                      <p class="ui-sub mt-2">{item.note}</p>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+
+            {/* 電車キャンパー歓迎プランの送迎。proX のプラン文はここ（/access/#train）へリンクする（2026-11-23 proX のプラン文から移した） */}
+            <div class="ui-section">
+              <h3 class="ui-h3"><UiIcon name="route" /><span>電車キャンパー歓迎プランの送迎</span></h3>
+              <dl class="ui-rows ui-rows--side mt-3">
+                {[
+                  { label: "予約の締め切り", value: "宿泊日の5日前の0:00までです。" },
+                  {
+                    label: "着く列車の時刻",
+                    value: "予約のときに「施設へのリクエスト」欄へ、鴻野山駅に着く列車の時刻を書いてください。書いていないと、駅でお待ちいただくことになります。予約の後でも、予約内容の変更から書き足せます。",
+                  },
+                  {
+                    label: "帰りの送迎",
+                    value: "鴻野山駅発 宇都宮方面行きの 9:59・11:59・13:59 の列車に合わせてお送りします。おいらの森を出るのは、それぞれの15分前です。",
+                  },
+                  { label: "途中のコンビニ", value: "送迎の途中で、コンビニ（ファミリーマート）に寄れます。" },
+                  { label: "荷物", value: "バックパックやキャリーケースなど、一人で無理なく持ち運べる範囲でお願いします。" },
+                ].map((row) => (
+                  <div>
+                    <dt>{row.label}</dt>
+                    <dd>{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            {/* 烏山線の画像。文が指している電車と、送迎で待ち合わせる駅なので、スマホでも出す */}
+            <div class="mt-7 space-y-4">
+              <p class="ui-measure">
+                烏山線は、蓄電池で走る電車「ACCUM（アキューム）」が走るローカル線です。電車で来てもらうことが、この路線を残す支えにもなります。
+              </p>
+              <div class="overflow-hidden rounded-[var(--ui-radius)]">
+                <img
+                  src="/images/access/accum-1.JPEG"
+                  alt="JR烏山線 ACCUM（蓄電池駆動の電車）"
+                  loading="lazy"
+                  class="h-48 w-full object-cover"
+                />
+              </div>
+              <div class="flex justify-start">
+                <div class="overflow-hidden rounded-[var(--ui-radius)]">
+                  <img
+                    src="/images/access/kounoyama_station.JPEG"
+                    alt="JR烏山線 鴻野山駅（おいらの森 最寄り駅・送迎対応）"
+                    loading="lazy"
+                    class="h-auto w-auto max-h-72"
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
 
-      </div>
+        {/* 重要なお知らせ。どのタブでも出す */}
+        <section id="important" class="ui-section">
+          <p class="ui-sub uppercase">Important</p>
+          <h2 class="ui-h2"><UiIcon name="alert" /><span>来場前に確認してください</span></h2>
+
+          {/* 電話番号 */}
+          <div class="mt-4">
+            <span class="ui-sub block">道に迷ったら・たどり着けない場合</span>
+            <a href="tel:05036471047" class="ui-tel whitespace-nowrap">
+              <UiIcon name="phone" />TEL 050-3647-1047
+            </a>
+          </div>
+
+          <div class="ui-cols">
+
+            {/* カーナビ禁止 */}
+            <div class="ui-section">
+              <h3 class="ui-h3 items-start!"><UiIcon name="alert" class="mt-1" /><span>古いカーナビ・住所検索では正しく案内されません</span></h3>
+              <p class="mt-2">
+                カーナビでは、施設名「おいらの森」か電話番号（050-3647-1047）で調べてください。<strong>住所で調べると、別の場所に案内されます</strong>。カーナビで出てこないときは、Google マップなどの地図アプリで「おいらの森」と調べてください。
+              </p>
+              <div class="ui-panel mt-4">
+                <p class="ui-sub">正しい方法</p>
+                <p class="mt-1">
+                  <strong>Google Map</strong> または <strong>Yahoo!地図</strong> で
+                  「おいらの森」と検索してください。
+                </p>
+                <p class="ui-sub mt-2">
+                  カーナビを使う場合は「道の駅げんきあっぷ村」または「ファミリーマートこぶし台店」を目的地に設定し、
+                  到着後に地図アプリへ切り替えてください。
+                </p>
+              </div>
+            </div>
+
+            {/* 騒音規制 */}
+            <div class="ui-section">
+              <h3 class="ui-h3 items-start!"><UiIcon name="alert" class="mt-1" /><span>近接排気音100dB以上の車両はご遠慮ください</span></h3>
+              <p class="mt-2">
+                静かな森の環境を守るため、近接排気音 <strong>100デシベル以上</strong>（車検非対応レベル）の車両は入場をお断りしています。
+                該当する車両でご来場の場合は、その場でご退去をお願いすることがあります。
+              </p>
+            </div>
+
+          </div>
+        </section>
+      </UiTabs>
     </div>
-  </section>
+  </div>
 
 </LpLayout>

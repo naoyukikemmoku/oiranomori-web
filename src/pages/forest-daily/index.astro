@@ -1,5 +1,7 @@
 ---
+import bandPhoto from "../../../public/images/lp/lp-forest-now.jpg";
 import Header from "../../components/Header.astro";
+import UiBand from "../../components/UiBand.astro";
 import { RESERVE_URL } from "../../config/nav";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { type ForestDaily, fetchForestDailyList } from "../../lib/forestDaily";
@@ -52,19 +54,23 @@ const webPageSchema = {
 
   <Header />
 
-  <main class="min-h-screen bg-[#f4f5f2] pb-32 pt-[var(--header-offset)]">
-    <div class="mx-auto max-w-3xl px-5">
-
-      {/* 静的シェル（SEO対象）。一覧ヘッダは常設。個別ビュー時は JS で隠す。 */}
-      <div id="fd-intro" class="pt-10 pb-10">
-        <p class="text-xs tracking-[0.28em] text-zinc-400 uppercase">Forest Daily</p>
-        <h1 class="mt-3 font-semibold text-zinc-800" style="font-size: clamp(1.4rem, 4vw, 2rem);">
-          今日のおいらの森
-        </h1>
-        <p class="mt-2 text-xs leading-relaxed text-zinc-500">
+  {/* 見た目は src/styles/global.css の ui- の部品で組む（docs/spec.md §14.5）。色と大きさはここに書かない */}
+  <main class="ui-page ui-top min-h-screen pb-32">
+    {/* 静的シェル（SEO対象）。一覧ヘッダ（題を載せた帯と紹介の文）は常設。個別ビュー時は JS で隠す。 */}
+    <div id="fd-intro">
+      <UiBand src={bandPhoto} en="Forest Daily" title="今日のおいらの森" position="50% 62%" />
+      <div class="mx-auto max-w-3xl px-5 pt-5">
+        <p class="ui-sub">
           毎朝、カメラが捉えた森の表情をお届けしています。
         </p>
       </div>
+    </div>
+    {/* 個別ビューの帯。記事の題（h1）は本文の頭に出すので、帯は写真だけ。個別ビュー時だけ JS で出す。 */}
+    <div id="fd-band" hidden>
+      <UiBand src={bandPhoto} position="50% 62%" />
+    </div>
+
+    <div class="mx-auto max-w-3xl px-5 pt-5">
 
       {/* 一覧フィルタ（年/月/週）のマウント点。個別ビュー時は JS で隠す。 */}
       <div id="fd-filter" hidden></div>
@@ -76,7 +82,7 @@ const webPageSchema = {
         <div id="fd-app" data-state="ready" set:html={initialListHtml} />
       ) : (
         <div id="fd-app" data-state="loading">
-          <p class="py-8 text-sm text-zinc-400">読み込み中…</p>
+          <p class="ui-sub py-8">読み込み中…</p>
         </div>
       )}
 
@@ -91,17 +97,17 @@ const webPageSchema = {
       )}
 
       {/* 末尾 Reserve 導線（静的・常設） */}
-      <div class="mt-16 border-t border-zinc-200 pt-10 pb-4">
-        <p class="mb-1 text-xs tracking-[0.2em] text-zinc-400 uppercase">Reserve</p>
-        <p class="text-sm leading-relaxed text-zinc-600">
+      <div class="ui-section mt-16 pb-4">
+        <p class="ui-sub uppercase">Reserve</p>
+        <p>
           気になる日があったら、森に来てみてください。
         </p>
-        <div class="mt-4 flex flex-wrap gap-3">
+        <div class="ui-btns mt-4">
           <a
             href={RESERVE_URL}
             data-cta="reserve"
             data-cta-place="content"
-            class="inline-flex items-center gap-2 bg-[color:var(--light-accent)] px-6 py-2.5 text-xs font-semibold tracking-[0.12em] text-white transition hover:opacity-90"
+            class="ui-btn gap-2"
           >
             予約する
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -110,7 +116,7 @@ const webPageSchema = {
           </a>
           <a
             href="/light-guide/"
-            class="inline-flex items-center gap-2 border border-zinc-400 px-6 py-2.5 text-xs tracking-[0.12em] text-zinc-600 transition hover:border-zinc-700 hover:text-zinc-800"
+            class="ui-btn-line"
           >
             利用案内を見る
           </a>
@@ -122,6 +128,7 @@ const webPageSchema = {
 
   <script>
     import { RESERVE_URL } from "../../config/nav";
+    import { UI_ICONS } from "../../lib/uiIcons";
     import {
       bodyToParagraphs,
       extraImages,
@@ -164,6 +171,7 @@ const webPageSchema = {
     const app = document.getElementById("fd-app");
     const intro = document.getElementById("fd-intro");
     const filterMount = document.getElementById("fd-filter");
+    const detailBand = document.getElementById("fd-band");
 
     // ── 小さな DOM ヘルパー（textContent 既定でセット） ──────────────
     function el(tag: string, cls?: string, text?: string): HTMLElement {
@@ -193,7 +201,7 @@ const webPageSchema = {
       if (!app) return;
       app.dataset.state = "error";
       app.replaceChildren();
-      app.appendChild(el("p", "py-8 text-sm text-zinc-500", message));
+      app.appendChild(el("p", "py-8", message));
     }
 
     // ════════════════════════════════════════════════════════════
@@ -295,7 +303,7 @@ const webPageSchema = {
       const rest = listState.total - listState.monthItems.length;
       const b = el(
         "button",
-        "text-sm text-zinc-600 underline decoration-zinc-400 underline-offset-4 transition hover:text-zinc-900",
+        "ui-a",
         `続きを見る（残り${rest}件）`,
       ) as HTMLButtonElement;
       b.type = "button";
@@ -348,7 +356,7 @@ const webPageSchema = {
       const seq = ++loadSeq;
       app.dataset.state = "loading";
       app.replaceChildren();
-      app.appendChild(el("p", "py-8 text-sm text-zinc-400", "読み込み中…"));
+      app.appendChild(el("p", "ui-sub py-8", "読み込み中…"));
       try {
         const data = await fetchForestDailyList(LIST_LIMIT, 0, currentOpts());
         if (seq !== loadSeq) return; // 読み込み中に選び直された
@@ -371,11 +379,11 @@ const webPageSchema = {
       current: string,
       onChange: (v: string) => void,
     ): HTMLElement {
-      const wrap = el("label", "inline-flex items-center gap-1.5 text-xs text-zinc-500");
-      wrap.appendChild(el("span", "tracking-[0.1em]", labelText));
+      const wrap = el("label", "ui-sub inline-flex items-center gap-1.5");
+      wrap.appendChild(el("span", "", labelText));
       const sel = document.createElement("select");
       sel.className =
-        "border-b border-zinc-400 bg-transparent py-1 pr-5 text-xs text-zinc-700 focus:border-zinc-700 focus:outline-none";
+        "border-b border-[color:var(--ui-line-field)] bg-transparent py-1 pr-5 text-[color:var(--ui-ink)] focus:border-[color:var(--ui-accent)] focus:outline-none";
       for (const o of options) {
         const opt = document.createElement("option");
         opt.value = o.value;
@@ -395,7 +403,7 @@ const webPageSchema = {
 
       const bar = el(
         "div",
-        "mb-2 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-zinc-300 py-4",
+        "mb-2 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-[color:var(--ui-line)] py-4",
       );
 
       // 年セレクト
@@ -467,15 +475,15 @@ const webPageSchema = {
       if (weeks.length <= 1) return; // 週が1つ以下なら出さない
 
       const bar = el("div", "mb-2 flex flex-wrap items-center gap-2 pb-1");
-      bar.appendChild(el("span", "mr-1 text-xs tracking-[0.1em] text-zinc-500", "週"));
+      bar.appendChild(el("span", "ui-sub mr-1", "週"));
 
       const mkBtn = (label: string, week: number): HTMLElement => {
         const active = listState.week === week;
         const b = el(
           "button",
           active
-            ? "border-b-2 border-zinc-700 px-1 pb-0.5 text-xs text-zinc-800"
-            : "px-1 pb-0.5 text-xs text-zinc-400 transition hover:text-zinc-700",
+            ? "ui-sub border-b-2 border-[color:var(--ui-accent)] px-1 pb-0.5 font-bold text-[color:var(--ui-accent)]"
+            : "ui-sub px-1 pb-0.5 transition hover:text-[color:var(--ui-accent)]",
           label,
         ) as HTMLButtonElement;
         b.type = "button";
@@ -546,10 +554,10 @@ const webPageSchema = {
     // ════════════════════════════════════════════════════════════
 
     // 「過去のおいらの森」へ戻る導線（上部・統一表記）
-    function backLink(size = 12, sizeText = "text-xs"): HTMLAnchorElement {
+    function backLink(size = 12): HTMLAnchorElement {
       const a = el(
         "a",
-        `inline-flex items-center gap-1.5 ${sizeText} tracking-[0.12em] text-zinc-400 transition hover:text-zinc-700`,
+        "ui-sub inline-flex items-center gap-1.5 transition hover:text-[color:var(--ui-accent)]",
       ) as HTMLAnchorElement;
       a.href = "/forest-daily/";
       a.innerHTML = svgArrowLeft(size);
@@ -558,11 +566,12 @@ const webPageSchema = {
     }
 
     // 出口導線（予約＋いまの森の天気）。場内マップは出さない。
+    // 塗りのボタンはすぐ下の常設の「予約する」だけにするので、ここは2つとも枠だけのボタン。
     function exitLinks(): HTMLElement {
-      const wrap = el("div", "mt-4 flex flex-wrap gap-3");
+      const wrap = el("div", "ui-btns mt-4");
       const reserve = el(
         "a",
-        "inline-flex items-center gap-2 bg-[color:var(--light-accent)] px-6 py-2.5 text-xs font-semibold tracking-[0.12em] text-white transition hover:opacity-90",
+        "ui-btn-line gap-2",
       ) as HTMLAnchorElement;
       reserve.href = RESERVE_URL;
       reserve.dataset.cta = "reserve";
@@ -573,7 +582,7 @@ const webPageSchema = {
 
       const now = el(
         "a",
-        "inline-flex items-center gap-2 border border-zinc-400 px-6 py-2.5 text-xs tracking-[0.12em] text-zinc-600 transition hover:border-zinc-700 hover:text-zinc-800",
+        "ui-btn-line gap-2",
       ) as HTMLAnchorElement;
       now.href = "/now/";
       now.appendChild(document.createTextNode("いまの森の天気"));
@@ -585,7 +594,7 @@ const webPageSchema = {
     // 日付ナビ（前週・前日・今日・翌日・翌週）。dates は降順配列。
     // 配列内の位置（idx）基準で隣接/7件隣へ。端はボタン無効化。
     function dateNav(dates: string[], currentId: string): HTMLElement {
-      const bar = el("div", "flex flex-wrap items-center gap-x-1 gap-y-2 text-xs");
+      const bar = el("div", "ui-sub flex flex-wrap items-center gap-x-1 gap-y-2");
       const idx = dates.indexOf(currentId);
 
       // dates は降順 → idx が小さいほど新しい。
@@ -599,18 +608,18 @@ const webPageSchema = {
         if (valid) {
           const a = el(
             "a",
-            "px-2 py-1 text-zinc-600 transition hover:text-zinc-900",
+            "px-2 py-1 text-[color:var(--ui-accent)] underline-offset-4 hover:underline",
             label,
           ) as HTMLAnchorElement;
           a.href = `/forest-daily/?id=${encodeURIComponent(dates[targetIdx as number])}`;
           return a;
         }
-        return el("span", "px-2 py-1 text-zinc-300", label);
+        return el("span", "px-2 py-1 text-[color:var(--ui-line-field)]", label);
       };
 
       const today = el(
         "a",
-        "px-2 py-1 text-zinc-600 transition hover:text-zinc-900",
+        "px-2 py-1 text-[color:var(--ui-accent)] underline-offset-4 hover:underline",
         "今日",
       ) as HTMLAnchorElement;
       today.href = `/forest-daily/?id=${encodeURIComponent(dates[0] ?? currentId)}`;
@@ -630,17 +639,22 @@ const webPageSchema = {
 
       const toggle = el(
         "button",
-        "inline-flex items-center gap-1.5 border border-zinc-400 px-3 py-1.5 text-xs tracking-[0.1em] text-zinc-600 transition hover:border-zinc-700 hover:text-zinc-800",
+        "ui-sub inline-flex items-center gap-1.5 rounded-[var(--ui-radius)] border border-[color:var(--ui-line-field)] px-3 py-1.5 transition hover:border-[color:var(--ui-accent)] hover:text-[color:var(--ui-accent)]",
       ) as HTMLButtonElement;
       toggle.type = "button";
-      toggle.appendChild(document.createTextNode("📅 日付選択"));
-      const caret = el("span", "text-zinc-400", "▾");
+      // 絵文字の代わりに、ほかのページと同じ線のアイコン（飾り）を添える
+      toggle.insertAdjacentHTML(
+        "beforeend",
+        `<svg class="ui-icon h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${UI_ICONS.calendar}"/></svg>`,
+      );
+      toggle.appendChild(document.createTextNode("日付選択"));
+      const caret = el("span", "", "▾");
       toggle.appendChild(caret);
       root.appendChild(toggle);
 
       const panel = el(
         "div",
-        "absolute z-20 mt-2 w-72 bg-[#f4f5f2] p-3 shadow-lg ring-1 ring-zinc-300",
+        "absolute z-20 mt-2 w-72 rounded-[var(--ui-radius)] border border-[color:var(--ui-line-field)] bg-white p-3",
       );
       panel.hidden = true;
       root.appendChild(panel);
@@ -655,18 +669,18 @@ const webPageSchema = {
         const head = el("div", "mb-2 flex items-center justify-between");
         const prev = el(
           "button",
-          "px-2 py-1 text-sm text-zinc-500 transition hover:text-zinc-800",
+          "px-2 py-1 text-[color:var(--ui-accent)]",
           "‹",
         ) as HTMLButtonElement;
         prev.type = "button";
         const next = el(
           "button",
-          "px-2 py-1 text-sm text-zinc-500 transition hover:text-zinc-800",
+          "px-2 py-1 text-[color:var(--ui-accent)]",
           "›",
         ) as HTMLButtonElement;
         next.type = "button";
         head.appendChild(prev);
-        head.appendChild(el("span", "text-xs text-zinc-700", ymLabel(view.y, view.m)));
+        head.appendChild(el("span", "ui-sub font-bold", ymLabel(view.y, view.m)));
         head.appendChild(next);
         panel.appendChild(head);
 
@@ -682,7 +696,7 @@ const webPageSchema = {
         // 曜日ヘッダ
         const grid = el("div", "grid grid-cols-7 gap-1 text-center");
         for (const w of ["日", "月", "火", "水", "木", "金", "土"]) {
-          grid.appendChild(el("span", "py-1 text-[10px] text-zinc-400", w));
+          grid.appendChild(el("span", "ui-sub py-1", w));
         }
         // 月初の曜日オフセット（UTC で算出＝TZ非依存）
         const first = new Date(Date.UTC(view.y, view.m - 1, 1));
@@ -697,14 +711,14 @@ const webPageSchema = {
             const a = el(
               "a",
               isCurrent
-                ? "block rounded-sm bg-[color:var(--forest-700)] py-1 text-xs text-zinc-100"
-                : "block rounded-sm py-1 text-xs text-zinc-700 underline decoration-zinc-400 underline-offset-2 transition hover:bg-zinc-200",
+                ? "ui-sub block rounded-sm bg-[var(--ui-accent)] py-1 font-bold text-white"
+                : "ui-sub block rounded-sm py-1 text-[color:var(--ui-accent)] underline underline-offset-2 transition hover:bg-[var(--ui-face-soft)]",
               String(d),
             ) as HTMLAnchorElement;
             a.href = `/forest-daily/?id=${encodeURIComponent(ds)}`;
             grid.appendChild(a);
           } else {
-            grid.appendChild(el("span", "block py-1 text-xs text-zinc-300", String(d)));
+            grid.appendChild(el("span", "ui-sub block py-1 text-[color:var(--ui-line-field)]", String(d)));
           }
         }
         panel.appendChild(grid);
@@ -748,12 +762,14 @@ const webPageSchema = {
       // 個別時は常設の一覧イントロ・フィルタを隠す
       if (intro) intro.hidden = true;
       if (filterMount) filterMount.hidden = true;
+      // 題を載せた帯の代わりに、写真だけの帯を出す
+      if (detailBand) detailBand.hidden = false;
 
       // ビルド時に埋め込んだ一覧HTMLを即座に落とす（記事 fetch 待ちで一覧が
       // ちらつくのを防ぐ）。
       app.dataset.state = "loading";
       app.replaceChildren();
-      app.appendChild(el("p", "py-8 text-sm text-zinc-400", "読み込み中…"));
+      app.appendChild(el("p", "ui-sub py-8", "読み込み中…"));
 
       let article: ForestDaily | null;
       try {
@@ -784,7 +800,7 @@ const webPageSchema = {
       document.title = `${article.title} | 里山パークおいらの森`;
 
       // ── 記事上部：戻る導線（1つに集約）＋ daily なら日付ナビ＋カレンダー ──
-      const top = el("div", "pt-2");
+      const top = el("div", "");
       top.appendChild(backLink());
       if (daily && dates.length > 0) {
         const navWrap = el("div", "mt-5 flex flex-wrap items-center justify-between gap-3");
@@ -798,20 +814,19 @@ const webPageSchema = {
 
       // ヘッダー（日付入りタイトル）
       const header = document.createElement("header");
-      header.className = "pt-8 pb-8";
+      header.className = "pt-6 pb-6";
       const time = el(
         "time",
-        "block text-sm text-zinc-700",
+        "ui-sub block",
         formatPostDateJa(article.postDate),
       );
       time.setAttribute("datetime", article.postDate);
       header.appendChild(time);
       const h1 = el(
         "h1",
-        "mt-3 font-semibold leading-snug text-zinc-800",
+        "ui-h2 mt-1",
         article.title,
       );
-      h1.style.fontSize = "clamp(1.25rem, 3.5vw, 1.75rem)";
       header.appendChild(h1);
       articleEl.appendChild(header);
 
@@ -819,7 +834,7 @@ const webPageSchema = {
       // （自動再生しない・音声なし）。それ以外は imageUrl の写真。
       const periodVideo = playablePeriodVideo(article);
       if (periodVideo) {
-        const frame = el("div", "mb-8 bg-zinc-900");
+        const frame = el("div", "mb-8 bg-black");
         const video = document.createElement("video");
         video.src = periodVideo.mp4Url;
         const poster = periodPosterUrl(article, periodVideo);
@@ -865,22 +880,22 @@ const webPageSchema = {
       const pwNote = typeof pw?.note === "string" ? pw.note.trim() : "";
 
       if (pw && (pwRows.length > 0 || pwNote)) {
-        const box = el("div", "mb-8 border-l-2 border-zinc-300 pl-4");
+        const box = el("div", "mb-8 border-l-2 border-[color:var(--ui-line)] pl-4");
         box.appendChild(
-          el("p", "mb-2 text-[10px] tracking-[0.2em] text-zinc-400 uppercase", "Weather"),
+          el("p", "ui-sub mb-1 uppercase", "Weather"),
         );
         const label = periodLabel(article.periodVideo);
         if (label) {
-          box.appendChild(el("p", "mb-2 text-xs text-zinc-700", `${label}の天気`));
+          box.appendChild(el("p", "mb-2 font-bold", `${label}の天気`));
         }
         if (pwNote) {
-          box.appendChild(el("p", "mb-3 text-sm leading-relaxed text-zinc-700", pwNote));
+          box.appendChild(el("p", "ui-measure mb-3", pwNote));
         }
         if (pwRows.length > 0) {
           const rows = el("div", "space-y-1.5");
           for (const r of pwRows) {
-            const p = el("p", "text-sm text-zinc-700");
-            p.appendChild(el("span", "mr-2 text-xs text-zinc-700", r.label));
+            const p = el("p", "");
+            p.appendChild(el("span", "ui-sub mr-2", r.label));
             p.appendChild(document.createTextNode(r.value));
             rows.appendChild(p);
           }
@@ -888,46 +903,46 @@ const webPageSchema = {
         }
         const missing = periodMissingDays(pw);
         if (missing > 0) {
-          box.appendChild(el("p", "mt-2 text-xs text-zinc-600", `欠測 ${missing}日`));
+          box.appendChild(el("p", "ui-sub mt-2", `欠測 ${missing}日`));
         }
         articleEl.appendChild(box);
       } else if (hasWeather) {
-        const box = el("div", "mb-8 border-l-2 border-zinc-300 pl-4");
+        const box = el("div", "mb-8 border-l-2 border-[color:var(--ui-line)] pl-4");
         box.appendChild(
-          el("p", "mb-2 text-[10px] tracking-[0.2em] text-zinc-400 uppercase", "Weather"),
+          el("p", "ui-sub mb-1 uppercase", "Weather"),
         );
         const rows = el("div", "space-y-1.5");
 
         // 1行目：本日の天気予報（conditionShort）
         if (hasCond) {
-          const p = el("p", "text-sm text-zinc-700");
-          p.appendChild(el("span", "mr-2 text-xs text-zinc-700", "本日の天気予報"));
+          const p = el("p", "");
+          p.appendChild(el("span", "ui-sub mr-2", "本日の天気予報"));
           p.appendChild(document.createTextNode(article.conditionShort ?? ""));
           rows.appendChild(p);
         }
 
         // 2行目：予想最高/最低気温（null は — で埋める）
         if (hasMax || hasMin) {
-          const p = el("p", "text-sm text-zinc-700");
-          p.appendChild(el("span", "mr-2 text-xs text-zinc-700", "予想最高/最低気温"));
+          const p = el("p", "");
+          p.appendChild(el("span", "ui-sub mr-2", "予想最高/最低気温"));
           p.appendChild(
             hasMax
               ? el("span", "text-red-500", `${article.maxTempC}℃`)
-              : el("span", "text-zinc-600", "—"),
+              : el("span", "", "—"),
           );
-          p.appendChild(el("span", "mx-1 text-zinc-500", "/"));
+          p.appendChild(el("span", "mx-1 text-[color:var(--ui-sub)]", "/"));
           p.appendChild(
             hasMin
               ? el("span", "text-blue-500", `${article.minTempC}℃`)
-              : el("span", "text-zinc-600", "—"),
+              : el("span", "", "—"),
           );
           rows.appendChild(p);
         }
 
         // 3行目：朝7時の気温・湿度
         if (hasTemp || hasHum) {
-          const p = el("p", "text-sm text-zinc-700");
-          p.appendChild(el("span", "mr-2 text-xs text-zinc-700", "朝7時の気温・湿度"));
+          const p = el("p", "");
+          p.appendChild(el("span", "ui-sub mr-2", "朝7時の気温・湿度"));
           const parts: string[] = [];
           if (hasTemp) parts.push(`${article.tempC}℃`);
           if (hasHum) parts.push(`湿度${article.humidity}%`);
@@ -940,9 +955,9 @@ const webPageSchema = {
       }
 
       // 本文
-      const bodyWrap = el("div", "mb-12 space-y-5");
+      const bodyWrap = el("div", "ui-measure mb-12 space-y-5");
       for (const p of bodyToParagraphs(article.body)) {
-        bodyWrap.appendChild(el("p", "text-sm leading-[2.1] text-zinc-700", p));
+        bodyWrap.appendChild(el("p", "", p));
       }
       articleEl.appendChild(bodyWrap);
 
@@ -969,7 +984,7 @@ const webPageSchema = {
       // 本文の下：動画（videoUrl が YouTube のときだけ）。サムネイルは作らず、そのまま埋め込む。
       const videoId = article.videoUrl ? youtubeVideoId(article.videoUrl) : null;
       if (videoId) {
-        const frameWrap = el("div", "mb-12 aspect-video w-full bg-zinc-900");
+        const frameWrap = el("div", "mb-12 aspect-video w-full bg-black");
         const iframe = document.createElement("iframe");
         iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}`;
         iframe.title = `${formatPostDateJa(article.postDate)}の動画`;
@@ -985,15 +1000,15 @@ const webPageSchema = {
 
       // 本文の下：おいらの天気解説（daily のみ・morning slot・取得できなければ非表示のまま）
       if (daily) {
-        const advWrap = el("div", "mb-12 border-l-4 border-zinc-300 py-2 pl-4");
+        const advWrap = el("div", "ui-measure mb-12 border-l-4 border-[color:var(--ui-line)] py-2 pl-4");
         advWrap.hidden = true;
         advWrap.appendChild(
-          el("p", "text-xs tracking-[0.12em] text-zinc-400 uppercase", "Advisory"),
+          el("p", "ui-sub uppercase", "Advisory"),
         );
         advWrap.appendChild(
-          el("p", "mt-0.5 text-sm font-medium text-zinc-700", "おいらの天気解説"),
+          el("p", "font-bold", "おいらの天気解説"),
         );
-        const advBody = el("p", "mt-2 text-sm leading-relaxed text-zinc-700");
+        const advBody = el("p", "mt-2");
         advWrap.appendChild(advBody);
         articleEl.appendChild(advWrap);
 
@@ -1006,19 +1021,19 @@ const webPageSchema = {
       }
 
       // ── 記事下部：daily なら日付ナビ再掲（カレンダーは上部のみ）＋出口導線 ──
-      const bottom = el("div", "border-t border-zinc-300 pt-10 pb-4");
+      const bottom = el("div", "border-t border-[color:var(--ui-line)] pt-8 pb-4");
       if (daily && dates.length > 0) {
         const navWrap = el("div", "mb-8");
         navWrap.appendChild(dateNav(dates, id));
         bottom.appendChild(navWrap);
       }
       bottom.appendChild(
-        el("p", "mb-1 text-xs tracking-[0.2em] text-zinc-400 uppercase", "Visit"),
+        el("p", "ui-sub uppercase", "Visit"),
       );
       bottom.appendChild(
         el(
           "p",
-          "text-sm leading-relaxed text-zinc-600",
+          "",
           "実際の森は、もっと静かで、もっと広い。",
         ),
       );
@@ -1034,10 +1049,10 @@ const webPageSchema = {
       app.dataset.state = "error";
       app.replaceChildren();
       const wrap = el("div", "pt-4");
-      wrap.appendChild(el("p", "text-sm text-zinc-500", message));
+      wrap.appendChild(el("p", "", message));
       const back = el(
         "a",
-        "mt-4 inline-block text-xs text-zinc-400 underline underline-offset-4",
+        "ui-a mt-4 inline-block",
         "過去のおいらの森へ戻る",
       ) as HTMLAnchorElement;
       back.href = "/forest-daily/";

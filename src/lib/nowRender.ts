@@ -329,17 +329,17 @@ export function citiesHtml(current: NowJson | null): string {
 			: "";
 		const temp =
 			st?.temp_c != null
-				? `${st.temp_c.toFixed(1)}<span class="text-xs text-zinc-400"> ℃</span>`
-				: `<span class="text-zinc-300">—</span>`;
+				? `${st.temp_c.toFixed(1)}<span class="text-[13px] text-[color:var(--ui-sub)]"> ℃</span>`
+				: `<span class="text-[color:var(--ui-line-field)]">—</span>`;
 		const diff =
 			st?.temp_c != null && baseTemp != null
-				? `<p class="mt-1 text-xs text-zinc-400">おいらの森比 ${escapeHtml(fmtDiff(st.temp_c - baseTemp))}℃</p>`
+				? `<p class="mt-1 text-[13px] text-[color:var(--ui-sub)]">おいらの森比 ${escapeHtml(fmtDiff(st.temp_c - baseTemp))}℃</p>`
 				: "";
 		out +=
-			`<div class="border border-zinc-200 bg-white p-4 text-center">` +
-			`<p class="text-xs tracking-[0.12em] text-zinc-400">${name}</p>` +
+			`<div class="text-center">` +
+			`<p class="text-[13px] text-[color:var(--ui-sub)]">${name}</p>` +
 			`<div class="my-2 flex h-16 items-center justify-center">${icon}</div>` +
-			`<p class="text-2xl font-semibold text-zinc-800">${temp}</p>` +
+			`<p class="text-2xl font-semibold text-[color:var(--ui-ink)]">${temp}</p>` +
 			`${diff}</div>`;
 	}
 	return out;
@@ -356,7 +356,7 @@ export function koyomiHtml(today: string): string {
 			const k = getKoyomi(d);
 			return (
 				`<div>` +
-				`<p class="font-semibold text-zinc-800">${names[i]} ${escapeHtml(fmtDate(date))}</p>` +
+				`<p class="font-semibold text-[color:var(--ui-ink)]">${names[i]} ${escapeHtml(fmtDate(date))}</p>` +
 				(sun
 					? `<p class="mt-1">日の出 ${escapeHtml(sun.rise)} ／ 日の入 ${escapeHtml(sun.set)}</p>`
 					: "") +
@@ -375,7 +375,7 @@ export function koyomiHtml(today: string): string {
 		.join("");
 	return (
 		`<div class="grid gap-5 sm:grid-cols-3">${cards}</div>` +
-		`<p class="mt-6 font-semibold text-zinc-800">週間の月齢</p>` +
+		`<p class="mt-6 font-semibold text-[color:var(--ui-ink)]">週間の月齢</p>` +
 		`<ul class="mt-2 flex flex-wrap gap-x-6 gap-y-2">${moons}</ul>`
 	);
 }
@@ -409,8 +409,8 @@ export function trendTableHtml(timeseries: NowJson | null): string {
 			const r = byDateReception.get(d);
 			const a = byDateAmedas.get(d);
 			return (
-				`<tr class="border-b border-zinc-100">` +
-				`<th scope="row" class="whitespace-nowrap py-1.5 pr-4 text-left font-normal text-zinc-600">${escapeHtml(fmtDate(d))}</th>` +
+				`<tr class="border-b border-[color:var(--ui-line-soft)]">` +
+				`<th scope="row" class="whitespace-nowrap py-1.5 pr-4 text-left font-normal text-[color:var(--ui-sub)]">${escapeHtml(fmtDate(d))}</th>` +
 				`<td class="py-1.5 pr-4 text-right tabular-nums">${num(r?.temp_c)}</td>` +
 				`<td class="py-1.5 pr-4 text-right tabular-nums">${num(a?.temp_max)}</td>` +
 				`<td class="py-1.5 pr-4 text-right tabular-nums">${num(a?.temp_avg ?? a?.temp_c)}</td>` +
@@ -421,9 +421,9 @@ export function trendTableHtml(timeseries: NowJson | null): string {
 		.join("");
 
 	return (
-		`<table class="w-full min-w-[30rem] text-xs">` +
+		`<table class="w-full min-w-[30rem] text-[13px]">` +
 		`<caption class="sr-only">おいらの森の日平均気温と、那須烏山アメダスの日最高・日平均・日最低気温</caption>` +
-		`<thead><tr class="border-b border-zinc-300 text-zinc-500">` +
+		`<thead><tr class="border-b border-[color:var(--ui-line-field)] text-[color:var(--ui-sub)]">` +
 		`<th scope="col" class="py-1.5 pr-4 text-left font-normal">日付</th>` +
 		`<th scope="col" class="py-1.5 pr-4 text-right font-normal">おいらの森</th>` +
 		`<th scope="col" class="py-1.5 pr-4 text-right font-normal">烏山 最高</th>` +

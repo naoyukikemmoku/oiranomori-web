@@ -1491,12 +1491,17 @@
   /* 見出しにアイコンを付けるとき：左に置いて、字と高さをそろえる */
   :is(.ui-h2, .ui-h3, .ui-h4):has(> .ui-icon) {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.5rem;
+  }
+  /* 見出しが2行に折れても、アイコンは1行目にそろえる */
+  :is(.ui-h3, .ui-h4) > .ui-icon {
+    margin-top: 0.2rem;
   }
   .ui-h2 > .ui-icon {
     width: 1.6rem;
     height: 1.6rem;
+    margin-top: 0.3rem;
   }
 
   /* 見出しのすぐ下の補足・添え書き（控えめな字。13px より小さくしない） */
@@ -1620,6 +1625,11 @@
   }
   .ui-panel .ui-rows dt {
     color: inherit;
+  }
+  /* 名前から探す一覧：名前を濃い太字にする */
+  .ui-rows--name dt {
+    font-weight: 700;
+    color: var(--ui-ink);
   }
   /* スマホでも名前を左に置く（名前が短い行） */
   .ui-rows--side > div {
@@ -1813,11 +1823,8 @@
     .ui-panel {
       padding: 1rem 1.25rem;
     }
-    .ui-rows > div {
+    .ui-rows:not(.ui-rows--side, .ui-rows--value) > div {
       grid-template-columns: 14rem 1fr;
-    }
-    .ui-rows--value > div {
-      grid-template-columns: 1fr auto;
     }
     .ui-entries {
       grid-template-columns: repeat(var(--ui-entries-cols-wide, 3), minmax(0, 1fr));
@@ -1838,11 +1845,11 @@
       width: 1.75rem;
       height: 1.75rem;
     }
-    .ui-entries--wrap a:not([aria-current]) {
+    .ui-entries--wrap:not(.ui-entries--wrap-wide) a:not([aria-current]) {
       border-bottom: 3px solid transparent;
       padding-bottom: 0.5rem;
     }
-    .ui-entries--wrap a + a::before {
+    .ui-entries--wrap:not(.ui-entries--wrap-wide) a + a::before {
       content: "";
       position: absolute;
       top: 28%;

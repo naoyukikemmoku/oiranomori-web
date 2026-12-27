@@ -3,6 +3,8 @@ import { Picture } from "astro:assets";
 import groupExperience from "../../../assets/images/sites_group_experience.jpg";
 import groupSize from "../../../assets/images/sites_group_size.jpg";
 import SiteTypeTable from "../../../components/SiteTypeTable.astro";
+import UiBand from "../../../components/UiBand.astro";
+import UiIcon from "../../../components/UiIcon.astro";
 import { RESERVE_URL } from "../../../config/nav";
 import PageLayout from "../../../layouts/PageLayout.astro";
 
@@ -54,164 +56,167 @@ const experiences = [
     })} />
   </Fragment>
 
-  {/* ページ見出し */}
-  <div class="mb-10 border-b border-zinc-200 pb-8">
-    <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">Group</p>
-    <h1 class="mt-3 text-3xl font-semibold text-zinc-800 md:text-4xl">大人数で、囲む</h1>
-    <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-500">
+  {/* 標準の形（docs/spec.md §14.5）。このページは頭に大きな写真が無く、題から始まるので、低い写真の帯を置く。
+      見た目は src/styles/global.css の ui- の部品で組む。色はここに直に書かない */}
+  <UiBand slot="band" src={groupExperience} en="Group" title="大人数で、囲む" position="50% 28%" />
+  <div class="ui-page">
+  {/* 紹介の文 */}
+  <div>
+    <p class="ui-measure mt-5 md:mt-7">
       各自がソロテントを張るソログルキャンプも、ひとつの大きな幕を囲む使い方も。
       区画を連結して広く使うことも、フィールドごと貸し切ることもできます。
     </p>
-    <p class="mt-4 text-sm">
-      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">サイズ別の目安を見る →</a>
+    <p class="mt-3">
+      <a href="/sites/#size" class="ui-a">サイズ別の目安を見る →</a>
     </p>
   </div>
 
   {/* あなたの人数なら、このサイズ */}
-  <section class="mb-14">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">あなたなら、このサイズ</h2>
+  <section class="ui-section">
+    <h2 class="ui-h2"><UiIcon name="scale" /><span>あなたなら、このサイズ</span></h2>
+    {/* 大人数で使う広いサイトを見せる写真（中身）。スマホでも出す */}
     <Picture
       src={groupSize}
       formats={["avif", "webp"]}
       alt="木立に囲まれた見通しのよい広いサイト"
       loading="lazy"
       sizes="(max-width: 768px) 100vw, 36rem"
-      class="mb-5 aspect-[16/9] w-full max-w-2xl object-cover"
+      class="ui-measure mt-4 aspect-[16/9] w-full object-cover"
     />
-    <p class="mb-5 text-sm text-zinc-500">大人数に合うのはラージAとグランドA、そして貸切。</p>
+    <p class="ui-sub mt-3 mb-5">大人数に合うのはラージAとグランドA、そして貸切。</p>
     <SiteTypeTable codes={GROUP_TYPES} extraRows={[CHARTER_ROW]} />
-    <p class="mt-5 text-sm leading-loose text-zinc-600">
-      ライトフォレストはグループや利用人数に制限はありません。人数が多いときは、<a href="#charter" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">貸し切り</a>がおすすめです。<a href="/contact/" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">お問い合わせ</a>より人数などご相談ください。
+    <p class="ui-measure mt-3">
+      ライトフォレストはグループや利用人数に制限はありません。人数が多いときは、<a href="#charter" class="ui-a">貸し切り</a>がおすすめです。<a href="/contact/" class="ui-a">お問い合わせ</a>より人数などご相談ください。
     </p>
-    <p class="mt-4 text-sm">
-      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">
-        全サイズの目安を見る →
-      </a>
+    <p class="mt-3">
+      <a href="/sites/#size" class="ui-a">全サイズの目安を見る →</a>
     </p>
   </section>
 
   {/* 将来: サイズ別の空き状況＋個別区画一覧を client-fetch で描画する予定地点。
       実装までは DOM を生成しない（空セクションの余白を残さないため）。 */}
 
-  {/* 体験 */}
-  <section class="mb-14">
-    <div class="grid gap-8 sm:grid-cols-2">
-      {experiences.map((e) => (
-        <div class="border-t border-zinc-200 pt-5">
-          <h2 class="text-lg font-semibold text-zinc-800">{e.h}</h2>
-          <p class="mt-3 text-sm leading-loose text-zinc-600">{e.body}</p>
+  {/* 体験。4つの使い方を、細い線で区切って並べる（枠で囲まない） */}
+  <section class="ui-section">
+    <div class="grid gap-x-12 gap-y-6 sm:grid-cols-2">
+      {experiences.map((e, i) => (
+        <div class:list={[i > 0 && "border-t border-[color:var(--ui-line)] pt-6 sm:border-t-0 sm:pt-0"]}>
+          <h2 class="ui-h3">{e.h}</h2>
+          <p class="mt-2">{e.body}</p>
         </div>
       ))}
     </div>
   </section>
 
   {/* ソログルキャンプ */}
-  <section id="solo-group" class="mb-14">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">ソログルキャンプ</h2>
+  <section id="solo-group" class="ui-section">
+    <h2 class="ui-h2">ソログルキャンプ</h2>
+    {/* 文が書いている場面の写真（中身）。スマホでも出す */}
     <Picture
       src={groupExperience}
       formats={["avif", "webp"]}
       alt="焚き火を囲んで過ごすグループキャンプの様子"
       loading="lazy"
       sizes="(max-width: 768px) 100vw, 36rem"
-      class="mb-5 aspect-[2/1] w-full max-w-2xl object-cover"
+      class="ui-measure mt-4 aspect-[2/1] w-full object-cover"
     />
-    <p class="mb-5 text-sm leading-loose text-zinc-500">
+    <p class="ui-sub ui-measure mt-3">
       一緒に来て、それぞれのテントで眠る。焚き火は囲むけれど、寝床は自分の幕。
     </p>
 
-    <h3 class="mt-8 text-lg font-semibold text-zinc-800">何張り置けるか</h3>
-    <p class="mt-3 text-sm leading-loose text-zinc-600">
+    <h3 class="ui-h3 mt-7"><UiIcon name="tent" /><span>何張り置けるか</span></h3>
+    <p class="ui-sub ui-measure mt-1">
       サイズ別の目安です。実際の張り数はテントの大きさと車の台数で変わります。
     </p>
-    <dl class="mt-5 divide-y divide-zinc-200 border-y border-zinc-200">
+    <dl class="ui-rows mt-4">
       {[
         { label: "グランドA", value: "大型の幕とタープ、またはテントを何張りか並べられます。サイトBなら、ソロのテントが6張りほど並びます。" },
         { label: "ラージA", value: "大きめの2ルームテントが張れます。ランドロックくらいが目安です。" },
         { label: "連結して使う", value: "となり合う区画をつなげれば、さらに張れます。" },
       ].map((r) => (
-        <div class="grid gap-1 py-4 sm:grid-cols-[14rem_1fr] sm:gap-6">
-          <dt class="text-sm font-medium text-zinc-700">{r.label}</dt>
-          <dd class="text-sm leading-loose text-zinc-600">{r.value}</dd>
+        <div>
+          {/* サイズの名前から探す一覧なので、名前を本文の濃い字の太字にする */}
+          <dt class="font-bold text-[color:var(--ui-ink)]">{r.label}</dt>
+          <dd>{r.value}</dd>
         </div>
       ))}
     </dl>
 
-    <h3 class="mt-8 text-lg font-semibold text-zinc-800">隣接区画の組み合わせ</h3>
-    <p class="mt-3 text-sm leading-loose text-zinc-600">
+    <h3 class="ui-h3 mt-7"><UiIcon name="map" /><span>隣接区画の組み合わせ</span></h3>
+    <p class="ui-measure mt-2">
       10番と11番は、つなげて使えます。6番と7番、13番と14番のように隣り合う番号で取れば、
       幕を並べてひとつの陣地にできます。どの区画が隣り合うかは場内マップで確認してください。
     </p>
-    <p class="mt-4 text-sm">
+    <p class="mt-3">
       <a
         href="/lightforest-map/"
-        class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80"
+        class="ui-a"
         data-cta="group-map"
       >場内マップで隣接関係を見る →</a>
     </p>
-    <p class="mt-3 text-sm leading-loose text-zinc-500">
+    <p class="ui-sub ui-measure mt-3">
       連結や隣接の希望は、予約時にご相談ください。空き状況によっては、ご希望に沿えないことがあります。
     </p>
   </section>
 
   {/* 貸切 */}
-  <section id="charter" class="mb-14">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">フィールドごと貸し切る</h2>
-    <p class="mb-5 text-sm leading-loose text-zinc-500">
+  <section id="charter" class="ui-section">
+    <h2 class="ui-h2">フィールドごと貸し切る</h2>
+    <p class="ui-sub ui-measure mt-2">
       企業研修・合宿・スクール・地域イベントなど、団体での貸し切りに対応しています。
     </p>
-    <dl class="divide-y divide-zinc-200 border-y border-zinc-200">
-      {[
-        { label: "直火エリア貸切", value: "10組15名程度" },
-        { label: "オートサイト貸切", value: "30組100名程度" },
-        { label: "ライトフォレスト完全貸切", value: "最大120名程度" },
-      ].map((r) => (
-        <div class="grid gap-1 py-4 sm:grid-cols-[14rem_1fr] sm:gap-6">
-          <dt class="text-sm font-medium text-zinc-700">{r.label}</dt>
-          <dd class="text-sm leading-loose text-zinc-600">{r.value}</dd>
-        </div>
-      ))}
-    </dl>
-    <p class="mt-5 text-sm leading-loose text-zinc-600">
+    {/* 貸し切りの範囲と人数の目安。要点なので淡い緑の面にまとめる */}
+    <div class="ui-panel ui-measure mt-4">
+      <dl class="ui-rows ui-rows--value">
+        {[
+          { label: "直火エリア貸切", value: "10組15名程度" },
+          { label: "オートサイト貸切", value: "30組100名程度" },
+          { label: "ライトフォレスト完全貸切", value: "最大120名程度" },
+        ].map((r) => (
+          <div>
+            <dt>{r.label}</dt>
+            <dd>{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+    <p class="ui-measure mt-4">
       料金はシーズンや曜日、貸し切りの範囲によって変わります。柔軟に対応しますので、お気軽にご相談ください。
     </p>
-    <p class="mt-4 text-sm">
-      <a href="/contact/" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">
-        貸切について問い合わせる →
-      </a>
+    <p class="mt-3">
+      <a href="/contact/" class="ui-a">貸切について問い合わせる →</a>
     </p>
   </section>
 
-  {/* 予約導線 */}
-  <section class="mb-14">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">予約する</h2>
-    <p class="mb-5 text-sm leading-loose text-zinc-500">
+  {/* 予約導線。緑の塗りのボタンは、このページでここだけ */}
+  <section class="ui-section">
+    <h2 class="ui-h2"><UiIcon name="calendar" /><span>予約する</span></h2>
+    <p class="ui-sub mt-2">
       料金・空き状況は予約システムでご確認ください。貸切は人数・日程によって調整できます。
     </p>
-    <a href={RESERVE_URL}
-      class="inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-7 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]"
-     data-cta="reserve" data-cta-field="light">
+    {/* 特定のプランに決まらないページなので、条件なしの予約ページへ */}
+    <a href={RESERVE_URL} class="ui-btn" data-cta="reserve" data-cta-field="light">
       空き状況・予約はこちら →
     </a>
-    {/* 特定のプランに決まらないページなので、条件なしの予約ページへ */}
   </section>
 
   {/* 関連内部リンク */}
-  <section class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">あわせて見る</h2>
-    <ul class="space-y-3 text-sm">
+  <section class="ui-section mb-10">
+    <h2 class="ui-h2">あわせて見る</h2>
+    <ul class="mt-4 space-y-2">
       <li>
-        <a href="/stay-light/" class="text-zinc-600 underline underline-offset-2 transition hover:text-zinc-800">ライトフォレストで過ごす一泊</a>
-        <span class="ml-2 text-zinc-400">— 到着から翌朝までの流れ</span>
+        <a href="/stay-light/" class="ui-a">ライトフォレストで過ごす一泊</a>
+        <span class="ui-sub ml-2">— 到着から翌朝までの流れ</span>
       </li>
       <li>
-        <a href="/light-guide/" class="text-zinc-600 underline underline-offset-2 transition hover:text-zinc-800">ライトフォレスト 利用案内</a>
-        <span class="ml-2 text-zinc-400">— 設備・サイズ別目安・利用ルール</span>
+        <a href="/light-guide/" class="ui-a">ライトフォレスト 利用案内</a>
+        <span class="ui-sub ml-2">— 設備・サイズ別目安・利用ルール</span>
       </li>
       <li>
-        <a href="/lightforest-map/" class="text-zinc-600 underline underline-offset-2 transition hover:text-zinc-800">場内マップ（ライト）</a>
-        <span class="ml-2 text-zinc-400">— 区画の位置関係を見る</span>
+        <a href="/lightforest-map/" class="ui-a">場内マップ（ライト）</a>
+        <span class="ui-sub ml-2">— 区画の位置関係を見る</span>
       </li>
     </ul>
   </section>
+  </div>
 </PageLayout>

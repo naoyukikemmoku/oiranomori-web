@@ -42,34 +42,36 @@ const rows = [
 ];
 ---
 
-<div class="overflow-x-auto border-y border-zinc-200">
-  <table class="w-full text-sm">
+{/* 比べる表。線と字の色は標準の形の変数で持つ（ui-table は日付の列を横に送る /reserve/ 用の形なので、ここでは使わない）。
+    押せない行なので、hover の色は付けない */}
+<div class="overflow-x-auto border-y border-[color:var(--ui-line)]">
+  <table class="w-full">
     <thead>
-      <tr class="border-b border-zinc-200 bg-zinc-50">
-        <th scope="col" class="whitespace-nowrap px-3 py-3 text-left font-medium text-zinc-600 sm:px-4">区分</th>
-        <th scope="col" class="whitespace-nowrap px-3 py-3 text-left font-medium text-zinc-600 sm:px-4">目安の人数</th>
-        <th scope="col" class="hidden px-4 py-3 text-left font-medium text-zinc-600 sm:table-cell">説明</th>
+      <tr class="border-b border-[color:var(--ui-line)] bg-[var(--ui-face)]">
+        <th scope="col" class="whitespace-nowrap px-3 py-3 text-left font-bold sm:px-4">区分</th>
+        <th scope="col" class="whitespace-nowrap px-3 py-3 text-left font-bold sm:px-4">目安の人数</th>
+        <th scope="col" class="hidden px-4 py-3 text-left font-bold sm:table-cell">説明</th>
       </tr>
     </thead>
     {/* スマホ幅では説明の列が狭くなりすぎるので、説明はその行の下に全幅で出す（sm 以上は3列） */}
     {rows.map((r) => (
-      <tbody class="border-b border-zinc-100 last:border-b-0 transition hover:bg-zinc-50">
+      <tbody class="border-b border-[color:var(--ui-line)] last:border-b-0">
         <tr>
-          <th scope="row" class="whitespace-nowrap px-3 pt-3 pb-1 text-left align-top font-medium text-zinc-700 sm:px-4 sm:pb-3">{r.label}</th>
-          <td class="whitespace-nowrap px-3 pt-3 pb-1 align-top text-zinc-600 sm:px-4 sm:pb-3">{r.guests}</td>
-          <td class="hidden px-4 py-3 leading-loose text-zinc-600 sm:table-cell">{r.text}</td>
+          <th scope="row" class="whitespace-nowrap px-3 pt-3 pb-1 text-left align-top font-bold sm:px-4 sm:pb-3">{r.label}</th>
+          <td class="whitespace-nowrap px-3 pt-3 pb-1 align-top sm:px-4 sm:pb-3">{r.guests}</td>
+          <td class="hidden px-4 py-3 sm:table-cell">{r.text}</td>
         </tr>
         <tr class="sm:hidden">
-          <td colspan="2" class="px-3 pb-3 leading-loose text-zinc-600">{r.text}</td>
+          <td colspan="2" class="px-3 pb-3">{r.text}</td>
         </tr>
       </tbody>
     ))}
   </table>
 </div>
-<p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
+<p class="ui-measure mt-4">
   区画ごとの広さは、場内マップの一覧で見られます。
   <a
     href="/lightforest-map/#lf-list"
-    class="whitespace-nowrap underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80"
+    class="ui-a whitespace-nowrap"
   >場内マップの一覧を見る →</a>
 </p>

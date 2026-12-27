@@ -49,7 +49,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
   {/* ─── 2. おいら ─── */}
   <section>
     {/* 写真 */}
-    <div class="relative aspect-[16/7] w-full bg-[#2d3a30] md:aspect-[21/9]">
+    <div class="relative aspect-[16/7] w-full bg-[color:var(--forest-600)] md:aspect-[21/9]">
       <img
         src="/images/residents/oira.webp"
         alt="おいら — 森主"
@@ -60,14 +60,14 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
       />
     </div>
 
-    {/* テキスト */}
-    <div class="bg-[#f4f5f2] px-6 py-16 md:px-12 md:py-24">
-      <div class="mx-auto max-w-2xl">
-        <p class="mb-6 text-xs tracking-[0.28em] text-[#4A5D4E] uppercase">Oira / Forest Owner</p>
-        <h2 class="mb-8 text-2xl font-semibold text-zinc-800 md:text-3xl">おいらのこと</h2>
+    {/* テキスト。頭と写真のほかは標準の形（docs/spec.md §14.5）：ゴシックの本文・文章の幅・色は global.css の変数 */}
+    <div class="ui-page px-6 py-12 md:px-12 md:py-16">
+      <div class="ui-measure mx-auto">
+        <p class="ui-sub tracking-[0.28em] uppercase">Oira / Forest Owner</p>
+        <h2 class="ui-h2 mb-6 mt-1">おいらのこと</h2>
 
-        <div class="space-y-5 text-base leading-[2] text-zinc-700">
-          <p class="text-lg font-medium text-zinc-800">草刈りが、変態的に好きだ。</p>
+        <div class="space-y-4">
+          <p class="ui-h3">草刈りが、変態的に好きだ。</p>
           <p>
             2017年に山を買って、最初の数年はひたすら篠を刈っていた。里山は放っておくと荒れる。手を入れると応える。その手応えが好きで、気づいたらキャンプ場になっていた。
           </p>
@@ -82,12 +82,12 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
           </p>
         </div>
 
-        <p class="mt-10 text-sm">
+        <p class="mt-8">
           <a
             href="https://note.com/oiranomori/m/m820d8cac57a3"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-2 border-b border-[#4A5D4E] pb-0.5 text-[#4A5D4E] transition hover:border-[#2d3a30] hover:text-[#2d3a30]"
+            class="ui-a"
           >
             <span>▸ もう少し個人的な話はNoteで</span>
             <span>「俺の山なんだよ。」</span>
@@ -100,7 +100,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
   {/* ─── 3. おかみ ─── */}
   <section>
     {/* 写真 */}
-    <div class="relative aspect-[16/7] w-full bg-[#2d3a30] md:aspect-[21/9]">
+    <div class="relative aspect-[16/7] w-full bg-[color:var(--forest-600)] md:aspect-[21/9]">
       <img
         src="/images/residents/okami.webp"
         alt="おかみ — 橋本佳子"
@@ -112,13 +112,13 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
     </div>
 
     {/* テキスト */}
-    <div class="bg-white px-6 py-16 md:px-12 md:py-24">
-      <div class="mx-auto max-w-2xl">
-        <p class="mb-6 text-xs tracking-[0.28em] text-[#4A5D4E] uppercase">Okami / Forest Manager</p>
-        <h2 class="mb-2 text-2xl font-semibold text-zinc-800 md:text-3xl">森のおかみのこと</h2>
-        <p class="mb-8 text-sm tracking-wide text-zinc-400">橋本佳子</p>
+    <div class="ui-page px-6 py-12 md:px-12 md:py-16">
+      <div class="ui-measure mx-auto">
+        <p class="ui-sub tracking-[0.28em] uppercase">Okami / Forest Manager</p>
+        <h2 class="ui-h2 mt-1">森のおかみのこと</h2>
+        <p class="ui-sub mb-6 mt-1">橋本佳子</p>
 
-        <div class="space-y-5 text-base leading-[2] text-zinc-700">
+        <div class="space-y-4">
           <p>熊本県出身。趣味は山登りとスキー。</p>
           <p>
             那須烏山市の自然豊かな環境に惹かれて、2020年春、東京から移住してきました。

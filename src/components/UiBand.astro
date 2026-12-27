@@ -13,15 +13,17 @@ interface Props {
 	en?: string;
 	/** 写真の見せる位置（object-position）。既定は 50% 45% */
 	position?: string;
+	/** 写真の説明。中身にあたる写真を帯に使うときだけ渡す（飾りなら渡さない） */
+	alt?: string;
 }
-const { src, title, en, position } = Astro.props;
+const { src, title, en, position, alt = "" } = Astro.props;
 const hasTitle = Boolean(title) || Astro.slots.has("default");
 ---
 <div class="ui-band ui-band--page">
   <Picture
     src={src}
     formats={["avif", "webp"]}
-    alt=""
+    alt={alt}
     widths={[768, 1280, 1920]}
     sizes="100vw"
     loading="eager"

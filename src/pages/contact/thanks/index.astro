@@ -1,20 +1,22 @@
 ﻿---
 import BaseLayout from "../../../layouts/BaseLayout.astro";
+import UiBand from "../../../components/UiBand.astro";
+// 帯の写真は /contact/ と同じ（受付）。このページはヘッダーを出さないので、帯を画面のいちばん上に置く
+import bandPhoto from "../../../assets/images/lg_reception.jpg";
 ---
 <BaseLayout title="お問い合わせ完了 | 里山パークおいらの森" description="お問い合わせを受け付けました。" noindex={true}>
-  <div class="flex min-h-screen flex-col items-center justify-center bg-[#f4f5f2] px-5 py-24">
-    <div class="max-w-xl text-center">
-      <p class="text-xs tracking-[0.28em] text-zinc-400 uppercase">Contact</p>
-      <h1 class="mt-5 text-2xl font-semibold leading-snug text-zinc-800 md:text-3xl">お問い合わせありがとうございました</h1>
-      <div class="mt-8 border-t border-zinc-300 pt-8 text-sm leading-loose text-zinc-500">
+  <main class="ui-page min-h-screen">
+    <UiBand src={bandPhoto} en="Contact" title="お問い合わせありがとうございました" position="50% 48%" />
+    <div class="mx-auto max-w-6xl px-4 pb-24">
+      <div class="ui-measure mt-8 md:mt-10">
         <p>お問い合わせを受け付けました。<br />返信が必要な場合は、数日以内にご連絡いたします。</p>
       </div>
-      <div class="mt-12">
-        <a href="/" class="inline-flex items-center gap-2 border-b border-zinc-400 pb-0.5 text-sm tracking-[0.12em] text-zinc-600 transition hover:border-zinc-700 hover:text-zinc-800">
+      <div class="mt-8">
+        <a href="/" class="ui-a inline-flex min-h-[44px] items-center gap-2">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>
           トップページへ
         </a>
       </div>
     </div>
-  </div>
+  </main>
 </BaseLayout>

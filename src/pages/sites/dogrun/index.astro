@@ -3,6 +3,7 @@ import { Picture } from "astro:assets";
 import dogrunDog from "../../../assets/images/sites_dogrun_dog.jpg";
 import dogrunHero from "../../../assets/images/sites_dogrun_hero.jpg";
 import dogrunStay from "../../../assets/images/sites_dogrun_stay.jpg";
+import UiIcon from "../../../components/UiIcon.astro";
 import { reservePlanUrl } from "../../../config/nav";
 import PageLayout from "../../../layouts/PageLayout.astro";
 
@@ -31,11 +32,6 @@ const details = [
 	{ label: "犬の頭数・大きさ・犬種", value: "制限なし" },
 	{ label: "犬の料金", value: "無料" },
 ];
-
-const reserveClass =
-	"inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-7 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]";
-const linkClass =
-	"text-sm text-zinc-600 underline underline-offset-2 transition hover:text-zinc-800";
 ---
 
 <PageLayout title={TITLE} description={DESC} ogImage={OG_IMAGE} lastUpdated="2026年12月">
@@ -65,43 +61,45 @@ const linkClass =
     class="mb-10 aspect-[16/9] w-full object-cover"
   />
 
+  {/* 頭の写真より下は標準の形（docs/spec.md §14.5）。頭の写真はサイトを選ぶための中身なので、帯に替えずに残す。
+      見た目は src/styles/global.css の ui- の部品で組む。色はここに直に書かない */}
+  <div class="ui-page">
   {/* ページ見出し */}
-  <div class="mb-14 border-b border-zinc-200 pb-8">
-    <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">Dog Run</p>
-    <h1 class="mt-3 text-3xl font-semibold leading-snug text-zinc-800 md:text-4xl">ドッグランの中で、愛犬とキャンプ</h1>
-    <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-700">
+  <div>
+    <p class="ui-sub tracking-[0.26em] uppercase">Dog Run</p>
+    <h1 class="ui-h1 mt-2">ドッグランの中で、愛犬とキャンプ</h1>
+    <p class="ui-measure mt-4">
       約400㎡のドッグランを貸し切って、その中でキャンプができます。柵内にはテントを張れる場所を2か所整備してあり、愛犬はノーリードで過ごせます。1日1組限定の、犬連れのためのドッグフリーサイトです。
     </p>
-    <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-700">
+    <p class="ui-measure mt-3">
       栃木県那須烏山市の里山パークおいらの森で、愛犬と一緒に一泊してみませんか。
     </p>
-    <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-700">
+    <p class="ui-measure mt-3">
       おいらの森はペット歓迎です。ライトフォレストは全サイト犬連れで利用でき、犬の頭数・大きさ・犬種の制限はなく、料金もかかりません。
     </p>
-    <div class="mt-6">
-      <a href={reservePlanUrl(7)} class={reserveClass} data-cta="reserve" data-cta-field="light">
-        空き状況・料金を見る →
-      </a>
-    </div>
-    <p class="mt-4 text-sm">
-      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">サイズ別の目安を見る →</a>
+    <a href={reservePlanUrl(7)} class="ui-btn" data-cta="reserve" data-cta-field="light">
+      空き状況・料金を見る →
+    </a>
+    <p class="mt-4">
+      <a href="/sites/#size" class="ui-a">サイズ別の目安を見る →</a>
     </p>
   </div>
 
   {/* 将来: サイズ別の空き状況＋個別区画一覧を client-fetch で描画する予定地点。
       実装までは DOM を生成しない（空セクションの余白を残さないため）。 */}
 
-  <section class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">遊ぶ場所も、泊まる場所も一緒</h2>
+  <section class="ui-section">
+    <h2 class="ui-h2"><UiIcon name="dog" /><span>遊ぶ場所も、泊まる場所も一緒</span></h2>
+    {/* ドッグランで過ごす犬の写真（中身）。スマホでも出す */}
     <Picture
       src={dogrunDog}
       formats={["avif", "webp"]}
       alt="木陰の草地で休む犬"
       loading="lazy"
       sizes="(max-width: 768px) 100vw, 36rem"
-      class="mb-5 aspect-[3/2] w-full max-w-2xl object-cover"
+      class="ui-measure mt-4 aspect-[3/2] w-full object-cover"
     />
-    <div class="max-w-2xl space-y-4 text-sm leading-loose text-zinc-600">
+    <div class="ui-measure mt-4 space-y-3">
       <p>犬を遊ばせたらキャンプサイトへ戻る。ここでは、その移動がありません。ドッグランの中にテントを張るので、遊んだ後も、そのままそばで過ごせます。</p>
       <p>走り回ったり、においを嗅いで歩いたり、テントのそばで昼寝をしたり。飼い主さんが食事や休憩をしている間も、愛犬の様子を見ながら一緒に過ごせる場所です。</p>
       <p>ほかの利用者の犬と共用するドッグランではなく、滞在中は自分たちだけで使えます。遊ぶ時間を決めずに、キャンプの一日の中でドッグランを使ってください。</p>
@@ -109,39 +107,41 @@ const linkClass =
     </div>
   </section>
 
-  <section class="mb-14">
+  <section class="ui-section">
+    {/* サイトで過ごす場面の写真（中身）。スマホでも出す */}
     <Picture
       src={dogrunStay}
       formats={["avif", "webp"]}
       alt="ハンモックのそばで焚き火を眺める犬"
       loading="lazy"
       sizes="(max-width: 768px) 100vw, 36rem"
-      class="mb-8 aspect-[3/2] w-full max-w-2xl object-cover"
+      class="ui-measure aspect-[3/2] w-full object-cover"
     />
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">ドッグランサイトについて</h2>
-    <div class="max-w-2xl space-y-4 text-sm leading-loose text-zinc-600">
+    <h2 class="ui-h2 mt-6"><UiIcon name="info" /><span>ドッグランサイトについて</span></h2>
+    <div class="ui-measure mt-3 space-y-3">
       <p>約400㎡は、設営場所や駐車スペースを含めたドッグラン全体の広さです。地形に合わせてテントを張れる場所を2か所整備しています。場内のどこにでもテントを張れるわけではないため、テントやタープの配置は、整備された場所に合わせたレイアウトになります。</p>
       <p>2〜3家族で一緒に使えるほどの広さです。大型犬でも思いきり走れます。そのぶん、小さな子だと姿を見失いそうで心配、という声もいただきます。目の届く範囲で過ごしたいときは、ほかの区画でリードを付けて、すぐそばに置いておくのもおすすめです。</p>
       <p>車はドッグランの中まで乗り入れできます。キャンプ道具に加えて、愛犬の食事や寝床など、荷物が多くなる犬連れキャンプでも、車のそばで積み下ろしができます。</p>
       <p>地面は芝生ではなく、森の土です。雨の日や雨上がりは、足もお腹も泥だらけになります。それでも犬たちは、おかまいなしに走り回ります。タオルは多めにどうぞ。</p>
     </div>
 
-    <div class="mt-8 overflow-x-auto border-y border-zinc-200">
-      <table class="w-full text-sm">
+    {/* 表の頭の「項目」「内容」の字を残すため、表の形のまま、線と字の色だけ標準の形の変数にする */}
+    <div class="mt-6 overflow-x-auto border-y border-[color:var(--ui-line)]">
+      <table class="w-full">
         <thead>
-          <tr class="border-b border-zinc-200">
-            <th scope="col" class="px-4 py-3 text-left font-medium text-zinc-500">項目</th>
-            <th scope="col" class="px-4 py-3 text-left font-medium text-zinc-500">内容</th>
+          <tr class="border-b border-[color:var(--ui-line)] bg-[var(--ui-face)]">
+            <th scope="col" class="px-4 py-3 text-left font-bold">項目</th>
+            <th scope="col" class="px-4 py-3 text-left font-bold">内容</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-zinc-100">
+        <tbody>
           {details.map((d) => (
-            <tr>
-              <th scope="row" class="px-4 py-3 text-left align-top font-medium text-zinc-700 sm:w-56">{d.label}</th>
-              <td class="px-4 py-3 leading-loose text-zinc-600">
+            <tr class="border-b border-[color:var(--ui-line)] last:border-b-0">
+              <th scope="row" class="px-4 py-3 text-left align-top font-bold sm:w-56">{d.label}</th>
+              <td class="px-4 py-3">
                 {d.value}
                 {d.href && (
-                  <a href={d.href} class="ml-1 underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">{d.linkText} →</a>
+                  <a href={d.href} class="ui-a ml-1">{d.linkText} →</a>
                 )}
               </td>
             </tr>
@@ -150,53 +150,52 @@ const linkClass =
       </table>
     </div>
 
-    <p class="mt-6 max-w-2xl text-sm leading-loose text-zinc-600">
-      犬連れでの過ごし方は、利用案内にまとめています。<a href="/light-guide/#dog" class="ml-1 underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">→ ワンちゃんと一緒に</a>
+    <p class="ui-measure mt-5">
+      犬連れでの過ごし方は、利用案内にまとめています。<a href="/light-guide/#dog" class="ui-a ml-1">→ ワンちゃんと一緒に</a>
     </p>
-    <ul class="mt-5 space-y-2">
-      <li><a href="/lightforest-map/" class={linkClass}>場内マップを見る →</a></li>
-      <li><a href="/light-guide/" class={linkClass}>設備・利用案内を見る →</a></li>
+    <ul class="mt-3 space-y-2">
+      <li><a href="/lightforest-map/" class="ui-a">場内マップを見る →</a></li>
+      <li><a href="/light-guide/" class="ui-a">設備・利用案内を見る →</a></li>
     </ul>
   </section>
 
   {/* 予約導線 */}
-  <section class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">ご予約</h2>
-    <div class="max-w-2xl space-y-4 text-sm leading-loose text-zinc-600">
+  <section class="ui-section">
+    <h2 class="ui-h2"><UiIcon name="calendar" /><span>ご予約</span></h2>
+    <div class="ui-measure mt-3 space-y-3">
       <p>ご希望の日付・人数で、ドッグランサイトの空き状況と料金をご確認ください。</p>
       <p>ほかのキャンプサイトも犬連れで利用できます。リードを着けて過ごす場合は、そちらもお選びいただけます。</p>
     </div>
-    <div class="mt-6">
-      <a href={reservePlanUrl(7)} class={reserveClass} data-cta="reserve" data-cta-field="light">
-        ドッグランサイトの空き状況・料金を見る →
-      </a>
-    </div>
-    <ul class="mt-5 space-y-2">
-      <li><a href="/sites/" class={linkClass} data-cta="dogrun-to-sites">ほかのサイトを見る →</a></li>
-      <li><a href="/access/" class={linkClass}>アクセス →</a></li>
+    <a href={reservePlanUrl(7)} class="ui-btn" data-cta="reserve" data-cta-field="light">
+      ドッグランサイトの空き状況・料金を見る →
+    </a>
+    <ul class="mt-4 space-y-2">
+      <li><a href="/sites/" class="ui-a" data-cta="dogrun-to-sites">ほかのサイトを見る →</a></li>
+      <li><a href="/access/" class="ui-a">アクセス →</a></li>
     </ul>
   </section>
 
   {/* 関連内部リンク */}
-  <section class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">あわせて見る</h2>
-    <ul class="space-y-3 text-sm">
+  <section class="ui-section mb-10">
+    <h2 class="ui-h2">あわせて見る</h2>
+    <ul class="mt-4 space-y-2">
       <li>
-        <a href="/stay-light/" class="text-zinc-600 underline underline-offset-2 transition hover:text-zinc-800">ライトフォレストで過ごす一泊</a>
-        <span class="ml-2 text-zinc-400">— 到着から翌朝までの流れ</span>
+        <a href="/stay-light/" class="ui-a">ライトフォレストで過ごす一泊</a>
+        <span class="ui-sub ml-2">— 到着から翌朝までの流れ</span>
       </li>
       <li>
-        <a href="/light-guide/" class="text-zinc-600 underline underline-offset-2 transition hover:text-zinc-800">ライトフォレスト 利用案内</a>
-        <span class="ml-2 text-zinc-400">— 設備・サイズ別目安・利用ルール</span>
+        <a href="/light-guide/" class="ui-a">ライトフォレスト 利用案内</a>
+        <span class="ui-sub ml-2">— 設備・サイズ別目安・利用ルール</span>
       </li>
       <li>
-        <a href="/rental/" class="text-zinc-600 underline underline-offset-2 transition hover:text-zinc-800">レンタル</a>
-        <span class="ml-2 text-zinc-400">— 手ぶらでも始められる</span>
+        <a href="/rental/" class="ui-a">レンタル</a>
+        <span class="ui-sub ml-2">— 手ぶらでも始められる</span>
       </li>
       <li>
-        <a href="/access/" class="text-zinc-600 underline underline-offset-2 transition hover:text-zinc-800">アクセス</a>
-        <span class="ml-2 text-zinc-400">— 行き方・駐車場</span>
+        <a href="/access/" class="ui-a">アクセス</a>
+        <span class="ui-sub ml-2">— 行き方・駐車場</span>
       </li>
     </ul>
   </section>
+  </div>
 </PageLayout>

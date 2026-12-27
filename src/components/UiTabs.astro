@@ -32,13 +32,13 @@ interface Props {
 const { tabs, label } = Astro.props;
 const n = tabs.length;
 const few = n <= 4;
-// スマホは4つまで1段、5つ以上は2段。768px 以上は8つまで1段
-const cols = few ? n : Math.ceil(n / 2);
+// スマホは4つまで1段、5〜8つは2段、9つ以上は4列で折り返す（名前がはみ出さない幅）。768px 以上は8つまで1段
+const cols = few ? n : n <= 8 ? Math.ceil(n / 2) : 4;
 const colsWide = n <= 8 ? n : Math.ceil(n / 2);
 ---
 <div data-ui-tabs>
   <nav
-    class:list={["ui-entries", few && "ui-entries--few", !few && "ui-entries--wrap"]}
+    class:list={["ui-entries", few && "ui-entries--few", !few && "ui-entries--wrap", n > 8 && "ui-entries--wrap-wide"]}
     style={`--ui-entries-cols:${cols};--ui-entries-cols-wide:${colsWide}`}
     aria-label={label}
   >

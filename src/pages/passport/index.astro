@@ -1,11 +1,15 @@
 ---
+import lgReception from "../../assets/images/lg_reception.jpg";
+import UiBand from "../../components/UiBand.astro";
+import UiIcon from "../../components/UiIcon.astro";
+import UiTabs from "../../components/UiTabs.astro";
 import PageLayout from "../../layouts/PageLayout.astro";
 
 const newPrices = [
-  { name: "プレミアム年パス会員", price: "¥66,000", benefits: "1泊ごとにサイト料¥5,500引き ＋ 薪15kg ＋ AC電源 ＋ イベント無料", color: "text-amber-600" },
-  { name: "年パス会員", price: "¥44,000", benefits: "1泊ごとにサイト料¥4,400引き ＋ 薪10kg", color: "text-zinc-700" },
-  { name: "シングルサイトパス", price: "¥33,000", benefits: "1泊ごとにサイト料¥3,300引き ＋ 薪5kg", color: "text-zinc-700" },
-  { name: "入場パス", price: "¥11,000", benefits: "入場料のみ（同伴者用・徒歩単独用）", color: "text-zinc-500" },
+  { name: "プレミアム年パス会員", price: "¥66,000", benefits: "1泊ごとにサイト料¥5,500引き ＋ 薪15kg ＋ AC電源 ＋ イベント無料" },
+  { name: "年パス会員", price: "¥44,000", benefits: "1泊ごとにサイト料¥4,400引き ＋ 薪10kg" },
+  { name: "シングルサイトパス", price: "¥33,000", benefits: "1泊ごとにサイト料¥3,300引き ＋ 薪5kg" },
+  { name: "入場パス", price: "¥11,000", benefits: "入場料のみ（同伴者用・徒歩単独用）" },
 ];
 
 const repeatPrices = [
@@ -42,6 +46,9 @@ const repeatPrices = [
     pass: { cash: "¥10,300", card: "¥10,600" },
   },
 ];
+
+// タブで出し分けているとき、その節はタブのすぐ下に来るので、節の区切りの線と余白を外す（JS が無く全部の節が並ぶときは残す）
+const firstInTab = "[[data-ui-tabs-on]_&]:mt-0 [[data-ui-tabs-on]_&]:border-t-0 [[data-ui-tabs-on]_&]:pt-0";
 ---
 
 <PageLayout
@@ -62,286 +69,298 @@ const repeatPrices = [
     })} />
   </Fragment>
 
-  <div class="mb-10 border-b border-zinc-200 pb-8">
-    <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">Passport &amp; Coupon</p>
-    <h1 class="mt-3 text-3xl font-semibold text-zinc-800 md:text-4xl">年間パスポート・回数券</h1>
-    <p class="mt-4 max-w-2xl text-base leading-loose text-zinc-600">
-      おいらの森を定額または割引価格で利用できるシステムです。
-      サイト料の値引きだけで、新規なら年10泊（プレミアム年パス会員は12泊）で元が取れます。薪の分は、そのうえのおまけです。
-    </p>
-    <nav class="mt-6 flex flex-wrap gap-3 text-sm">
-      {[
-        { href: "#overview",  label: "概要・購入方法" },
-        { href: "#pricing",   label: "料金表（新規）" },
-        { href: "#repeat",    label: "リピート割引" },
-        { href: "#benefits",  label: "年パス特典・条件" },
-        { href: "#coupon",    label: "回数券" },
-      ].map((item) => (
-        <a
-          href={item.href}
-          class="rounded-full border border-zinc-300 px-4 py-1.5 text-zinc-600 transition hover:border-zinc-500 hover:text-zinc-800"
-        >
-          {item.label}
-        </a>
-      ))}
-    </nav>
-  </div>
+  {/* 帯の写真は受付（年間パスポートと回数券を売っている場所）。見た目は global.css の ui- の部品で組む（docs/spec.md §14.5） */}
+  <UiBand slot="band" src={lgReception} en="Passport & Coupon" title="年間パスポート・回数券" />
 
-  {/* 概要・購入方法 */}
-  <section id="overview" class="mb-14">
-    <h2 class="mb-6 text-xl font-semibold text-zinc-800">概要・購入方法</h2>
+  <p class="ui-measure mt-5 mb-3 md:mt-7 md:mb-5">
+    おいらの森を定額または割引価格で利用できるシステムです。
+    サイト料の値引きだけで、新規なら年10泊（プレミアム年パス会員は12泊）で元が取れます。薪の分は、そのうえのおまけです。
+  </p>
 
-    <div class="grid gap-5 md:grid-cols-2">
-      {[
-        {
-          title: "販売場所・決済",
-          items: [
-            "当日受付での対面販売が基本",
-            "現金払いが最もお得（割引率高）",
-            "クレジットカード・QUICPay・交通系IC・QR決済も利用可能",
-          ],
-        },
-        {
-          title: "チケット発行・システム",
-          items: [
-            "パスポートは紙のチケットを発行しない",
-            "購入時の「電子領収証」が証明書となる",
-            "予約システムにログインすると、自分の会員ランクと割引適用後の料金が自動表示される",
-            "購入日が利用開始日（新規購入の場合）",
-            "有効期限の前でも更新でき、有効期限が1年延びる",
-          ],
-        },
-      ].map((block) => (
-        <div class="rounded-2xl border border-zinc-200 bg-zinc-50 p-6">
-          <h3 class="mb-4 text-sm font-semibold tracking-[0.12em] text-zinc-700">{block.title}</h3>
-          <ul class="space-y-2">
-            {block.items.map((item) => (
-              <li class="flex items-start gap-2 text-sm text-zinc-600">
-                <span class="mt-1.5 block h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-400"></span>
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </div>
+  {/* 節の順番は変えない。「年間パスポート」のタブは、リピート割引の前（概要・料金表）と後ろ（特典・条件）の2か所を同じ名前で出す */}
+  <UiTabs
+    label="種類から選ぶ"
+    tabs={[
+      { panel: "passport", href: "#overview", label: "年間パスポート", icon: "calendar" },
+      { panel: "repeat", href: "#repeat", label: "リピート割引", icon: "repeat" },
+      { panel: "coupon", href: "#coupon", label: "回数券", icon: "ticket" },
+    ]}
+  >
+    <div data-ui-panel="passport">
+      {/* 概要・購入方法 */}
+      <section id="overview" class="scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="info" /><span>概要・購入方法</span></h2>
 
-    {/* 料金自動計算の説明 */}
-    <div class="mt-6 rounded-2xl bg-[color:var(--forest-100)] p-6">
-      <h3 class="mb-2 text-sm font-semibold text-[color:var(--forest-700)]">料金の自動計算について</h3>
-      <p class="text-sm leading-loose text-[color:var(--forest-700)]/80">
-        当方の予約システムにログインすると、会員ランクに応じた<strong>割引後の支払額が自動表示</strong>されます。
-        複雑な差額計算をご自身でする必要はありません。
-      </p>
-      <div class="mt-4 rounded-xl bg-white/60 p-4 text-xs leading-loose text-zinc-600">
-        <p class="mb-1 font-medium text-zinc-700">表示例：5/5 スタンダードA 1名1台（通常¥4,950）の場合</p>
-        <ul class="space-y-1">
-          <li>シングルサイトパス → <strong class="text-zinc-800">¥1,650</strong>（¥3,300引き ＋ 薪5kg）</li>
-          <li>年パス会員 → <strong class="text-zinc-800">¥550</strong>（¥4,400引き ＋ 薪10kg）</li>
-          <li>プレミアム年パス会員 → <strong class="text-zinc-800">¥0</strong>（¥4,950引き ＋ 薪15kg）</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  {/* 料金表（新規） */}
-  <section id="pricing" class="mb-14">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">料金表（新規購入）</h2>
-    <p class="mb-8 text-sm text-zinc-500">期間はすべて1年間の一括払いのみ。</p>
-
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {newPrices.map((item) => (
-        <div class="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-          <p class={`text-sm font-semibold tracking-[0.1em] ${item.color}`}>{item.name}</p>
-          <p class="mt-3 text-3xl font-semibold text-zinc-800">{item.price}</p>
-          <p class="mt-1 text-xs text-zinc-400">1年間・一括払い</p>
-          <p class="mt-4 text-xs leading-relaxed text-zinc-500">{item.benefits}</p>
-        </div>
-      ))}
-    </div>
-  </section>
-
-  {/* リピート割引 */}
-  <section id="repeat" class="mb-14">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">リピート割引料金</h2>
-    <p class="mb-2 text-sm text-zinc-500">
-      過去の累積購入期間に応じ、購入時に割引が適用されます。
-    </p>
-    <p class="mb-8 text-xs text-zinc-400">
-      ※直前キャンセル＝予約の3日前から当日・不泊。マナー違反（ゴミ放置・注意への不服従等）がある利用者は、購入歴に関わらず割引適用外。
-    </p>
-
-    <div class="overflow-x-auto">
-      <table class="w-full min-w-[700px] border-collapse text-sm">
-        <thead>
-          <tr class="border-b border-zinc-200 text-left">
-            <th class="py-3 pr-4 text-xs font-semibold tracking-[0.12em] text-zinc-500">累積期間</th>
-            <th class="py-3 pr-4 text-xs font-semibold tracking-[0.12em] text-zinc-500">プレミアム年パス会員</th>
-            <th class="py-3 pr-4 text-xs font-semibold tracking-[0.12em] text-zinc-500">年パス会員</th>
-            <th class="py-3 pr-4 text-xs font-semibold tracking-[0.12em] text-zinc-500">シングルサイトパス</th>
-            <th class="py-3 pr-4 text-xs font-semibold tracking-[0.12em] text-zinc-500">入場パス</th>
-            <th class="py-3 text-xs font-semibold tracking-[0.12em] text-zinc-500">適用条件</th>
-          </tr>
-        </thead>
-        <tbody>
-          {repeatPrices.map((row) => (
-            <tr class="border-b border-zinc-100">
-              <td class="py-4 pr-4 font-medium text-zinc-800">{row.period}</td>
-              <td class="py-4 pr-4 text-zinc-700">
-                <span class="block">現 {row.premium.cash}</span>
-                <span class="text-xs text-zinc-400">カード {row.premium.card}</span>
-              </td>
-              <td class="py-4 pr-4 text-zinc-700">
-                <span class="block">現 {row.standard.cash}</span>
-                <span class="text-xs text-zinc-400">カード {row.standard.card}</span>
-              </td>
-              <td class="py-4 pr-4 text-zinc-700">
-                <span class="block">現 {row.single.cash}</span>
-                <span class="text-xs text-zinc-400">カード {row.single.card}</span>
-              </td>
-              <td class="py-4 pr-4 text-zinc-700">
-                <span class="block">現 {row.pass.cash}</span>
-                <span class="text-xs text-zinc-400">カード {row.pass.card}</span>
-              </td>
-              <td class="py-4 text-xs leading-relaxed text-zinc-500">{row.cond}</td>
-            </tr>
+        <div class="ui-cols mt-4">
+          {[
+            {
+              title: "販売場所・決済",
+              items: [
+                "当日受付での対面販売が基本",
+                "現金払いが最もお得（割引率高）",
+                "クレジットカード・QUICPay・交通系IC・QR決済も利用可能",
+              ],
+            },
+            {
+              title: "チケット発行・システム",
+              items: [
+                "パスポートは紙のチケットを発行しない",
+                "購入時の「電子領収証」が証明書となる",
+                "予約システムにログインすると、自分の会員ランクと割引適用後の料金が自動表示される",
+                "購入日が利用開始日（新規購入の場合）",
+                "有効期限の前でも更新でき、有効期限が1年延びる",
+              ],
+            },
+          ].map((block) => (
+            <div class="mb-5">
+              <h3 class="ui-h4">{block.title}</h3>
+              <ul class="mt-2 list-disc space-y-1 pl-5">
+                {block.items.map((item) => (
+                  <li>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </tbody>
-      </table>
-    </div>
-  </section>
+        </div>
 
-  {/* 年パス特典・条件 */}
-  <section id="benefits" class="mb-14">
-    <h2 class="mb-6 text-xl font-semibold text-zinc-800">年間パスポート 共通特典・条件</h2>
-
-    <div class="grid gap-4 md:grid-cols-2">
-      {[
-        {
-          title: "365日利用可能",
-          desc: "休業日でもパスポート保持者本人のみ利用可。ただし休業日はネット予約不可のため、電話・DM・メールで事前にご連絡ください。",
-          positive: true,
-        },
-        {
-          title: "ライトフォレストでもディープフォレストでも使える",
-          desc: "年間パスポートは、両方のフィールドで使えます。",
-          positive: true,
-        },
-        {
-          title: "チェックアウトの延長",
-          desc: "ライトフォレストは18:00まで、ディープフォレストは17:00まで（日没が早い時期は日没まで）、延長料金はかかりません。",
-          positive: true,
-        },
-        {
-          title: "ディープフォレスト直接チェックイン",
-          // 受付とサイトインの決まりの正本はディープ利用案内のチェックイン（spec §14.4）。ここは短い一言とリンクにとどめる
-          desc: "現地でのお支払いが無いご予約は、受付に寄らずにディープフォレストへ直接お越しいただけます。",
-          href: "/deep-guide/#checkin",
-          linkText: "受付とサイトインのしかた（ディープフォレスト 利用案内）",
-          cta: "passport-to-deep-guide",
-          positive: true,
-        },
-        {
-          title: "本人限定・譲渡不可",
-          desc: "第三者への譲渡・貸与・払い戻しは一切不可。優先予約権はなし。",
-          positive: false,
-        },
-        {
-          title: "発行上限あり",
-          desc: "混雑を防ぐため、発行は30名までとします。",
-          positive: false,
-        },
-        {
-          title: "有効期限の前でも更新できる",
-          desc: "有効期限の前に更新すると、有効期限が1年延びます。",
-          positive: true,
-        },
-      ].map((item) => (
-        <div class={`rounded-2xl border p-5 ${item.positive ? "border-[color:var(--forest-100)] bg-[color:var(--forest-100)]/40" : "border-zinc-200 bg-zinc-50"}`}>
-          <p class={`mb-2 text-sm font-semibold ${item.positive ? "text-[color:var(--forest-700)]" : "text-zinc-700"}`}>
-            {item.positive ? "✓ " : ""}{item.title}
+        {/* 料金自動計算の説明 */}
+        <div class="ui-panel mt-2">
+          <h3 class="ui-h4">料金の自動計算について</h3>
+          <p class="ui-measure mt-1">
+            当方の予約システムにログインすると、会員ランクに応じた<strong>割引後の支払額が自動表示</strong>されます。
+            複雑な差額計算をご自身でする必要はありません。
           </p>
-          <p class="text-sm leading-relaxed text-zinc-600">{item.desc}</p>
-          {item.href && (
-            <a
-              href={item.href}
-              class="mt-2 inline-block text-sm text-zinc-600 underline underline-offset-2 transition hover:text-zinc-800"
-              data-cta={item.cta}
-              data-cta-target={item.href}
-            >
-              {item.linkText} →
-            </a>
-          )}
+          <div class="mt-3 border-t border-[color:var(--ui-line-soft)] pt-3">
+            <p class="font-bold">表示例：5/5 スタンダードA 1名1台（通常¥4,950）の場合</p>
+            <ul class="mt-1 space-y-1">
+              <li>シングルサイトパス → <strong class="ui-strong">¥1,650</strong>（¥3,300引き ＋ 薪5kg）</li>
+              <li>年パス会員 → <strong class="ui-strong">¥550</strong>（¥4,400引き ＋ 薪10kg）</li>
+              <li>プレミアム年パス会員 → <strong class="ui-strong">¥0</strong>（¥4,950引き ＋ 薪15kg）</li>
+            </ul>
+          </div>
         </div>
-      ))}
-    </div>
-    {/* 薪の受け取り方。手順の正本はポータルページの使い方のセルフレジの項 */}
-    <p class="mt-6 text-sm leading-loose text-zinc-600">
-      薪は、セルフレジの量り売りで受け取ります。量った重さから泊数分が自動で引かれ、超えた分だけをお支払いいただきます。受け取り方は、<a href="/portal-guide/#selfreg-pass" class="underline underline-offset-2 transition hover:text-zinc-800">ポータルページの使い方のセルフレジの項</a>にあります。
-    </p>
-  </section>
+      </section>
 
-  {/* 回数券 */}
-  <section id="coupon" class="mb-14">
-    <div class="mb-6 flex flex-wrap items-baseline gap-4">
-      <h2 class="text-xl font-semibold text-zinc-800">回数券</h2>
-      <span class="rounded-full border border-red-200 bg-red-50 px-3 py-0.5 text-xs font-medium text-red-600">
-        在庫限りで販売終了
-      </span>
-    </div>
-    <p class="mb-6 text-sm leading-loose text-zinc-600">
-      年間パスポートで元が取れない層向けの、有効期限のない割引チケットです。
-      現庫がなくなり次第、順次販売終了となります。
-    </p>
-    <div class="mb-8 rounded-2xl border border-zinc-200 bg-zinc-50 p-5 text-sm leading-loose text-zinc-600">
-      <p><strong class="text-zinc-800">購入・受け渡し：</strong>受付で販売しています。</p>
-      <p class="mt-2"><strong class="text-zinc-800">利用条件：</strong>有効期限なし、他者利用OK、1度に複数枚消費（グループ利用等）可能。</p>
+      {/* 料金表（新規） */}
+      <section id="pricing" class="ui-section">
+        <h2 class="ui-h2"><UiIcon name="yen" /><span>料金表（新規購入）</span></h2>
+        <p class="ui-sub mt-2">期間はすべて1年間の一括払いのみ。</p>
+
+        {/* スマホでは、名前と金額を1行に、中身をその下に置く（3列だと名前の列が細くなりすぎる） */}
+        <table class="mt-4 block w-full border-collapse border-y border-[color:var(--ui-line)] text-left md:table">
+          <tbody class="block md:table-row-group">
+            {newPrices.map((item) => (
+              <tr class="grid grid-cols-[1fr_auto] gap-x-3 border-b border-[color:var(--ui-line)] py-3 align-top last:border-b-0 md:table-row md:py-0">
+                <th scope="row" class="font-bold md:w-[14rem] md:py-3 md:pr-3">{item.name}</th>
+                <td class="text-right whitespace-nowrap md:w-[11rem] md:py-3 md:pr-3 md:text-left">
+                  <strong class="ui-strong block">{item.price}</strong>
+                  <span class="ui-sub block">1年間・一括払い</span>
+                </td>
+                <td class="col-span-2 mt-1 md:py-3">{item.benefits}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
     </div>
 
-    <div class="grid gap-4 md:grid-cols-3">
-      {[
-        {
-          name: "全サイト6回券",
-          price: "¥24,000",
-          desc: "1名分入場料、普通車1台、サイト料込。\n※LL/XLサイズは差額必要",
-        },
-        {
-          name: "シングルサイト6回券",
-          price: "¥16,500",
-          desc: "1名分入場料、普通車1台、オートS・ソロ・ディープ込。\n※Mサイズ以上は差額必要",
-        },
-        {
-          name: "入場6回券",
-          price: "¥5,500",
-          desc: "入場料¥1,100分のみ。\n※ディープ利用時は追加入場料¥1,100必要。車両・サイト料は別途。",
-        },
-      ].map((item) => (
-        <div class="rounded-2xl border border-zinc-200 bg-white p-6">
-          <p class="text-sm font-semibold text-zinc-700">{item.name}</p>
-          <p class="mt-2 text-2xl font-semibold text-zinc-800">{item.price}</p>
-          <p class="mt-1 text-xs text-zinc-400">6回分</p>
-          <p class="mt-4 whitespace-pre-line text-xs leading-relaxed text-zinc-500">{item.desc}</p>
+    <div data-ui-panel="repeat">
+      {/* リピート割引 */}
+      <section id="repeat" class={`ui-section ${firstInTab}`}>
+        <h2 class="ui-h2"><UiIcon name="repeat" /><span>リピート割引料金</span></h2>
+        <p class="ui-sub mt-2">
+          過去の累積購入期間に応じ、購入時に割引が適用されます。
+        </p>
+        <p class="ui-sub ui-measure mt-1">
+          ※直前キャンセル＝予約の3日前から当日・不泊。マナー違反（ゴミ放置・注意への不服従等）がある利用者は、購入歴に関わらず割引適用外。
+        </p>
+
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full min-w-[700px] whitespace-nowrap border-collapse border-y border-[color:var(--ui-line)] text-left">
+            <thead>
+              <tr class="ui-sub border-b border-[color:var(--ui-line)] bg-[var(--ui-face)]">
+                <th class="py-3 pr-4 pl-3 font-bold">累積期間</th>
+                <th class="py-3 pr-4 font-bold">プレミアム年パス会員</th>
+                <th class="py-3 pr-4 font-bold">年パス会員</th>
+                <th class="py-3 pr-4 font-bold">シングルサイトパス</th>
+                <th class="py-3 pr-4 font-bold">入場パス</th>
+                <th class="py-3 pr-3 font-bold">適用条件</th>
+              </tr>
+            </thead>
+            <tbody>
+              {repeatPrices.map((row) => (
+                <tr class="border-b border-[color:var(--ui-line)] align-top last:border-b-0">
+                  <td class="py-3 pr-4 pl-3 font-bold">{row.period}</td>
+                  <td class="py-3 pr-4">
+                    <span class="block">現 {row.premium.cash}</span>
+                    <span class="ui-sub">カード {row.premium.card}</span>
+                  </td>
+                  <td class="py-3 pr-4">
+                    <span class="block">現 {row.standard.cash}</span>
+                    <span class="ui-sub">カード {row.standard.card}</span>
+                  </td>
+                  <td class="py-3 pr-4">
+                    <span class="block">現 {row.single.cash}</span>
+                    <span class="ui-sub">カード {row.single.card}</span>
+                  </td>
+                  <td class="py-3 pr-4">
+                    <span class="block">現 {row.pass.cash}</span>
+                    <span class="ui-sub">カード {row.pass.card}</span>
+                  </td>
+                  <td class="ui-sub py-3 pr-3">{row.cond}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      ))}
+      </section>
     </div>
-  </section>
 
-  {/* 購入ボタン */}
-  <div class="mb-10 rounded-2xl bg-[color:var(--forest-700)] p-8 text-center">
-    <p class="text-sm tracking-[0.2em] text-zinc-400 uppercase">Purchase</p>
-    <h2 class="mt-3 text-2xl font-semibold text-white">購入・お問い合わせ</h2>
-    <p class="mt-3 text-sm leading-loose text-zinc-300">
-      年間パスポートと回数券は、受付で販売しています。<br />
-      ご不明な点はお気軽にお問い合わせください。
-    </p>
-    <div class="mt-6 flex flex-wrap justify-center gap-4">
-      <a
-        href="/contact/"
-        class="inline-flex items-center justify-center rounded-full border border-white/30 bg-white/10 px-7 py-3 text-sm text-white transition hover:bg-white/20"
-      >
-        お問い合わせ
-      </a>
+    <div data-ui-panel="passport">
+      {/* 年パス特典・条件 */}
+      <section id="benefits" class="ui-section">
+        <h2 class="ui-h2"><UiIcon name="gift" /><span>年間パスポート 共通特典・条件</span></h2>
+
+        <div class="mt-4 grid gap-x-12 md:grid-cols-2">
+          {[
+            {
+              title: "365日利用可能",
+              desc: "休業日でもパスポート保持者本人のみ利用可。ただし休業日はネット予約不可のため、電話・DM・メールで事前にご連絡ください。",
+              positive: true,
+            },
+            {
+              title: "ライトフォレストでもディープフォレストでも使える",
+              desc: "年間パスポートは、両方のフィールドで使えます。",
+              positive: true,
+            },
+            {
+              title: "チェックアウトの延長",
+              desc: "ライトフォレストは18:00まで、ディープフォレストは17:00まで（日没が早い時期は日没まで）、延長料金はかかりません。",
+              positive: true,
+            },
+            {
+              title: "ディープフォレスト直接チェックイン",
+              // 受付とサイトインの決まりの正本はディープ利用案内のチェックイン（spec §14.4）。ここは短い一言とリンクにとどめる
+              desc: "現地でのお支払いが無いご予約は、受付に寄らずにディープフォレストへ直接お越しいただけます。",
+              href: "/deep-guide/#checkin",
+              linkText: "受付とサイトインのしかた（ディープフォレスト 利用案内）",
+              cta: "passport-to-deep-guide",
+              positive: true,
+            },
+            {
+              title: "本人限定・譲渡不可",
+              desc: "第三者への譲渡・貸与・払い戻しは一切不可。優先予約権はなし。",
+              positive: false,
+            },
+            {
+              title: "発行上限あり",
+              desc: "混雑を防ぐため、発行は30名までとします。",
+              positive: false,
+            },
+            {
+              title: "有効期限の前でも更新できる",
+              desc: "有効期限の前に更新すると、有効期限が1年延びます。",
+              positive: true,
+            },
+          ].map((item) => (
+            <div class="border-t border-[color:var(--ui-line)] py-4">
+              {item.positive ? (
+                <p class="ui-point"><UiIcon name="check" /><span>{item.title}</span></p>
+              ) : (
+                <p class="font-bold">{item.title}</p>
+              )}
+              <p class="mt-1">{item.desc}</p>
+              {item.href && (
+                <a
+                  href={item.href}
+                  class="ui-a mt-2 inline-block"
+                  data-cta={item.cta}
+                  data-cta-target={item.href}
+                >
+                  {item.linkText} →
+                </a>
+              )}
+            </div>
+          ))}
+        </div>
+        {/* 薪の受け取り方。手順の正本はポータルページの使い方のセルフレジの項 */}
+        <p class="ui-measure mt-4">
+          薪は、セルフレジの量り売りで受け取ります。量った重さから泊数分が自動で引かれ、超えた分だけをお支払いいただきます。受け取り方は、<a href="/portal-guide/#selfreg-pass" class="ui-a">ポータルページの使い方のセルフレジの項</a>にあります。
+        </p>
+      </section>
     </div>
-  </div>
+
+    <div data-ui-panel="coupon">
+      {/* 回数券 */}
+      <section id="coupon" class={`ui-section ${firstInTab}`}>
+        <div class="flex flex-wrap items-baseline gap-x-4">
+          <h2 class="ui-h2"><UiIcon name="ticket" /><span>回数券</span></h2>
+          <span class="ui-sub font-bold text-[color:var(--ui-caution)]">
+            在庫限りで販売終了
+          </span>
+        </div>
+        <p class="ui-measure mt-2">
+          年間パスポートで元が取れない層向けの、有効期限のない割引チケットです。
+          現庫がなくなり次第、順次販売終了となります。
+        </p>
+        <div class="ui-panel mt-4">
+          <p><strong>購入・受け渡し：</strong>受付で販売しています。</p>
+          <p class="mt-1"><strong>利用条件：</strong>有効期限なし、他者利用OK、1度に複数枚消費（グループ利用等）可能。</p>
+        </div>
+
+        {/* スマホでは、名前と金額を1行に、中身をその下に置く（3列だと名前の列が細くなりすぎる） */}
+        <table class="mt-4 block w-full border-collapse border-y border-[color:var(--ui-line)] text-left md:table">
+          <tbody class="block md:table-row-group">
+            {[
+              {
+                name: "全サイト6回券",
+                price: "¥24,000",
+                desc: "1名分入場料、普通車1台、サイト料込。\n※LL/XLサイズは差額必要",
+              },
+              {
+                name: "シングルサイト6回券",
+                price: "¥16,500",
+                desc: "1名分入場料、普通車1台、オートS・ソロ・ディープ込。\n※Mサイズ以上は差額必要",
+              },
+              {
+                name: "入場6回券",
+                price: "¥5,500",
+                desc: "入場料¥1,100分のみ。\n※ディープ利用時は追加入場料¥1,100必要。車両・サイト料は別途。",
+              },
+            ].map((item) => (
+              <tr class="grid grid-cols-[1fr_auto] gap-x-3 border-b border-[color:var(--ui-line)] py-3 align-top last:border-b-0 md:table-row md:py-0">
+                <th scope="row" class="font-bold md:w-[14rem] md:py-3 md:pr-3">{item.name}</th>
+                <td class="text-right whitespace-nowrap md:w-[11rem] md:py-3 md:pr-3 md:text-left">
+                  <strong class="ui-strong block">{item.price}</strong>
+                  <span class="ui-sub block">6回分</span>
+                </td>
+                <td class="col-span-2 mt-1 whitespace-pre-line md:py-3">{item.desc}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    {/* 購入・お問い合わせ。どのタブでも出す */}
+    <section class="ui-section mb-10">
+      <p class="ui-sub uppercase">Purchase</p>
+      <h2 class="ui-h2"><UiIcon name="chat" /><span>購入・お問い合わせ</span></h2>
+      <p class="mt-2">
+        年間パスポートと回数券は、受付で販売しています。<br />
+        ご不明な点はお気軽にお問い合わせください。
+      </p>
+      <div class="ui-btns mt-4">
+        <a
+          href="/contact/"
+          class="ui-btn-line"
+        >
+          お問い合わせ
+        </a>
+      </div>
+    </section>
+  </UiTabs>
 
 </PageLayout>

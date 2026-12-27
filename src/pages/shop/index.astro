@@ -1,5 +1,7 @@
 ---
 import { Picture } from "astro:assets";
+import UiBand from "../../components/UiBand.astro";
+import UiIcon from "../../components/UiIcon.astro";
 import PageLayout from "../../layouts/PageLayout.astro";
 import { isBulk, loadShopItems, priceLabel, type ShopItem } from "../../lib/shopItems";
 import shopStore from "../../assets/images/shop_store.jpg";
@@ -44,11 +46,9 @@ const hasId = (items: ShopItem[], id: number) => items.some((it) => it.itemId ==
 const DESCRIPTION =
   "里山パークおいらの森の売店で扱う品と値段の一覧。ビール・ソフトドリンク・ガス缶・炭・着火剤など、キャンプで足りない物の補充に。生ビール・灯油などの量り売りと、6:00〜21:00 のセルフレジもご案内します。";
 
-const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
-// セルフレジで買える品の印。色は --light-accent-hover（白地で 5.22:1・CLAUDE.md §6 の 4.5:1 以上。2026-12-18 ナオ）
-const selfregMarkCls = "ml-2 whitespace-nowrap text-xs text-[color:var(--light-accent-hover)]";
-const accentLinkCls =
-  "text-[color:var(--light-accent)] underline underline-offset-4 transition hover:opacity-80";
+// 見た目は src/styles/global.css の ui- の部品で組む（docs/spec.md §14.5）。色はここに書かない
+// セルフレジで買える品の印（字の強調と同じ緑）
+const selfregMarkCls = "ml-2 whitespace-nowrap text-[13px] text-[color:var(--ui-accent)]";
 ---
 
 <PageLayout
@@ -69,41 +69,32 @@ const accentLinkCls =
     })} />
   </Fragment>
 
-  <div class="mx-auto max-w-[960px]">
-    {/* ページヘッダー */}
-    <div class="mb-16">
-      <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">Shop</p>
-      <h1 class="mt-3 text-3xl font-semibold text-zinc-800 md:text-4xl">売店</h1>
-      <p class="mt-4 max-w-2xl text-base leading-loose text-zinc-600">
+  {/* 頭の売店の写真は帯に使う */}
+  <UiBand slot="band" src={shopStore} en="Shop" title="売店" position="50% 36%" alt="木立の中にある売店。軒に電球が灯っている" />
+
+  <div class="max-w-[960px]">
+    <div class="mt-6 md:mt-8">
+      <p class="ui-measure">
         キャンプに必要なひと通りを揃えています。
       </p>
-      <Picture
-        src={shopStore}
-        formats={["avif", "webp"]}
-        widths={[640, 960, 1440, 1920]}
-        sizes="(max-width: 1000px) 100vw, 960px"
-        alt="木立の中にある売店。軒に電球が灯っている"
-        loading="eager"
-        fetchpriority="high"
-        class="mt-8 aspect-[16/9] w-full object-cover"
-      />
-      <p class="mt-8 max-w-2xl text-base leading-loose text-zinc-600">
-        売店は受付にあります。営業時間は 9:00〜17:30 で、生ビールもこの時間にお出しします。イベントの日などは、時間外でもお出しすることがあります。セルフレジは 21:00 まで営業します（<a href="#selfreg" class={linkCls}>下の「セルフレジ」</a>をご覧ください）。
+      <p class="ui-measure mt-3">
+        売店は受付にあります。営業時間は 9:00〜17:30 で、生ビールもこの時間にお出しします。イベントの日などは、時間外でもお出しすることがあります。セルフレジは 21:00 まで営業します（<a href="#selfreg" class="ui-a">下の「セルフレジ」</a>をご覧ください）。
       </p>
 
       {/* お支払い */}
-      <p class="mt-6 max-w-2xl text-sm leading-loose text-zinc-600">
-        <span class="mr-3 text-xs tracking-[0.2em] text-zinc-400">お支払い</span>お支払いは、チェックインのご精算と同じ方法でお受けします。<a href="/reservation-guide/#price" class={`${accentLinkCls} whitespace-nowrap`}>使えるお支払い方法<span aria-hidden="true" class="link-arrow">&nbsp;→</span></a>
+      <p class="ui-measure mt-3">
+        <span class="ui-sub mr-3">お支払い</span>お支払いは、チェックインのご精算と同じ方法でお受けします。<a href="/reservation-guide/#price" class="ui-a whitespace-nowrap">使えるお支払い方法<span aria-hidden="true" class="link-arrow">&nbsp;→</span></a>
       </p>
     </div>
 
     {/* 取り扱い商品 */}
-    <section id="items" class="mb-20">
-      <h2 class="text-2xl font-semibold text-zinc-800">取り扱い商品</h2>
-      <p class="mt-3 text-sm leading-loose text-zinc-500">値段はすべて税込です。</p>
-      <nav class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="商品の分類">
+    <section id="items" class="ui-section">
+      <h2 class="ui-h2"><UiIcon name="bag" /><span>取り扱い商品</span></h2>
+      <p class="ui-sub mt-2">値段はすべて税込です。</p>
+      {/* 分類の名前は App の版から入るので、名前ごとの絵は決めない（字だけのリンクの並び） */}
+      <nav class="mt-3 flex flex-wrap gap-x-6" aria-label="商品の分類">
         {shop.categories.map((cat, i) => (
-          <a href={`#cat-${i + 1}`} class="inline-flex min-h-[44px] items-center text-zinc-600 underline decoration-zinc-300 underline-offset-4 transition hover:text-zinc-900 hover:decoration-zinc-500">
+          <a href={`#cat-${i + 1}`} class="ui-a inline-flex min-h-[44px] items-center">
             {cat.name}
           </a>
         ))}
@@ -114,13 +105,13 @@ const accentLinkCls =
         const notes = categoryNotes.filter((n) => hasId(cat.items, n.itemId));
         const hasFirewood = cat.items.some((it) => it.firewood);
         return (
-          <div id={`cat-${i + 1}`} class="mt-16">
-            <h3 class="flex items-baseline gap-4 text-xl font-semibold text-zinc-800">
-              <span class="text-xs font-normal tabular-nums tracking-[0.2em] text-[color:var(--light-accent)]">{String(i + 1).padStart(2, "0")}</span>
+          <div id={`cat-${i + 1}`} class="mt-10 border-t border-[color:var(--ui-line)] pt-6">
+            <h3 class="ui-h3 flex items-baseline gap-3">
+              <span class="text-[13px] tabular-nums tracking-[0.1em] text-[color:var(--ui-accent)]">{String(i + 1).padStart(2, "0")}</span>
               {cat.name}
             </h3>
             {photos.length > 0 && (
-              <div class={`mt-6 grid gap-3 sm:gap-5 ${photos.length > 1 ? "grid-cols-2" : ""}`}>
+              <div class={`mt-4 grid gap-3 sm:gap-5 ${photos.length > 1 ? "grid-cols-2" : ""}`}>
                 {photos.map((p) => (
                   <Picture
                     src={p.src}
@@ -134,27 +125,27 @@ const accentLinkCls =
                 ))}
               </div>
             )}
-            <ul class="mt-6 grid gap-x-14 md:grid-cols-2">
+            <ul class="mt-4 grid gap-x-14 md:grid-cols-2">
               {cat.items.map((it) => {
                 const price = priceLabel(it);
                 return (
-                  <li class="flex items-baseline gap-3 py-2.5 text-[15px] leading-relaxed">
+                  <li class="flex items-baseline gap-3 py-2 leading-relaxed">
                     {it.firewood ? (
                       <>
                         <span class="min-w-0">
-                          <a href="/firewood/" class={accentLinkCls}>{it.name}</a>
+                          <a href="/firewood/" class="ui-a">{it.name}</a>
                           {it.selfreg && <span class={selfregMarkCls}>セルフレジ</span>}
                         </span>
-                        <span class="ml-auto shrink-0 text-xs text-zinc-400" aria-hidden="true">→</span>
+                        <span class="ui-sub ml-auto shrink-0" aria-hidden="true">→</span>
                       </>
                     ) : (
                       <>
-                        <span class="min-w-0 text-zinc-700">
+                        <span class="min-w-0">
                           {it.name}
                           {it.selfreg && <span class={selfregMarkCls}>セルフレジ</span>}
                         </span>
-                        <span class="min-w-4 flex-1 translate-y-[-0.3em] border-b border-dotted border-zinc-300" aria-hidden="true"></span>
-                        <span class="shrink-0 whitespace-nowrap tabular-nums text-zinc-800">
+                        <span class="min-w-4 flex-1 translate-y-[-0.3em] border-b border-dotted border-[color:var(--ui-line-field)]" aria-hidden="true"></span>
+                        <span class="shrink-0 whitespace-nowrap font-bold tabular-nums">
                           {price ?? "時価"}
                         </span>
                       </>
@@ -164,49 +155,49 @@ const accentLinkCls =
               })}
             </ul>
             {hasFirewood && (
-              <p class="mt-4 text-sm leading-loose text-zinc-500">
-                薪の値段と買い方は、「<a href="/firewood/" class={linkCls}>こだわりの薪販売</a>」でご案内しています。
+              <p class="ui-sub mt-3">
+                薪の値段と買い方は、「<a href="/firewood/" class="ui-a">こだわりの薪販売</a>」でご案内しています。
               </p>
             )}
             {notes.map((n) => (
-              <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
-                {n.text}{n.link && <a href={n.link.href} class={linkCls}>{n.link.text}</a>}{n.after}
+              <p class="ui-measure mt-3">
+                {n.text}{n.link && <a href={n.link.href} class="ui-a">{n.link.text}</a>}{n.after}
               </p>
             ))}
           </div>
         );
       })}
 
-      <p class="mt-12 text-xs leading-relaxed text-zinc-400">
+      <p class="ui-sub mt-8">
         ※ 在庫状況により売り切れの場合がございます。ご容赦ください。
       </p>
     </section>
 
     {/* 量り売り */}
     {bulkItems.length > 0 && (
-      <section class="mb-20">
+      <section class="ui-section">
         {/* ほかのページと上のアルコール類の「重さで量り売り」から飛ぶ先。全体の CSS は section・div の id にしかヘッダーぶんの余白を付けないため、
             この見出しにだけ同じ量（ヘッダーの高さ＋16px）を付ける */}
-        <h2 id="bulk" class="scroll-mt-[calc(var(--header-height)+16px)] text-2xl font-semibold text-zinc-800">量り売り</h2>
-        <p class="mt-3 mb-6 text-sm leading-loose text-zinc-500">計量販売。必要な分だけを、余さず。</p>
-        <table class="w-full text-[15px]">
-          <tbody class="divide-y divide-zinc-200 border-y border-zinc-200">
+        <h2 id="bulk" class="ui-h2 scroll-mt-[calc(var(--header-height)+16px)]"><UiIcon name="scale" /><span>量り売り</span></h2>
+        <p class="ui-sub mt-2 mb-4">計量販売。必要な分だけを、余さず。</p>
+        <table class="w-full max-w-[var(--ui-measure)]">
+          <tbody class="divide-y divide-[color:var(--ui-line)] border-y border-[color:var(--ui-line)]">
             {bulkItems.map((it) => (
               <tr>
-                <th scope="row" class="py-4 pr-4 text-left align-baseline font-normal text-zinc-700">
+                <th scope="row" class="py-3 pr-4 text-left align-baseline font-medium">
                   {it.name}
                   {bulkNotes[it.itemId] && (
-                    <span class="mt-0.5 block text-xs text-zinc-400 sm:hidden">{bulkNotes[it.itemId]}</span>
+                    <span class="ui-sub mt-0.5 block sm:hidden">{bulkNotes[it.itemId]}</span>
                   )}
                 </th>
-                <td class="hidden py-4 pr-4 align-baseline text-sm text-zinc-400 sm:table-cell">{bulkNotes[it.itemId] ?? ""}</td>
-                <td class="whitespace-nowrap py-4 text-right align-baseline tabular-nums text-zinc-800">{priceLabel(it) ?? "時価"}</td>
+                <td class="ui-sub hidden py-3 pr-4 align-baseline sm:table-cell">{bulkNotes[it.itemId] ?? ""}</td>
+                <td class="whitespace-nowrap py-3 text-right align-baseline font-bold tabular-nums">{priceLabel(it) ?? "時価"}</td>
               </tr>
             ))}
           </tbody>
         </table>
         {beerBulk && beerBulk.price !== null && (
-          <p class="mt-4 text-xs leading-relaxed text-zinc-400">
+          <p class="ui-sub mt-3">
             ※ 生ビールは、泡で量(かさ)が読めないので重さで計ります。1{beerBulk.unitName}＝{beerBulk.price.toLocaleString("ja-JP")}円。
           </p>
         )}
@@ -214,15 +205,15 @@ const accentLinkCls =
     )}
 
     {/* セルフレジ（ほかのページから #selfreg でリンクされている） */}
-    <section id="selfreg" class="mb-16">
-      <h2 class="text-2xl font-semibold text-zinc-800">セルフレジ</h2>
-      <p class="mt-5 max-w-2xl text-sm leading-loose text-zinc-600">
-        受付の売店が閉まっている時間も、セルフレジは 6:00〜21:00 に営業します。ご滞在中のお客様はポータルページから、会員の方は会員ページから、スマートフォンで薪・着火剤・木炭などをお買い求めいただけます。使い方は「<a href="/portal-guide/#selfreg" class={linkCls}>ポータルページの使い方</a>」でご案内しています。
+    <section id="selfreg" class="ui-section">
+      <h2 class="ui-h2"><UiIcon name="smartphone" /><span>セルフレジ</span></h2>
+      <p class="ui-measure mt-3">
+        受付の売店が閉まっている時間も、セルフレジは 6:00〜21:00 に営業します。ご滞在中のお客様はポータルページから、会員の方は会員ページから、スマートフォンで薪・着火剤・木炭などをお買い求めいただけます。使い方は「<a href="/portal-guide/#selfreg" class="ui-a">ポータルページの使い方</a>」でご案内しています。
       </p>
     </section>
 
     {/* お問い合わせ */}
-    <p class="text-sm text-zinc-500">
+    <p class="ui-sub mt-7 mb-10">
       商品の在庫・リクエストなどはスタッフまでお声がけください。
     </p>
   </div>

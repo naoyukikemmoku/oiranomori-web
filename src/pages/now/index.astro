@@ -440,7 +440,7 @@ const DESCRIPTION =
         <div id="a1-weekly" class="now-week" set:html={weekHtml(snap.forecast, today)} />
 
         <div class="now-week-adv">
-          <Image src={familyHero} alt="タープの下で焚き火を囲む家族" widths={[480, 800, 1200]} sizes="(min-width: 768px) 45vw, 100vw" class="now-week-photo" loading="lazy" />
+          <Image src={familyHero} alt="タープの下で焚き火を囲む家族" widths={[480, 800, 1200]} sizes="(min-width: 768px) 45vw, 100vw" class="now-week-photo ui-deco" loading="lazy" />
           <div class="now-week-adv-text">
             <div id="a1-weekly-advisory" class="now-week-adv-body" hidden={!weeklyAdvisoryBody}>
               <h3 class="now-h3">おいらの週間天気解説</h3>
@@ -450,7 +450,7 @@ const DESCRIPTION =
             <a
               id="now-sat-btn"
               href={reserveDateUrl(sat)}
-              class="now-sat-btn"
+              class="ui-btn now-sat-btn"
               data-cta="reserve"
               data-cta-field="light"
             >{satLabel}</a>
@@ -472,7 +472,7 @@ const DESCRIPTION =
                 href={JMA_RADAR}
                 target="_blank"
                 rel="noopener"
-                class="inline-flex items-center text-sm tracking-[0.08em] text-zinc-700 underline underline-offset-4 transition hover:text-zinc-900"
+                class="ui-a"
               >雨雲の動きを見る（気象庁）→</a>
             </div>
           </details>
@@ -482,69 +482,69 @@ const DESCRIPTION =
             <div class="now-detail-body">
               <section id="local">
                 {/* 受付棟センサー */}
-                <div id="a4-uketsuke" class="border border-zinc-200 bg-white p-4">
+                <div id="a4-uketsuke">
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
-                      <p class="text-sm tracking-[0.12em] text-zinc-600">おいらの森(受付)</p>
+                      <p class="text-sm tracking-[0.12em] text-[color:var(--ui-sub)]">おいらの森(受付)</p>
                       <div id="a4-uketsuke-icon" class="flex h-[72px] w-[72px] items-center justify-center" set:html={uketsuke?.icon_key ? iconHtml(uketsuke.icon_key, 72, { label: uketsuke?.weather?.text ?? null }) : ""} />
                     </div>
                     <p
                       id="a4-uketsuke-time"
-                      class={!ukDown && uketsuke?.observed_at ? timeStampClass(uketsuke.age_seconds) : "text-xs text-zinc-500"}
+                      class={!ukDown && uketsuke?.observed_at ? timeStampClass(uketsuke.age_seconds) : "ui-sub"}
                     >{!ukDown && uketsuke?.observed_at ? `${fmtClock(uketsuke.observed_at)} 観測` : ""}</p>
                   </div>
                   <div id="a4-uketsuke-body" class="mt-3 flex flex-wrap items-end gap-x-8 gap-y-2" hidden={ukDown}>
                     <div>
-                      <span id="a4-uketsuke-temp" class="text-4xl font-semibold text-zinc-800">{!ukDown && uketsuke?.temp_c != null ? uketsuke.temp_c.toFixed(1) : "—"}</span>
-                      <span class="text-sm text-zinc-500">℃</span>
+                      <span id="a4-uketsuke-temp" class="text-4xl font-semibold text-[color:var(--ui-ink)]">{!ukDown && uketsuke?.temp_c != null ? uketsuke.temp_c.toFixed(1) : "—"}</span>
+                      <span class="text-sm text-[color:var(--ui-sub)]">℃</span>
                     </div>
                     <div>
-                      <span id="a4-uketsuke-hum" class="text-2xl font-semibold text-zinc-700">{!ukDown && uketsuke?.humidity != null ? String(uketsuke.humidity) : "—"}</span>
-                      <span class="text-sm text-zinc-500">%（湿度）</span>
+                      <span id="a4-uketsuke-hum" class="text-2xl font-semibold text-[color:var(--ui-ink)]">{!ukDown && uketsuke?.humidity != null ? String(uketsuke.humidity) : "—"}</span>
+                      <span class="text-sm text-[color:var(--ui-sub)]">%（湿度）</span>
                     </div>
                   </div>
-                  <p id="a4-uketsuke-diff" class="mt-3 text-sm text-zinc-600" hidden={!ukDiff}>{ukDiff ?? ""}</p>
-                  <p id="a4-uketsuke-down" class="mt-3 text-sm text-amber-600" hidden={!ukDown}>
+                  <p id="a4-uketsuke-diff" class="mt-3 text-sm text-[color:var(--ui-sub)]" hidden={!ukDiff}>{ukDiff ?? ""}</p>
+                  <p id="a4-uketsuke-down" class="mt-3 text-sm text-[color:var(--ui-caution)]" hidden={!ukDown}>
                     センサー一時停止中（復旧作業中）
                   </p>
                 </div>
 
                 {/* 那須烏山アメダス */}
-                <div id="a4-amedas" class="mt-3 border border-zinc-200 bg-white p-4">
+                <div id="a4-amedas" class="mt-4 border-t border-[color:var(--ui-line-soft)] pt-4">
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
-                      <p class="text-sm tracking-[0.12em] text-zinc-600">那須烏山アメダス</p>
+                      <p class="text-sm tracking-[0.12em] text-[color:var(--ui-sub)]">那須烏山アメダス</p>
                       <div id="a4-amedas-icon" class="flex h-[72px] w-[72px] items-center justify-center" set:html={amedas?.icon_key ? iconHtml(amedas.icon_key, 72, { label: amedas?.weather?.text ?? null }) : ""} />
                     </div>
                     <p
                       id="a4-amedas-time"
-                      class={amedas?.observed_at ? timeStampClass(amedas.age_seconds) : "text-xs text-zinc-500"}
+                      class={amedas?.observed_at ? timeStampClass(amedas.age_seconds) : "ui-sub"}
                     >{amedas?.observed_at ? `${fmtClock(amedas.observed_at)} 観測` : ""}</p>
                   </div>
                   <div class="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4">
                     <div>
-                      <p class="text-sm text-zinc-500">気温</p>
-                      <p class="mt-1"><span id="a4-amedas-temp" class="text-2xl font-semibold text-zinc-800">{amedas?.temp_c != null ? amedas.temp_c.toFixed(1) : "—"}</span><span class="text-sm text-zinc-500"> ℃</span></p>
+                      <p class="text-sm text-[color:var(--ui-sub)]">気温</p>
+                      <p class="mt-1"><span id="a4-amedas-temp" class="text-2xl font-semibold text-[color:var(--ui-ink)]">{amedas?.temp_c != null ? amedas.temp_c.toFixed(1) : "—"}</span><span class="text-sm text-[color:var(--ui-sub)]"> ℃</span></p>
                     </div>
                     <div>
-                      <p class="text-sm text-zinc-500">風向 / 風速</p>
-                      <p class="mt-1"><span id="a4-amedas-wind" class="text-2xl font-semibold text-zinc-800">{amedasWind}</span><span class="text-sm text-zinc-500"> m/s</span></p>
+                      <p class="text-sm text-[color:var(--ui-sub)]">風向 / 風速</p>
+                      <p class="mt-1"><span id="a4-amedas-wind" class="text-2xl font-semibold text-[color:var(--ui-ink)]">{amedasWind}</span><span class="text-sm text-[color:var(--ui-sub)]"> m/s</span></p>
                     </div>
                     <div>
-                      <p class="text-sm text-zinc-500">降水（1h）</p>
-                      <p class="mt-1"><span id="a4-amedas-rain" class="text-2xl font-semibold text-zinc-800">{amedas?.rainfall_1h_mm != null ? String(amedas.rainfall_1h_mm) : "—"}</span><span class="text-sm text-zinc-500"> mm</span></p>
+                      <p class="text-sm text-[color:var(--ui-sub)]">降水（1h）</p>
+                      <p class="mt-1"><span id="a4-amedas-rain" class="text-2xl font-semibold text-[color:var(--ui-ink)]">{amedas?.rainfall_1h_mm != null ? String(amedas.rainfall_1h_mm) : "—"}</span><span class="text-sm text-[color:var(--ui-sub)]"> mm</span></p>
                     </div>
                     <div>
-                      <p class="text-sm text-zinc-500">日照（1h）</p>
-                      <p class="mt-1"><span id="a4-amedas-sun" class="text-2xl font-semibold text-zinc-800">{amedas?.daylight_1h_h != null ? String(amedas.daylight_1h_h) : "—"}</span><span class="text-sm text-zinc-500"> h</span></p>
+                      <p class="text-sm text-[color:var(--ui-sub)]">日照（1h）</p>
+                      <p class="mt-1"><span id="a4-amedas-sun" class="text-2xl font-semibold text-[color:var(--ui-ink)]">{amedas?.daylight_1h_h != null ? String(amedas.daylight_1h_h) : "—"}</span><span class="text-sm text-[color:var(--ui-sub)]"> h</span></p>
                     </div>
                   </div>
                 </div>
 
                 {/* 周辺3都市（東京・埼玉・宇都宮）。ビルド時に焼き込み、JSが同じ関数で上書き */}
-                <div id="a4-cities" class="mt-3 grid grid-cols-3 gap-3" set:html={citiesHtml(snap.current)} />
+                <div id="a4-cities" class="mt-4 grid grid-cols-3 gap-3 border-t border-[color:var(--ui-line-soft)] pt-4" set:html={citiesHtml(snap.current)} />
 
-                <p class="mt-3 text-xs text-zinc-500" data-stamp="current">取得時刻：{stampCurrent}</p>
+                <p class="ui-sub mt-3" data-stamp="current">取得時刻：{stampCurrent}</p>
               </section>
             </div>
           </details>
@@ -555,7 +555,7 @@ const DESCRIPTION =
               {/* 取得失敗時は中身を出さない（他の項目は壊さない） */}
               <section id="trend" hidden={!trendTable}>
                 <div class="flex flex-wrap items-start justify-between gap-y-3 gap-x-4">
-                  <h3 class="text-lg font-semibold text-zinc-800">気温の推移（日平均）</h3>
+                  <h3 class="ui-h3">気温の推移（日平均）</h3>
                   {/* 期間切替 */}
                   <div id="a5-range" class="flex flex-wrap gap-1">
                     {[
@@ -568,7 +568,7 @@ const DESCRIPTION =
                       <button
                         type="button"
                         data-range={b.range}
-                        class="a5-range-btn border border-zinc-300 px-3 py-1 text-xs tracking-[0.1em] text-zinc-600 transition hover:border-zinc-500 hover:text-zinc-900"
+                        class="a5-range-btn"
                       >{b.label}</button>
                     ))}
                   </div>
@@ -577,11 +577,11 @@ const DESCRIPTION =
                 {/* SVG 折れ線グラフ（自前描画）。JSで #a5-svg に series を流し込む */}
                 <div class="mt-4 overflow-hidden">
                   <svg id="a5-svg" viewBox="0 0 720 280" class="w-full" role="img" aria-label="おいらの森の日平均気温と、那須烏山アメダスの日最高・日平均・日最低気温の推移グラフ"></svg>
-                  <p id="a5-nodata" class="hidden py-8 text-center text-sm text-zinc-500">この期間の観測データはまだありません</p>
+                  <p id="a5-nodata" class="hidden py-8 text-center text-sm text-[color:var(--ui-sub)]">この期間の観測データはまだありません</p>
                 </div>
 
                 {/* 凡例。normal（平年線）は normal 供給後に #a5-legend-normal を表示する接続ポイント */}
-                <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-zinc-600">
+                <div class="ui-sub mt-3 flex flex-wrap items-center gap-x-6 gap-y-1">
                   <span class="inline-flex items-center gap-2">
                     <span class="inline-block h-0.5 w-5" style="background:#2f6f4f;"></span>おいらの森
                   </span>
@@ -600,18 +600,18 @@ const DESCRIPTION =
                 </div>
 
                 {/* 平年比サマリ。normal 未供給の間は非表示。供給後にここへ流し込む接続ポイント */}
-                <div id="a5-normal-summary" class="mt-3 text-sm text-zinc-600" hidden>
-                  <p class="text-sm text-zinc-600">平年比（平年値：那須烏山・2009-2020）</p>
+                <div id="a5-normal-summary" class="mt-3 text-sm text-[color:var(--ui-sub)]" hidden>
+                  <p class="text-sm text-[color:var(--ui-sub)]">平年比（平年値：那須烏山・2009-2020）</p>
                   <p id="a5-normal-summary-text" class="mt-1"></p>
                 </div>
 
                 {/* 数値表（グラフの代替テキスト）。JS無効・クローラーには同じ数値をこの表で届ける */}
                 <details id="a5-table-wrap" class="mt-5">
-                  <summary class="cursor-pointer text-xs tracking-[0.1em] text-zinc-600 transition hover:text-zinc-800">数値で見る</summary>
+                  <summary class="ui-sub cursor-pointer">数値で見る</summary>
                   <div id="a5-table" class="mt-3 overflow-x-auto" set:html={trendTable} />
                 </details>
 
-                <p class="mt-3 text-xs text-zinc-500" data-stamp="trend">取得時刻：{stampTrend}</p>
+                <p class="ui-sub mt-3" data-stamp="trend">取得時刻：{stampTrend}</p>
               </section>
             </div>
           </details>
@@ -621,7 +621,7 @@ const DESCRIPTION =
             <div class="now-detail-body">
               <section id="aux">
                 {/* タブ切替 */}
-                <div class="flex gap-6 border-b border-zinc-200">
+                <div class="now-aux-tabs">
                   {[
                     { id: "tab-wxmap",   label: "天気図" },
                     { id: "tab-sat",     label: "衛星画像" },
@@ -629,7 +629,7 @@ const DESCRIPTION =
                   ].map(({ id, label }) => (
                     <button
                       type="button"
-                      class="aux-tab pb-2 text-sm tracking-[0.14em] text-zinc-500 transition-colors hover:text-zinc-700"
+                      class="aux-tab"
                       data-panel={id.replace("tab-", "panel-")}
                     >
                       {label}
@@ -639,15 +639,15 @@ const DESCRIPTION =
 
                 {/* ── 衛星パネル ── */}
                 <div id="panel-sat" class="aux-panel hidden pt-6">
-                  <div id="sat2-wrap" class="relative overflow-hidden bg-zinc-900" style="aspect-ratio:1024/768">
+                  <div id="sat2-wrap" class="relative overflow-hidden bg-[var(--forest-700)]" style="aspect-ratio:1024/768">
                     <img id="sat2-img" src="" alt="" width="1024" height="768" class="w-full object-cover" style="display:none" />
-                    <p id="sat2-status" class="absolute inset-0 flex items-center justify-center text-xs text-zinc-400">読み込み中…</p>
+                    <p id="sat2-status" class="absolute inset-0 flex items-center justify-center text-[13px] text-white/80">読み込み中…</p>
                   </div>
                   <div class="mt-3 flex flex-col gap-2">
                     <input id="sat2-slider" type="range" min="0" value="0" class="aux-slider w-full" style="display:none" />
                     <div class="flex items-center justify-between">
-                      <p id="sat2-label" class="text-sm text-zinc-600"></p>
-                      <p id="sat2-stale" class="hidden text-xs text-zinc-500">更新が止まっています</p>
+                      <p id="sat2-label" class="text-sm text-[color:var(--ui-sub)]"></p>
+                      <p id="sat2-stale" class="ui-sub hidden">更新が止まっています</p>
                     </div>
                   </div>
                 </div>
@@ -655,30 +655,30 @@ const DESCRIPTION =
                 {/* ── 天気図パネル ── */}
                 <div id="panel-wxmap" class="aux-panel pt-6">
                   <div class="mb-4 flex gap-4">
-                    <button type="button" id="wxmap-mode-a" class="wxmap-mode text-sm tracking-[0.14em] text-zinc-700" data-mode="a">直近3日（3時間ごと）</button>
-                    <button type="button" id="wxmap-mode-b" class="wxmap-mode text-sm tracking-[0.14em] text-zinc-500" data-mode="b">過去の天気図（日次）</button>
+                    <button type="button" id="wxmap-mode-a" class="wxmap-mode is-active" data-mode="a">直近3日（3時間ごと）</button>
+                    <button type="button" id="wxmap-mode-b" class="wxmap-mode" data-mode="b">過去の天気図（日次）</button>
                   </div>
 
                   <div id="wxmap-a-body">
-                    <div id="wxmap-a-wrap" class="relative overflow-hidden bg-zinc-900" style="aspect-ratio:600/581">
+                    <div id="wxmap-a-wrap" class="relative overflow-hidden bg-[var(--forest-700)]" style="aspect-ratio:600/581">
                       <img id="wxmap-a-img" src="" alt="" width="600" height="581" class="w-full object-cover" style="display:none" />
-                      <p id="wxmap-a-status" class="absolute inset-0 flex items-center justify-center text-xs text-zinc-400">読み込み中…</p>
+                      <p id="wxmap-a-status" class="absolute inset-0 flex items-center justify-center text-[13px] text-white/80">読み込み中…</p>
                     </div>
                     <div class="mt-3 flex flex-col gap-2">
                       <input id="wxmap-a-slider" type="range" min="0" value="0" class="aux-slider w-full" style="display:none" />
-                      <p id="wxmap-a-label" class="text-sm text-zinc-600"></p>
+                      <p id="wxmap-a-label" class="text-sm text-[color:var(--ui-sub)]"></p>
                     </div>
                   </div>
 
                   <div id="wxmap-b-body" class="hidden">
-                    <div id="wxmap-b-wrap" class="relative overflow-hidden bg-zinc-900" style="aspect-ratio:600/581">
+                    <div id="wxmap-b-wrap" class="relative overflow-hidden bg-[var(--forest-700)]" style="aspect-ratio:600/581">
                       <img id="wxmap-b-img" src="" alt="" width="600" height="581" class="w-full object-cover" />
-                      <p id="wxmap-b-missing" class="absolute inset-0 hidden items-center justify-center text-xs text-zinc-400">この日の天気図はまだありません</p>
+                      <p id="wxmap-b-missing" class="absolute inset-0 hidden items-center justify-center text-[13px] text-white/80">この日の天気図はまだありません</p>
                     </div>
                     <div class="mt-3 flex items-center justify-between">
-                      <button type="button" id="wxmap-b-prev" class="text-sm text-zinc-600 hover:text-zinc-900 tracking-[0.14em]">◀ 前日</button>
-                      <p id="wxmap-b-label" class="text-sm text-zinc-700"></p>
-                      <button type="button" id="wxmap-b-next" class="text-sm text-zinc-600 hover:text-zinc-900 tracking-[0.14em]">翌日 ▶</button>
+                      <button type="button" id="wxmap-b-prev" class="now-step-btn">◀ 前日</button>
+                      <p id="wxmap-b-label" class="text-sm text-[color:var(--ui-ink)]"></p>
+                      <button type="button" id="wxmap-b-next" class="now-step-btn">翌日 ▶</button>
                     </div>
                   </div>
                 </div>
@@ -686,7 +686,7 @@ const DESCRIPTION =
                 {/* ── 台風パネル ── */}
                 <div id="panel-typhoon" class="aux-panel hidden pt-6">
                   <div id="typhoon-body">
-                    <p id="typhoon-status" class="text-sm text-zinc-600">読み込み中…</p>
+                    <p id="typhoon-status" class="text-sm text-[color:var(--ui-sub)]">読み込み中…</p>
                   </div>
                 </div>
               </section>
@@ -695,7 +695,7 @@ const DESCRIPTION =
 
           <details id="d-koyomi">
             <summary>日の出・日の入りと暦</summary>
-            <div id="now-koyomi" class="now-detail-body text-sm leading-relaxed text-zinc-600" set:html={koyomiHtml(today)} />
+            <div id="now-koyomi" class="now-detail-body text-sm leading-relaxed" set:html={koyomiHtml(today)} />
           </details>
         </div>
       </section>
@@ -1582,9 +1582,7 @@ const DESCRIPTION =
     function syncRangeButtons(active: string): void {
       for (const btn of document.querySelectorAll<HTMLElement>(".a5-range-btn")) {
         const isActive = btn.dataset.range === active;
-        btn.classList.toggle("border-zinc-600", isActive);
-        btn.classList.toggle("text-zinc-800", isActive);
-        btn.classList.toggle("font-semibold", isActive);
+        btn.classList.toggle("is-active", isActive);
       }
     }
 
@@ -1775,10 +1773,7 @@ const DESCRIPTION =
     function switchTab(targetPanel: string): void {
       tabs.forEach((t) => {
         const active = t.dataset.panel === targetPanel;
-        t.classList.toggle("text-zinc-700", active);
-        t.classList.toggle("border-b-2",   active);
-        t.classList.toggle("border-zinc-700", active);
-        t.classList.toggle("text-zinc-500", !active);
+        t.classList.toggle("is-active", active);
       });
       panels.forEach((p) => p.classList.toggle("hidden", p.id !== targetPanel));
       initPanel(targetPanel);
@@ -1862,10 +1857,8 @@ const DESCRIPTION =
 
       function setMode(mode: "a" | "b"): void {
         const isA = mode === "a";
-        modeABtn.classList.toggle("text-zinc-700", isA);
-        modeABtn.classList.toggle("text-zinc-500", !isA);
-        modeBBtn.classList.toggle("text-zinc-700", !isA);
-        modeBBtn.classList.toggle("text-zinc-500", isA);
+        modeABtn.classList.toggle("is-active", isA);
+        modeBBtn.classList.toggle("is-active", !isA);
         bodyA.classList.toggle("hidden", !isA);
         bodyB.classList.toggle("hidden", isA);
       }
@@ -1968,7 +1961,7 @@ const DESCRIPTION =
         link.href      = TC_JMA_URL;
         link.target    = "_blank";
         link.rel       = "noopener";
-        link.className = "text-xs tracking-[0.14em] text-zinc-600 underline hover:text-zinc-800";
+        link.className = "ui-a text-[13px]";
         link.textContent = "詳しくは気象庁の台風情報へ";
         bodyEl.appendChild(link);
       };
@@ -1991,7 +1984,7 @@ const DESCRIPTION =
         for (const t of data.typhoons) {
           if (!t.text) continue;
           const p = document.createElement("p");
-          p.className = "text-sm leading-relaxed text-zinc-700 mb-3";
+          p.className = "text-sm leading-relaxed mb-3";
           p.textContent = t.text;
           bodyEl.appendChild(p);
         }
@@ -2010,7 +2003,7 @@ const DESCRIPTION =
       -webkit-appearance: none;
       appearance: none;
       height: 2px;
-      background: #d4d4d8; /* zinc-300 */
+      background: var(--ui-line-field);
       outline: none;
       cursor: pointer;
     }
@@ -2018,14 +2011,14 @@ const DESCRIPTION =
       -webkit-appearance: none;
       width: 14px;
       height: 14px;
-      background: #52525b; /* zinc-600 */
+      background: var(--ui-accent);
       border-radius: 50%;
       cursor: pointer;
     }
     .aux-slider::-moz-range-thumb {
       width: 14px;
       height: 14px;
-      background: #52525b;
+      background: var(--ui-accent);
       border: none;
       border-radius: 50%;
       cursor: pointer;
@@ -2040,11 +2033,16 @@ const DESCRIPTION =
     .now {
       --bg: #18211f; --bg2: #222e2a; --ink: #f3f5ef; --sub: #bccabf; --line: #46564e;
       --hi: #ff9d8a; --lo: #9cc8f2; --sel: #35463f; --cld: #c3ced2;
+      /* 選んでいるタブの色。暗い地では --ui-accent が読めないので字の色、明るい地（雪）では --ui-accent */
+      --on: var(--ink);
       background: var(--bg);
       color: var(--ink);
+      /* 標準の形（docs/spec.md §14.5）：説明の字はゴシック。明朝は頭（写真と今の天気）と大きな見出し */
+      font-family: var(--font-ui);
       font-size: 16px;
       line-height: 1.9;
     }
+    .now-hero, .now :is(h1, h2), .now-deep { font-family: var(--font-read); }
     .now[data-palette="ame"] {
       --bg: #1d2a31; --bg2: #283840; --ink: #f1f5f6; --sub: #bccbd2; --line: #4b606a;
       --sel: #3c515c; --cld: #b9c7ce;
@@ -2052,6 +2050,7 @@ const DESCRIPTION =
     .now[data-palette="yuki"] {
       --bg: #eef4f8; --bg2: #dce8f0; --ink: #1c2a35; --sub: #465a69; --line: #a5b9c7;
       --hi: #b3301c; --lo: #1d5c99; --sel: #ffffff; --cld: #8fa5b4;
+      --on: var(--ui-accent);
     }
     /* 見出しの初期値。:where で詳細度を0にして、見出しごとの class の余白・字間を打ち消さない */
     :where(.now) :where(h1, h2, h3) { color: inherit; margin: 0; letter-spacing: 0.04em; }
@@ -2136,7 +2135,7 @@ const DESCRIPTION =
 
     /* ── 3. おいらの天気解説 ── */
     .now-advisory { background: var(--bg2); padding-top: clamp(36px, 4.5vw, 64px); padding-bottom: clamp(36px, 4.5vw, 64px); }
-    .now-advisory-body { font-size: 18px; line-height: 2; max-width: 56em; margin-top: 12px; }
+    .now-advisory-body { font-size: 18px; line-height: 2; max-width: var(--ui-measure); margin-top: 12px; }
 
     /* ── 4. 今日のおいらの森 ── */
     .now-cam-sec { padding-top: clamp(44px, 5vw, 72px); padding-bottom: clamp(44px, 5vw, 72px); }
@@ -2155,11 +2154,13 @@ const DESCRIPTION =
     .now-cam-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 20px; text-align: center; font-size: 14px; background: rgba(0, 0, 0, 0.45); }
     .now-cam-loading[hidden] { display: none; }
     .now-cam-tag { position: absolute; left: 0; top: 0; background: rgba(10, 18, 20, 0.78); color: #ffffff; padding: 6px 14px; font-size: 15px; font-weight: 600; line-height: 1.6; }
-    .now-cam-tabs { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); gap: 6px; }
-    .now-cam-group { font-size: 15px; line-height: 1.4; text-align: center; white-space: nowrap; padding-bottom: 5px; border-bottom: 2px solid var(--sub); }
+    /* 切り替えは標準のタブの形（下線。選んでいる所だけ色と太い線）。上の段は2つのまとまりの名前 */
+    .now-cam-tabs { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); column-gap: 6px; }
+    .now-cam-group { font-size: 14px; line-height: 1.4; text-align: center; white-space: nowrap; padding-bottom: 5px; color: var(--sub); border-bottom: 1px solid var(--line); }
     .now-cam-group--lapse { grid-column: span 3; }
-    .now-cam-tab { min-height: 50px; font-size: 17px; line-height: 1.45; min-width: 0; background: var(--sel); color: var(--ink); cursor: pointer; }
-    .now-cam-tab[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 700; }
+    .now-cam-tab { min-height: 50px; font-size: 16px; font-weight: 700; line-height: 1.45; min-width: 0; color: var(--sub); border-bottom: 3px solid transparent; box-shadow: 0 1px 0 var(--line); cursor: pointer; transition: color 0.15s; }
+    .now-cam-tab:hover { color: var(--on); }
+    .now-cam-tab[aria-pressed="true"] { color: var(--on); border-bottom-color: var(--on); }
     .now-cam-note { font-size: 16px; line-height: 1.7; margin-top: 12px; }
     .now-cam-hint { display: block; color: var(--sub); }
     .now-cam-meta { margin-top: 8px; font-size: 13px; line-height: 1.7; color: var(--sub); }
@@ -2174,7 +2175,7 @@ const DESCRIPTION =
     .now-cam-links a { display: inline-block; padding: 8px 0; text-decoration: underline; }
     .now-cam-links a[hidden] { display: none; }
     .now-road { margin-top: 26px; background: var(--sel); padding: 18px 24px; font-size: 18px; }
-    .now-road p { max-width: 44em; }
+    .now-road p { max-width: var(--ui-measure); }
 
     /* ── 5. 週間天気予報 ── */
     .now-week-sec { background: var(--bg2); padding-top: clamp(56px, 7vw, 96px); padding-bottom: clamp(56px, 7vw, 96px); }
@@ -2199,7 +2200,9 @@ const DESCRIPTION =
     .now-week-adv-body[hidden] { display: none; }
     .now-week-adv-body .now-h3 { font-size: clamp(23px, 2.4vw, 32px); }
     .now-week-adv-body .now-sub { margin-top: -6px; }
-    .now-sat-btn { background: #3f7d30; color: #ffffff !important; text-decoration: none; padding: 12px 28px; border-radius: 999px; font-weight: 600; margin-top: 6px; }
+    /* ボタンは共通の ui-btn（緑は --ui-accent）。ここでは幅と、.now a の字の色の打ち消しだけ */
+    .now .now-sat-btn { width: auto; margin-top: 6px; padding-inline: 28px; color: #ffffff; text-decoration: none; }
+    .now .now-sat-btn:hover { opacity: 1; }
 
     /* ── 6. もっと詳しい天気 ── */
     .now-detail-sec { background: var(--bg2); padding-bottom: clamp(56px, 7vw, 96px); }
@@ -2208,9 +2211,24 @@ const DESCRIPTION =
     .now-details > details:last-child { border-bottom: 1px solid var(--line); }
     .now-details > details > summary { cursor: pointer; }
     /* 開いた中だけ明るい地（中身は明るい地の前提の色）。雲の色も明るい地に合わせる */
-    .now-detail-body { margin-top: 14px; padding: 20px; background: #f4f5f2; color: #3f3f46; font-size: 16px; line-height: 1.8; --cld: #8fa5b4; }
-    .now-detail-body :is(h2, h3) { color: #27272a; }
-    .now-detail-body a { color: #3f3f46; }
+    .now-detail-body { margin-top: 14px; padding: 20px; border-radius: var(--ui-radius); background: var(--ui-face-soft); color: var(--ui-ink); font-size: 16px; line-height: 1.8; --cld: #8fa5b4; }
+    .now-detail-body :is(h2, h3) { color: var(--ui-ink); }
+    .now-detail-body a { color: var(--ui-accent); }
+    /* 観測時刻の class は lib/nowWeather.ts が付ける（ほかのページと共用）ので、ここで標準の添え書きの字に合わせる */
+    .now-detail-body :is(#a4-uketsuke-time, #a4-amedas-time) { font-size: 13px; color: var(--ui-sub); }
+    .now-detail-body :is(#a4-uketsuke-time, #a4-amedas-time).text-amber-600 { color: var(--ui-caution); }
+    /* 期間のボタン・前日／翌日：押せる物の枠 */
+    .a5-range-btn, .now-step-btn { padding: 5px 12px; border: 1px solid var(--ui-line-field); border-radius: var(--ui-radius); font-size: 13px; font-weight: 700; line-height: 1.6; color: var(--ui-sub); cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+    .a5-range-btn:hover, .now-step-btn:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
+    .a5-range-btn.is-active { border-color: var(--ui-accent); background: var(--ui-face-pick); color: var(--ui-accent); }
+    /* 天気図・衛星画像・台風の切り替え：標準のタブの形 */
+    .now-aux-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--ui-line-soft); }
+    .aux-tab { margin-bottom: -1px; padding: 8px 12px; border-bottom: 3px solid transparent; font-size: 14px; font-weight: 700; color: var(--ui-sub); cursor: pointer; transition: color 0.15s; }
+    .aux-tab:hover, .aux-tab.is-active { color: var(--ui-accent); }
+    .aux-tab.is-active { border-bottom-color: var(--ui-accent); }
+    .wxmap-mode { font-size: 14px; font-weight: 700; color: var(--ui-sub); cursor: pointer; text-underline-offset: 6px; transition: color 0.15s; }
+    .wxmap-mode:hover, .wxmap-mode.is-active { color: var(--ui-accent); }
+    .wxmap-mode.is-active { text-decoration: underline; text-decoration-thickness: 2px; }
 
     /* ── 7. お楽しみ ── */
     .now-fun { padding-top: clamp(64px, 8vw, 112px); padding-bottom: clamp(64px, 8vw, 112px); }

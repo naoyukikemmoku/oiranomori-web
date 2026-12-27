@@ -1,5 +1,7 @@
 ---
+import bandPhoto from "../../assets/images/lightguide_field.jpg";
 import Header from "../../components/Header.astro";
+import UiBand from "../../components/UiBand.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import {
 	type CampMapFacility,
@@ -235,15 +237,16 @@ const LIGHTFIELD = {
   </Fragment>
 
   <Header />
-  <h1 class="sr-only">場内マップ（ライトフォレスト）</h1>
 
-  <main id="lfmap-main">
+  {/* 見た目は global.css の ui- の部品と変数で組む（docs/spec.md §14.5）。題は帯に載せる */}
+  <main id="lfmap-main" class="ui-page ui-top">
+    <UiBand src={bandPhoto} title="場内マップ（ライトフォレスト）" position="50% 78%" />
     {/* 地図の上の短い案内と凡例（常に出す）。「押す」は PC（マウス）では「クリックする」に変える。
         2行目の「予約ではサイズを選びます。…」は前のページからの文（/sites/ の文と同じ）＝新しい案内と並べて残す（2026-12-07 ナオ） */}
-    <div id="lfmap-intro" class="px-4 pb-3 pt-3 text-sm leading-relaxed text-zinc-700 md:px-6">
+    <div id="lfmap-intro" class="px-4 pb-3 pt-3 md:px-6">
       <p>
         番号を<span data-lf-verb>押す</span>と、その区画の情報が見られます。
-        <a href="#lf-list" class="ml-1 whitespace-nowrap text-zinc-600 underline">区画の一覧（表）へ</a>
+        <a href="#lf-list" class="ui-a ml-1 whitespace-nowrap">区画の一覧（表）へ</a>
       </p>
       <p>予約ではサイズを選びます。区画は、当日着いた順に選べます。</p>
       <div class="lf-legend mt-2">
@@ -322,7 +325,7 @@ const LIGHTFIELD = {
 
     {/* 区画の一覧（本文）。区分ごとの説明 → 絞り込み → 表 */}
     <section id="lf-list" class="mx-auto max-w-6xl px-4 pb-20 pt-12 md:px-6" aria-labelledby="lf-list-heading">
-      <h2 id="lf-list-heading" class="text-xl font-semibold text-zinc-800">区画の一覧</h2>
+      <h2 id="lf-list-heading" class="ui-h2">区画の一覧</h2>
 
       <div class="lf-types mt-6">
         {typesInUse.filter(({ t }) => t.text !== null).map(({ t, color, count, guests: g }) => (
@@ -350,7 +353,7 @@ const LIGHTFIELD = {
         </label>
         <p id="lf-count" class="lf-count" aria-live="polite">{campMap.sites.length}区画</p>
       </div>
-      <p class="mt-3 text-xs text-zinc-500">列の見出しを押すと並べ替えます。番号を押すと、区分の説明と区画の一言が開きます。有効面積は、車を置く部分を除いた広さです。</p>
+      <p class="ui-sub mt-3">列の見出しを押すと並べ替えます。番号を押すと、区分の説明と区画の一言が開きます。有効面積は、車を置く部分を除いた広さです。</p>
 
       <div class="lf-table-scroll mt-3">
         <table class="lf-table" id="lf-table">
@@ -432,10 +435,6 @@ const LIGHTFIELD = {
 #lfmap-main *::after { box-sizing: border-box; }
 
 /* ═══ Main ═══ */
-#lfmap-main {
-  padding-top: var(--header-offset);
-}
-#lfmap-intro { background: #f4f5f2; }
 
 /* ═══ 凡例 ═══ */
 .lf-legend {
@@ -444,13 +443,12 @@ const LIGHTFIELD = {
   align-items: center;
   column-gap: 10px;
   row-gap: 4px;
-  font-size: 12px;
-  color: #3f4a42;
+  font-size: 13px;
+  color: var(--ui-ink);
 }
 .lf-legend-head {
-  color: #8a8a80;
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  color: var(--ui-sub);
+  font-size: 13px;
 }
 .lf-legend-list {
   display: flex;
@@ -498,40 +496,40 @@ const LIGHTFIELD = {
   text-align: center;
   background: #1a2421;
   color: #c0c0c0;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.1em;
 }
 
 /* ═══ Leaflet popup override（白カード／枠線／影を排し、アーシー系に寄せる）═══ */
 .leaflet-popup.lf-popup .leaflet-popup-content-wrapper {
-  background: #f4f5f2;
-  color: #1a2421;
+  background: var(--ui-face);
+  color: var(--ui-ink);
   border-radius: 0;
   box-shadow: 0 2px 10px rgba(26, 36, 33, 0.25);
   border: none;
 }
 .leaflet-popup.lf-popup .leaflet-popup-content {
   margin: 12px 14px;
-  font-family: "Noto Serif JP", serif;
+  font-family: var(--font-ui);
   line-height: 1.5;
 }
 .leaflet-popup.lf-popup .leaflet-popup-tip {
-  background: #f4f5f2;
+  background: var(--ui-face);
   box-shadow: none;
 }
 .leaflet-popup.lf-popup a.leaflet-popup-close-button {
-  color: #6b6b63;
+  color: var(--ui-sub);
   padding: 6px 8px 0 0;
 }
 .leaflet-popup.lf-popup a.leaflet-popup-close-button:hover {
-  color: #1a2421;
+  color: var(--ui-ink);
 }
 .lf-pop { max-height: 60vh; overflow-y: auto; }
 .lf-pop p { margin: 0; }
 .lf-pop-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: #1a2421;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ui-ink);
   padding-right: 14px;
 }
 .lf-pop-photos {
@@ -553,44 +551,43 @@ const LIGHTFIELD = {
   display: flex;
   align-items: center;
   margin-top: 6px !important;
-  font-size: 12px;
-  color: #3f4a42;
+  font-size: 13px;
+  color: var(--ui-ink);
 }
 .lf-pop-text {
   margin-top: 6px !important;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
-  color: #2d3a30;
+  color: var(--ui-ink);
 }
-.lf-pop-one { color: #1a2421; }
 /* 見出しの列は一番長い見出し（カーサイドタープ）に合わせる */
 .lf-pop-rows {
   margin: 8px 0 0;
   padding-top: 8px;
-  border-top: 1px solid #dcdcd4;
+  border-top: 1px solid var(--ui-line);
   display: grid;
   grid-template-columns: max-content 1fr;
   column-gap: 12px;
   row-gap: 4px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
 .lf-pop-row { display: contents; }
 .lf-pop-row dt {
-  color: #8a8a80;
+  color: var(--ui-sub);
   white-space: nowrap;
   letter-spacing: 0.02em;
 }
 .lf-pop-row dd {
   margin: 0;
-  color: #2d3a30;
+  color: var(--ui-ink);
   min-width: 0;
 }
 /* 同じ場所の施設（流しとコンセント）の区切り */
 .lf-pop-item + .lf-pop-item {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid #dcdcd4;
+  border-top: 1px solid var(--ui-line);
 }
 
 /* マーカー（DivIcon） */
@@ -620,15 +617,15 @@ const LIGHTFIELD = {
   padding: 0 10px;
   background: #fff;
   cursor: pointer;
-  color: #2d3a30;
+  color: var(--ui-ink);
 }
 .lf-loc-control a:hover { background: #f5f5f5; }
 .lf-loc-icon { display: inline-flex; align-items: center; }
 .lf-loc-text {
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.04em;
   white-space: nowrap;
-  color: #2d3a30;
+  color: var(--ui-ink);
 }
 .lf-loc-err {
   display: none;
@@ -668,20 +665,19 @@ const LIGHTFIELD = {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
 }
 .lf-type-meta {
   margin-left: 8px;
-  font-size: 12px;
-  font-weight: 400;
-  color: #71717a;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-sub);
 }
 .lf-type-text {
   margin-top: 4px;
-  font-size: 13px;
-  line-height: 1.9;
-  color: #52525b;
+  font-size: 14px;
+  line-height: 1.8;
 }
 
 /* ═══ 絞り込み ═══ */
@@ -690,41 +686,40 @@ const LIGHTFIELD = {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 24px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .lf-filter { display: inline-flex; align-items: center; gap: 8px; }
 .lf-filter select {
   font: inherit;
-  padding: 4px 28px 4px 8px;
+  padding: 6px 28px 6px 10px;
   background: transparent;
-  border: 0;
-  border-bottom: 1px solid #a1a1aa;
-  border-radius: 0;
-  color: #27272a;
+  border: 1px solid var(--ui-line-field);
+  border-radius: var(--ui-radius);
+  color: var(--ui-ink);
 }
-.lf-filter-check input { width: 16px; height: 16px; accent-color: #3d7a2a; }
-.lf-count { font-size: 12px; color: #71717a; }
+.lf-filter-check input { width: 16px; height: 16px; accent-color: var(--ui-accent); }
+.lf-count { font-size: 13px; color: var(--ui-sub); }
 
 /* ═══ 区画の表 ═══ */
 .lf-table-scroll {
   overflow-x: auto;
-  border-top: 1px solid #e4e4e7;
-  border-bottom: 1px solid #e4e4e7;
+  border-top: 1px solid var(--ui-line);
+  border-bottom: 1px solid var(--ui-line);
 }
 .lf-table {
   width: 100%;
   min-width: 860px;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 13px;
+  font-size: 14px;
 }
 .lf-table thead th {
-  background: #fafafa;
-  border-bottom: 1px solid #e4e4e7;
+  background: var(--ui-face);
+  border-bottom: 1px solid var(--ui-line);
   padding: 0;
   text-align: left;
-  font-weight: 500;
-  color: #52525b;
+  font-weight: 700;
+  color: var(--ui-ink);
   white-space: nowrap;
 }
 .lf-sort {
@@ -741,19 +736,19 @@ const LIGHTFIELD = {
   border: 0;
   cursor: pointer;
 }
-.lf-sort:hover { color: #18181b; }
-.lf-sort-mark { width: 0.8em; font-size: 10px; color: #a1a1aa; }
-th[aria-sort="ascending"] .lf-sort-mark::after { content: "▲"; color: #3f4a42; }
-th[aria-sort="descending"] .lf-sort-mark::after { content: "▼"; color: #3f4a42; }
+.lf-sort:hover { color: var(--ui-accent); }
+.lf-sort-mark { width: 0.8em; font-size: 10px; color: var(--ui-sub); }
+th[aria-sort="ascending"] .lf-sort-mark::after { content: "▲"; color: var(--ui-accent); }
+th[aria-sort="descending"] .lf-sort-mark::after { content: "▼"; color: var(--ui-accent); }
 .lf-table td,
 .lf-table tbody th {
   padding: 10px 12px;
-  border-bottom: 1px solid #f4f4f5;
+  border-bottom: 1px solid var(--ui-line);
   vertical-align: top;
-  color: #52525b;
+  color: var(--ui-ink);
   white-space: nowrap;
   text-align: left;
-  font-weight: 400;
+  font-weight: 500;
 }
 /* 番号の列は横にずらしても残す（スマホ） */
 .lf-table thead th:first-child,
@@ -762,13 +757,13 @@ th[aria-sort="descending"] .lf-sort-mark::after { content: "▼"; color: #3f4a42
   left: 0;
   z-index: 1;
   background: #fff;
-  box-shadow: 1px 0 0 #f4f4f5;
+  box-shadow: 1px 0 0 var(--ui-line);
 }
-.lf-table thead th:first-child { background: #fafafa; }
-.lf-table tbody th { font-weight: 600; color: #27272a; min-width: 6.5em; }
+.lf-table thead th:first-child { background: var(--ui-face); }
+.lf-table tbody th { font-weight: 700; color: var(--ui-ink); min-width: 6.5em; }
 .lf-row-open { cursor: pointer; }
 .lf-row:hover td,
-.lf-row:hover th { background: #f8f8f6; }
+.lf-row:hover th { background: var(--ui-face); }
 .lf-open {
   display: inline-flex;
   align-items: center;
@@ -784,36 +779,36 @@ th[aria-sort="descending"] .lf-sort-mark::after { content: "▼"; color: #3f4a42
 .lf-chev {
   width: 7px;
   height: 7px;
-  border-right: 1.5px solid #a1a1aa;
-  border-bottom: 1.5px solid #a1a1aa;
+  border-right: 1.5px solid var(--ui-sub);
+  border-bottom: 1.5px solid var(--ui-sub);
   transform: rotate(45deg) translateY(-2px);
   transition: transform 0.15s;
 }
 .lf-open[aria-expanded="true"] .lf-chev { transform: rotate(225deg) translate(-2px, 0); }
-.lf-sub { display: block; font-size: 11px; color: #a1a1aa; }
-.lf-none { color: #d4d4d8; }
+.lf-sub { display: block; font-size: 13px; color: var(--ui-sub); }
+.lf-none { color: var(--ui-line-field); }
 .lf-detail td {
   padding: 0 12px 14px;
   white-space: normal;
-  background: #fafaf8;
+  background: var(--ui-face);
 }
 .lf-detail-inner {
   position: sticky;
   left: 12px;
   max-width: min(46rem, calc(100vw - 3rem));
   padding-top: 10px;
-  font-size: 13px;
-  line-height: 1.9;
-  color: #3f3f46;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--ui-ink);
 }
 .lf-detail-inner p + p { margin-top: 6px; }
-.lf-detail-k { color: #71717a; }
+.lf-detail-k { color: var(--ui-sub); }
 /* 閉じた行・絞り込みで外れた区画。hidden 属性は使わない（AIおいらの本文の取り出しが捨てるため） */
 .lf-closed,
 .lf-site.lf-out { display: none; }
 .lf-site { scroll-margin-top: calc(var(--header-height) + 16px); }
 .lf-site.lf-flash td,
-.lf-site.lf-flash th { background: #f1f5e9; }
+.lf-site.lf-flash th { background: var(--ui-face-soft); }
 
 @media (prefers-reduced-motion: reduce) {
   .lf-chev { transition: none; }
@@ -947,7 +942,7 @@ th[aria-sort="descending"] .lf-sort-mark::after { content: "▼"; color: #3f4a42
       var firstFix = true;
 
       var SVG_NORMAL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"'
-        + ' stroke="#2d3a30" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        + ' stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
         + '<circle cx="12" cy="12" r="4"/>'
         + '<line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/>'
         + '<line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>';

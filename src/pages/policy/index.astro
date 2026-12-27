@@ -1,6 +1,12 @@
 ---
+import bandPhoto from "../../assets/images/lg_reception.jpg";
+import UiBand from "../../components/UiBand.astro";
+import UiIcon from "../../components/UiIcon.astro";
+import UiTabs from "../../components/UiTabs.astro";
 import { RESERVE_URL } from "../../config/nav";
 import PageLayout from "../../layouts/PageLayout.astro";
+
+// 見た目は src/styles/global.css の ui- の部品だけで組む（docs/spec.md §14.5・docs/tone_guide.md §12）。色はここに書かない
 ---
 
 <PageLayout title="ご利用のルール | 里山パークおいらの森" description="おいらの森の利用規約・プライバシーポリシー・キャンセルポリシーをまとめました。初めてのご利用前にご確認ください。" lastUpdated="2026年12月">
@@ -19,333 +25,335 @@ import PageLayout from "../../layouts/PageLayout.astro";
     })} />
   </Fragment>
 
-  {/* ページ見出し */}
-  <div class="mb-10 border-b border-zinc-200 pb-8">
-    <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">Policy</p>
-    <h1 class="mt-3 text-3xl font-semibold text-zinc-800 md:text-4xl">ご利用のルール</h1>
-    <p class="mt-4 max-w-2xl text-base leading-loose text-zinc-600">
-      里山パークおいらの森をご利用いただくにあたり、以下の規約をお読みください。
-      ご予約・ご入場をもって同意いただいたものとみなします。
-    </p>
-    <nav class="mt-6 flex flex-wrap gap-3 text-sm">
-      {[
-        { href: "#checkin", label: "チェックイン・アウト" },
-        { href: "#cancel", label: "キャンセル" },
-        { href: "#lost-and-found", label: "お忘れ物" },
-        { href: "#rules", label: "禁止事項" },
-        { href: "#terms", label: "利用規約（条文）" },
-        { href: "#privacy", label: "プライバシーポリシー" },
-        { href: "#tokushoho", label: "特商法表記" },
-      ].map((item) => (
-        <a
-          href={item.href}
-          class="rounded-full border border-zinc-300 px-4 py-1.5 text-zinc-600 transition hover:border-zinc-500 hover:text-zinc-800"
-        >
-          {item.label}
-        </a>
-      ))}
-    </nav>
+  <UiBand slot="band" src={bandPhoto} en="Policy" title="ご利用のルール" />
+
+  {/* 紹介の文。どのタブでも出す */}
+  <p class="ui-measure mt-5 md:mt-7">
+    里山パークおいらの森をご利用いただくにあたり、以下の規約をお読みください。
+    ご予約・ご入場をもって同意いただいたものとみなします。
+  </p>
+
+  {/* 節の切り替え。JS が無ければ全部の節が出て、ふつうのページ内リンクとして動く */}
+  <div class="mt-3 md:mt-5">
+  <UiTabs
+    label="このページの目次"
+    tabs={[
+      { panel: "checkin", href: "#checkin", label: ["チェックイン・", "アウト"], icon: "clock" },
+      { panel: "cancel", href: "#cancel", label: "キャンセル", icon: "calendar" },
+      { panel: "lost-and-found", href: "#lost-and-found", label: "お忘れ物", icon: "bag" },
+      { panel: "rules", href: "#rules", label: "禁止事項", icon: "ban" },
+      { panel: "terms", href: "#terms", label: ["利用規約", "（条文）"], icon: "document" },
+      { panel: "privacy", href: "#privacy", label: ["プライバシー", "ポリシー"], icon: "shield" },
+      { panel: "tokushoho", href: "#tokushoho", label: "特商法表記", icon: "scale" },
+    ]}
+  >
+    {/* ── 前半：ゲスト向け（です・ます調） ── */}
+
+    {/* チェックイン・チェックアウト */}
+    <div data-ui-panel="checkin">
+      <section id="checkin" class="mb-12 scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="clock" /><span>チェックイン・チェックアウト</span></h2>
+        <dl class="ui-rows mt-5">
+          {[
+            { label: "チェックイン", value: "12:00〜17:00。17:00を過ぎた場合、入場をお断りする場合があります。遅れる場合は必ず事前にご連絡ください。" },
+            { label: "チェックアウト", value: "翌12:00。ライトフォレスト・ディープフォレスト共通です。" },
+            { label: "アーリーチェックイン", value: "アーリーチェックインは無料です。サイトの空き状況によりますが、9時からご利用いただけます。アーリーチェックインご希望の方は、ご予約の際に到着予定時刻を12時より前にしてください。前日の夕方に、ポータルとメールでアーリーチェックインの可否をお知らせします。" },
+            { label: "チェックアウト延長（ライトフォレスト）", value: "ライトフォレストは、次のご予約が入っていない場合に限り、17:00まで延長できます。延長料金は1サイトあたり、コンパクトサイトは¥1,000（繁忙期は¥1,500）、スタンダード以上のサイトは¥1,500（繁忙期は¥2,500）です。ご滞在中にポータルからお申し込みいただけます。チェックアウト日の12:00までにお申し込みください。日帰りは18:00までのご利用です。" },
+            { label: "チェックアウト延長（ディープフォレスト）", value: "エリアに余裕がある場合に限り、17:00まで（日没が早い時期は日没まで）無料で滞在可能です。12:00前までにお申し出ください。" },
+            { label: "年間パスポートをお持ちの方", value: "ライトフォレストは18:00まで、ディープフォレストは17:00まで（日没が早い時期は日没まで）、追加料金なしで延長できます。" },
+          ].map((item) => (
+            <div>
+              <dt>{item.label}</dt>
+              <dd class="ui-measure">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </div>
+
+    {/* キャンセル */}
+    <div data-ui-panel="cancel">
+      <section id="cancel" class="mb-12 scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="calendar" /><span>キャンセルについて</span></h2>
+        <dl class="ui-rows mt-5">
+          {[
+            { label: "公式予約のキャンセル（当日を含む）", value: "無料です。" },
+            { label: "公式予約の無断キャンセル", value: "連絡なく来場されない場合、ご予約料金の100%をキャンセル料として申し受けます。" },
+            { label: "楽天トラベルキャンプ・なっぷのご予約", value: "それぞれの予約サイトのキャンセル規定によります。" },
+            { label: "当施設都合による中止", value: "天災・悪天候・施設トラブル等による中止の場合、キャンセル料は発生しません。" },
+          ].map((item) => (
+            <div>
+              <dt>{item.label}</dt>
+              <dd class="ui-measure">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </div>
+
+    {/* お忘れ物 */}
+    <div data-ui-panel="lost-and-found">
+      <section id="lost-and-found" class="mb-12 scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="bag" /><span>お忘れ物について</span></h2>
+        <dl class="ui-rows mt-5">
+          {[
+            { label: "保管期間", value: "場内で見つかった忘れ物は3ヶ月間保管します。期限を過ぎたものは処分します。" },
+            { label: "ご連絡方法", value: "お問い合わせフォームまたはお電話でご連絡ください。ご宿泊日・サイト名・お忘れ物の内容をお知らせいただければ保管状況をお調べします。" },
+            { label: "返送", value: "返送をご希望の場合は着払いでお送りします。送料はご負担ください。" },
+            { label: "個別のご連絡", value: "プライバシー配慮のため、当施設からお客様に個別にご連絡することはありません。お心当たりのある方はお早めにお問い合わせください。" },
+            { label: "食品・飲料等", value: "衛生上問題があるものは当日中に処分します。あらかじめご了承ください。" },
+          ].map((item) => (
+            <div>
+              <dt>{item.label}</dt>
+              <dd class="ui-measure">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </div>
+
+    {/* 禁止事項 */}
+    <div data-ui-panel="rules">
+      <section id="rules" class="mb-12 scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="ban" /><span>禁止事項</span></h2>
+        <p class="ui-measure mt-3">
+          各フィールドの禁止事項・ルールは利用案内に定めています。ご利用前に必ずご確認ください。
+        </p>
+        <div class="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+          <a href="/light-guide/#rules" class="ui-a">
+            ライトフォレスト 利用案内 →
+          </a>
+          <a href="/deep-guide/#rules" class="ui-a">
+            ディープフォレスト 利用案内 →
+          </a>
+        </div>
+
+        {/* 法令違反 */}
+        <div class="ui-measure mt-6 border-l-[3px] border-[color:var(--ui-caution)] pl-4">
+          <p class="font-bold">法令違反行為について</p>
+          <p class="mt-1">
+            樹木の損傷・廃棄物の不法投棄・その他法令に抵触する行為が確認された場合、
+            直ちに退場いただき、必要に応じて警察へ通報します。
+          </p>
+        </div>
+      </section>
+    </div>
+
+    {/* ── 後半：条文調 ── */}
+    <div data-ui-panel="terms">
+      <section id="terms" class="mb-12 scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="document" /><span>利用規約</span></h2>
+        <p class="ui-sub mt-2">最終更新：2026年4月</p>
+
+        <div class="mt-5">
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">第1条（適用）</h3>
+            <p class="ui-measure mt-2">
+              本規約は、里山パークおいらの森（以下「当施設」）が提供するキャンプ場の利用に関する条件を定めるものです。
+              ご予約・ご入場をもって本規約に同意いただいたものとみなします。
+            </p>
+          </div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">第2条（予約・キャンセル）</h3>
+            <p class="ui-measure mt-2">
+              予約は当施設指定の予約システムを通じて行うものとします。
+              公式サイトからの予約のキャンセル料は、当日のキャンセルを含め発生しないものとします。ただし、連絡なく来場されない無断キャンセルの場合、ご予約料金の100%をキャンセル料として申し受けるものとします。
+              外部の予約サイトからの予約のキャンセル料は、各予約サイトの規定によるものとします。
+              天災・悪天候その他当施設の都合による中止の場合、キャンセル料は発生しないものとします。
+            </p>
+          </div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">第3条（禁止事項）</h3>
+            <p class="ui-measure mt-2">
+              利用者は各フィールドの利用案内に定める禁止事項・ルールを遵守するものとします。
+              違反が確認された場合、当施設は利用者に対して退場を求めることができるものとします。
+              なお、樹木の損傷・廃棄物の不法投棄その他法令に抵触する行為に対しては、
+              退場および捜査機関への通報を行うものとします。
+            </p>
+          </div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">第4条（免責）</h3>
+            <p class="ui-measure mt-2">
+              当施設の瑕疵によるものを除き、場内での事故・怪我・盗難・紛失については利用者の自己責任とします。
+              利用者の行為により第三者または施設に損害が生じた場合、当該利用者が賠償責任を負うものとします。
+            </p>
+          </div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">第5条（ディープフォレストの利用制限）</h3>
+            <p class="ui-measure mt-2">
+              ディープフォレストは18歳以上を対象としたフィールドです。未成年者はご利用になれません。
+              1グループ3名まで（4名以上のグループ利用は不可）とします。
+            </p>
+          </div>
+
+          <div id="terms-6" class="scroll-mt-32 border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">第6条（営業の変更・中止）</h3>
+            <p class="ui-measure mt-2">
+              基本は年中無休ですが、ご予約がない日は臨時休業とする場合があります。
+              当日のご来場をお考えの場合は、事前にお電話ください。
+              当日のご予約は、ネット予約の締切まではネットで、締切の後はお電話か現地の受付で承ります。
+              当施設は、天候・施設メンテナンスその他の事由により、予告なく営業内容を変更または中止することができるものとします。
+            </p>
+          </div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">第7条（規約の変更）</h3>
+            <p class="ui-measure mt-2">
+              当施設は必要に応じて本規約を変更できるものとします。変更後の規約は当サイトへの掲載をもって効力を生じるものとします。
+            </p>
+          </div>
+
+        </div>
+      </section>
+    </div>
+
+    {/* プライバシーポリシー */}
+    <div data-ui-panel="privacy">
+      <section id="privacy" class="mb-12 scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="shield" /><span>プライバシーポリシー</span></h2>
+        <p class="ui-sub mt-2">最終更新：2026年10月</p>
+
+        <div class="mt-5">
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">取得する情報</h3>
+            <p class="ui-measure mt-2">
+              当施設はご予約・各種フォームのご利用時に、氏名・メールアドレス・電話番号・ご利用内容・
+              お問い合わせ内容等の情報を取得する場合があります。
+              氏名・住所の提供は任意です。当施設は旅館業法の適用対象外であるため、
+              本人確認書類の提示を法令上求める義務を負いません。
+            </p>
+          </div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">利用目的</h3>
+            <p class="ui-measure mt-2">
+              取得した情報は、予約管理・チェックアウト連絡等の施設運営、
+              お知らせ・重要連絡の送付、およびサービス改善のための統計分析（個人を特定しない形式）の目的にのみ使用します。
+            </p>
+          </div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">第三者提供</h3>
+            <p class="ui-measure mt-2">
+              法令に基づく場合、または利用者本人の同意がある場合を除き、取得した情報を第三者に提供しません。
+            </p>
+          </div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">Google Analytics</h3>
+            <p class="ui-measure mt-2">
+              当サイトはGoogle Analytics 4を使用しています。CookieによりWebサイトの利用状況を収集・分析しています。
+              詳細はGoogleのプライバシーポリシーをご参照ください。
+            </p>
+          </div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">お問い合わせ</h3>
+            <p class="ui-measure mt-2">
+              個人情報の取り扱いに関するご連絡は
+              <a href="/contact/" class="ui-a">お問い合わせフォーム</a>
+              よりお願いします。
+            </p>
+          </div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">運営者</h3>
+            <p class="ui-measure mt-2">
+              里山パークおいらの森<br />
+              栃木県那須烏山市
+            </p>
+          </div>
+
+        </div>
+      </section>
+    </div>
+
+    {/* ── 特定商取引法に基づく表記 ── */}
+    <div data-ui-panel="tokushoho">
+      <section id="tokushoho" class="mb-12 scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="scale" /><span>特定商取引法に基づく表記</span></h2>
+        <p class="ui-sub mt-2">最終更新：2026年11月</p>
+
+        <dl class="ui-rows mt-5 mb-8">
+          {[
+            { label: "販売事業者", value: "株式会社橋本商事" },
+            { label: "運営施設", value: "里山パークおいらの森" },
+            { label: "代表取締役", value: "橋本佳子" },
+            { label: "通信販売業務責任者", value: "橋本佳子" },
+            { label: "所在地", value: "〒321-0525 栃木県那須烏山市福岡1047" },
+            { label: "電話番号", value: "050-3647-1047（受付時間 9:00〜18:00）" },
+            { label: "メールアドレス", value: "oira@oiranomori.jp" },
+            { label: "営業", value: "通年営業" },
+            { label: "URL", value: "https://oiranomori.jp" },
+          ].map((item) => (
+            <div>
+              <dt>{item.label}</dt>
+              <dd>{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">販売価格</h3>
+            <p class="ui-measure mt-2">
+              各宿泊・施設利用プランの予約ページに表示する金額（消費税込）。
+            </p>
+          </div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">価格以外に必要となる料金</h3>
+            <p class="ui-measure mt-2">
+              レンタル品・薪・追加サービス等は現地メニューに従う。ペット同伴は無料。
+            </p>
+          </div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">支払方法・支払時期</h3>
+            <p class="ui-measure mt-2">現地決済（チェックイン時または現地での注文時）／事前決済（ご予約時に予約サイトで）のどちらかです。公式サイト・楽天トラベルキャンプ・なっぷのどこから予約したかによって異なります。</p>
+            <p class="ui-measure mt-3">現地決済は、決済代行サービス Square を通じて以下の決済方法に対応:</p>
+            <ul class="ui-measure mt-2 list-disc space-y-1 pl-5">
+              <li>クレジットカード：Visa / Mastercard / JCB / American Express / Diners Club / Discover / UnionPay</li>
+              <li>電子マネー：交通系IC / iD / QUICPay</li>
+              <li>QRコード決済：PayPay / 楽天ペイ / au PAY / d払い / メルペイ / Alipay+ / WeChat Pay</li>
+              <li>現金</li>
+            </ul>
+          </div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">役務の提供時期</h3>
+            <p class="ui-measure mt-2">
+              予約時に確定したチェックイン日からチェックアウト日まで。
+              チェックイン・チェックアウト時間は<a href="#checkin" class="ui-a">本ページ上部「チェックイン・チェックアウト」</a>をご参照ください。
+            </p>
+          </div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">キャンセル・契約解除</h3>
+            <p class="ui-measure mt-2">
+              <a href="#cancel" class="ui-a">本ページ上部「キャンセルについて」</a>をご参照ください。
+              役務の性質上、サービス提供開始後の返金は不可。
+            </p>
+          </div>
+
+          <div class="border-t border-[color:var(--ui-line)] py-5">
+            <h3 class="ui-h4">申込み方法</h3>
+            <p class="ui-measure mt-2">
+              予約サイト <a href={RESERVE_URL} data-cta="reserve" class="ui-a">ProX</a> からのオンライン予約。
+            </p>
+          </div>
+
+        </div>
+      </section>
+    </div>
+  </UiTabs>
   </div>
-
-  {/* ── 前半：ゲスト向け（です・ます調） ── */}
-
-  {/* チェックイン・チェックアウト */}
-  <section id="checkin" class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">チェックイン・チェックアウト</h2>
-    <dl class="divide-y divide-zinc-100 border-y border-zinc-200 text-sm">
-      {[
-        { label: "チェックイン", value: "12:00〜17:00。17:00を過ぎた場合、入場をお断りする場合があります。遅れる場合は必ず事前にご連絡ください。" },
-        { label: "チェックアウト", value: "翌12:00。ライトフォレスト・ディープフォレスト共通です。" },
-        { label: "アーリーチェックイン", value: "アーリーチェックインは無料です。サイトの空き状況によりますが、9時からご利用いただけます。アーリーチェックインご希望の方は、ご予約の際に到着予定時刻を12時より前にしてください。前日の夕方に、ポータルとメールでアーリーチェックインの可否をお知らせします。" },
-        { label: "チェックアウト延長（ライトフォレスト）", value: "ライトフォレストは、次のご予約が入っていない場合に限り、17:00まで延長できます。延長料金は1サイトあたり、コンパクトサイトは¥1,000（繁忙期は¥1,500）、スタンダード以上のサイトは¥1,500（繁忙期は¥2,500）です。ご滞在中にポータルからお申し込みいただけます。チェックアウト日の12:00までにお申し込みください。日帰りは18:00までのご利用です。" },
-        { label: "チェックアウト延長（ディープフォレスト）", value: "エリアに余裕がある場合に限り、17:00まで（日没が早い時期は日没まで）無料で滞在可能です。12:00前までにお申し出ください。" },
-        { label: "年間パスポートをお持ちの方", value: "ライトフォレストは18:00まで、ディープフォレストは17:00まで（日没が早い時期は日没まで）、追加料金なしで延長できます。" },
-      ].map((item) => (
-        <div class="grid grid-cols-[10rem_1fr] gap-4 py-5 sm:grid-cols-[14rem_1fr]">
-          <dt class="text-zinc-500">{item.label}</dt>
-          <dd class="text-zinc-700">{item.value}</dd>
-        </div>
-      ))}
-    </dl>
-  </section>
-
-  {/* キャンセル */}
-  <section id="cancel" class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">キャンセルについて</h2>
-    <dl class="divide-y divide-zinc-100 border-y border-zinc-200 text-sm">
-      {[
-        { label: "公式予約のキャンセル（当日を含む）", value: "無料です。" },
-        { label: "公式予約の無断キャンセル", value: "連絡なく来場されない場合、ご予約料金の100%をキャンセル料として申し受けます。" },
-        { label: "楽天トラベルキャンプ・なっぷのご予約", value: "それぞれの予約サイトのキャンセル規定によります。" },
-        { label: "当施設都合による中止", value: "天災・悪天候・施設トラブル等による中止の場合、キャンセル料は発生しません。" },
-      ].map((item) => (
-        <div class="grid grid-cols-[10rem_1fr] gap-4 py-5 sm:grid-cols-[14rem_1fr]">
-          <dt class="text-zinc-500">{item.label}</dt>
-          <dd class="text-zinc-700">{item.value}</dd>
-        </div>
-      ))}
-    </dl>
-  </section>
-
-  {/* お忘れ物 */}
-  <section id="lost-and-found" class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">お忘れ物について</h2>
-    <dl class="divide-y divide-zinc-100 border-y border-zinc-200 text-sm">
-      {[
-        { label: "保管期間", value: "場内で見つかった忘れ物は3ヶ月間保管します。期限を過ぎたものは処分します。" },
-        { label: "ご連絡方法", value: "お問い合わせフォームまたはお電話でご連絡ください。ご宿泊日・サイト名・お忘れ物の内容をお知らせいただければ保管状況をお調べします。" },
-        { label: "返送", value: "返送をご希望の場合は着払いでお送りします。送料はご負担ください。" },
-        { label: "個別のご連絡", value: "プライバシー配慮のため、当施設からお客様に個別にご連絡することはありません。お心当たりのある方はお早めにお問い合わせください。" },
-        { label: "食品・飲料等", value: "衛生上問題があるものは当日中に処分します。あらかじめご了承ください。" },
-      ].map((item) => (
-        <div class="grid grid-cols-[10rem_1fr] gap-4 py-5 sm:grid-cols-[14rem_1fr]">
-          <dt class="text-zinc-500">{item.label}</dt>
-          <dd class="text-zinc-700">{item.value}</dd>
-        </div>
-      ))}
-    </dl>
-  </section>
-
-  {/* 禁止事項 */}
-  <section id="rules" class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">禁止事項</h2>
-    <p class="mb-6 text-sm leading-loose text-zinc-600">
-      各フィールドの禁止事項・ルールは利用案内に定めています。ご利用前に必ずご確認ください。
-    </p>
-    <div class="mb-6 flex flex-wrap gap-3 text-sm">
-      <a
-        href="/light-guide/#rules"
-        class="inline-flex items-center gap-2 border-b border-zinc-400 pb-0.5 text-zinc-600 tracking-[0.1em] transition hover:border-zinc-700 hover:text-zinc-800"
-      >
-        ライトフォレスト 利用案内 →
-      </a>
-      <a
-        href="/deep-guide/#rules"
-        class="inline-flex items-center gap-2 border-b border-zinc-400 pb-0.5 text-zinc-600 tracking-[0.1em] transition hover:border-zinc-700 hover:text-zinc-800"
-      >
-        ディープフォレスト 利用案内 →
-      </a>
-    </div>
-
-    {/* 法令違反 */}
-    <div class="border-l-2 border-zinc-700 pl-5">
-      <p class="text-sm font-semibold text-zinc-800">法令違反行為について</p>
-      <p class="mt-2 text-sm leading-loose text-zinc-600">
-        樹木の損傷・廃棄物の不法投棄・その他法令に抵触する行為が確認された場合、
-        直ちに退場いただき、必要に応じて警察へ通報します。
-      </p>
-    </div>
-  </section>
-
-  {/* ── 後半：条文調 ── */}
-  <section id="terms" class="mb-14">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">利用規約</h2>
-    <p class="mb-6 text-xs text-zinc-400">最終更新：2026年4月</p>
-
-    <div class="space-y-8 text-sm leading-loose">
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">第1条（適用）</p>
-        <p class="text-zinc-600">
-          本規約は、里山パークおいらの森（以下「当施設」）が提供するキャンプ場の利用に関する条件を定めるものです。
-          ご予約・ご入場をもって本規約に同意いただいたものとみなします。
-        </p>
-      </div>
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">第2条（予約・キャンセル）</p>
-        <p class="text-zinc-600">
-          予約は当施設指定の予約システムを通じて行うものとします。
-          公式サイトからの予約のキャンセル料は、当日のキャンセルを含め発生しないものとします。ただし、連絡なく来場されない無断キャンセルの場合、ご予約料金の100%をキャンセル料として申し受けるものとします。
-          外部の予約サイトからの予約のキャンセル料は、各予約サイトの規定によるものとします。
-          天災・悪天候その他当施設の都合による中止の場合、キャンセル料は発生しないものとします。
-        </p>
-      </div>
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">第3条（禁止事項）</p>
-        <p class="text-zinc-600">
-          利用者は各フィールドの利用案内に定める禁止事項・ルールを遵守するものとします。
-          違反が確認された場合、当施設は利用者に対して退場を求めることができるものとします。
-          なお、樹木の損傷・廃棄物の不法投棄その他法令に抵触する行為に対しては、
-          退場および捜査機関への通報を行うものとします。
-        </p>
-      </div>
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">第4条（免責）</p>
-        <p class="text-zinc-600">
-          当施設の瑕疵によるものを除き、場内での事故・怪我・盗難・紛失については利用者の自己責任とします。
-          利用者の行為により第三者または施設に損害が生じた場合、当該利用者が賠償責任を負うものとします。
-        </p>
-      </div>
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">第5条（ディープフォレストの利用制限）</p>
-        <p class="text-zinc-600">
-          ディープフォレストは18歳以上を対象としたフィールドです。未成年者はご利用になれません。
-          1グループ3名まで（4名以上のグループ利用は不可）とします。
-        </p>
-      </div>
-
-      <div id="terms-6" class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">第6条（営業の変更・中止）</p>
-        <p class="text-zinc-600">
-          基本は年中無休ですが、ご予約がない日は臨時休業とする場合があります。
-          当日のご来場をお考えの場合は、事前にお電話ください。
-          当日のご予約は、ネット予約の締切まではネットで、締切の後はお電話か現地の受付で承ります。
-          当施設は、天候・施設メンテナンスその他の事由により、予告なく営業内容を変更または中止することができるものとします。
-        </p>
-      </div>
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">第7条（規約の変更）</p>
-        <p class="text-zinc-600">
-          当施設は必要に応じて本規約を変更できるものとします。変更後の規約は当サイトへの掲載をもって効力を生じるものとします。
-        </p>
-      </div>
-
-    </div>
-  </section>
-
-  {/* プライバシーポリシー */}
-  <section id="privacy" class="mb-14">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">プライバシーポリシー</h2>
-    <p class="mb-6 text-xs text-zinc-400">最終更新：2026年10月</p>
-
-    <div class="space-y-8 text-sm leading-loose">
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">取得する情報</p>
-        <p class="text-zinc-600">
-          当施設はご予約・各種フォームのご利用時に、氏名・メールアドレス・電話番号・ご利用内容・
-          お問い合わせ内容等の情報を取得する場合があります。
-          氏名・住所の提供は任意です。当施設は旅館業法の適用対象外であるため、
-          本人確認書類の提示を法令上求める義務を負いません。
-        </p>
-      </div>
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">利用目的</p>
-        <p class="text-zinc-600">
-          取得した情報は、予約管理・チェックアウト連絡等の施設運営、
-          お知らせ・重要連絡の送付、およびサービス改善のための統計分析（個人を特定しない形式）の目的にのみ使用します。
-        </p>
-      </div>
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">第三者提供</p>
-        <p class="text-zinc-600">
-          法令に基づく場合、または利用者本人の同意がある場合を除き、取得した情報を第三者に提供しません。
-        </p>
-      </div>
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">Google Analytics</p>
-        <p class="text-zinc-600">
-          当サイトはGoogle Analytics 4を使用しています。CookieによりWebサイトの利用状況を収集・分析しています。
-          詳細はGoogleのプライバシーポリシーをご参照ください。
-        </p>
-      </div>
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">お問い合わせ</p>
-        <p class="text-zinc-600">
-          個人情報の取り扱いに関するご連絡は
-          <a href="/contact/" class="border-b border-zinc-400 transition hover:border-zinc-700">お問い合わせフォーム</a>
-          よりお願いします。
-        </p>
-      </div>
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">運営者</p>
-        <p class="text-zinc-600">
-          里山パークおいらの森<br />
-          栃木県那須烏山市
-        </p>
-      </div>
-
-    </div>
-  </section>
-
-  {/* ── 特定商取引法に基づく表記 ── */}
-  <hr class="mb-14 border-zinc-300" />
-
-  <section id="tokushoho" class="mb-14">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">特定商取引法に基づく表記</h2>
-    <p class="mb-6 text-xs text-zinc-400">最終更新：2026年11月</p>
-
-    <dl class="mb-10 divide-y divide-zinc-100 border-y border-zinc-200 text-sm">
-      {[
-        { label: "販売事業者", value: "株式会社橋本商事" },
-        { label: "運営施設", value: "里山パークおいらの森" },
-        { label: "代表取締役", value: "橋本佳子" },
-        { label: "通信販売業務責任者", value: "橋本佳子" },
-        { label: "所在地", value: "〒321-0525 栃木県那須烏山市福岡1047" },
-        { label: "電話番号", value: "050-3647-1047（受付時間 9:00〜18:00）" },
-        { label: "メールアドレス", value: "oira@oiranomori.jp" },
-        { label: "営業", value: "通年営業" },
-        { label: "URL", value: "https://oiranomori.jp" },
-      ].map((item) => (
-        <div class="grid grid-cols-[10rem_1fr] gap-4 py-5 sm:grid-cols-[14rem_1fr]">
-          <dt class="text-zinc-500">{item.label}</dt>
-          <dd class="text-zinc-700">{item.value}</dd>
-        </div>
-      ))}
-    </dl>
-
-    <div class="space-y-8 text-sm leading-loose">
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">販売価格</p>
-        <p class="text-zinc-600">
-          各宿泊・施設利用プランの予約ページに表示する金額（消費税込）。
-        </p>
-      </div>
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">価格以外に必要となる料金</p>
-        <p class="text-zinc-600">
-          レンタル品・薪・追加サービス等は現地メニューに従う。ペット同伴は無料。
-        </p>
-      </div>
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">支払方法・支払時期</p>
-        <p class="text-zinc-600">現地決済（チェックイン時または現地での注文時）／事前決済（ご予約時に予約サイトで）のどちらかです。公式サイト・楽天トラベルキャンプ・なっぷのどこから予約したかによって異なります。</p>
-        <p class="mt-3 text-zinc-600">現地決済は、決済代行サービス Square を通じて以下の決済方法に対応:</p>
-        <ul class="mt-2 space-y-1 list-disc pl-5 text-zinc-600">
-          <li>クレジットカード：Visa / Mastercard / JCB / American Express / Diners Club / Discover / UnionPay</li>
-          <li>電子マネー：交通系IC / iD / QUICPay</li>
-          <li>QRコード決済：PayPay / 楽天ペイ / au PAY / d払い / メルペイ / Alipay+ / WeChat Pay</li>
-          <li>現金</li>
-        </ul>
-      </div>
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">役務の提供時期</p>
-        <p class="text-zinc-600">
-          予約時に確定したチェックイン日からチェックアウト日まで。
-          チェックイン・チェックアウト時間は<a href="#checkin" class="border-b border-zinc-400 transition hover:border-zinc-700">本ページ上部「チェックイン・チェックアウト」</a>をご参照ください。
-        </p>
-      </div>
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">キャンセル・契約解除</p>
-        <p class="text-zinc-600">
-          <a href="#cancel" class="border-b border-zinc-400 transition hover:border-zinc-700">本ページ上部「キャンセルについて」</a>をご参照ください。
-          役務の性質上、サービス提供開始後の返金は不可。
-        </p>
-      </div>
-
-      <div class="border-t border-zinc-200 pt-6">
-        <p class="mb-3 font-semibold text-zinc-800">申込み方法</p>
-        <p class="text-zinc-600">
-          予約サイト <a href={RESERVE_URL} data-cta="reserve" class="border-b border-zinc-400 transition hover:border-zinc-700">ProX</a> からのオンライン予約。
-        </p>
-      </div>
-
-    </div>
-  </section>
 
 </PageLayout>

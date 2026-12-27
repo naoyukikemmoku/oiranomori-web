@@ -1,5 +1,10 @@
 ﻿---
+import lightguideField from "../../assets/images/lightguide_field.jpg";
+import UiBand from "../../components/UiBand.astro";
+import UiIcon from "../../components/UiIcon.astro";
+import UiTabs from "../../components/UiTabs.astro";
 import PageLayout from "../../layouts/PageLayout.astro";
+import type { UiIconName } from "../../lib/uiIcons";
 
 type FaqItem = {
 	id: string;
@@ -8,143 +13,153 @@ type FaqItem = {
 	ldName?: string;
 	/** 構造化データの text。箇条書き・改行で区切った連絡先など、本文から作ると読みにくいときだけ。 */
 	ldText?: string;
-	/** 答えの HTML（静的に出力する。リンクだけの段落 class="mt-2 text-sm" は構造化データに入れない）。 */
+	/** 答えの HTML（静的に出力する。リンクだけの段落 class="mt-2" は構造化データに入れない）。 */
 	body: string;
 };
-type FaqCategory = { id: string; label: string; heading: string; note?: string; items: FaqItem[] };
+type FaqCategory = {
+	id: string;
+	/** タブの名前。配列は、折り返してよい所で区切ったもの */
+	label: string | string[];
+	icon: UiIconName;
+	heading: string;
+	note?: string;
+	items: FaqItem[];
+};
 
 // カテゴリと Q の並びは「お客さんが先に知りたい順」。全 Q は静的 HTML に出し、
-// タブの切り替えは CSS（JS が data-faq-tabs を付けたときだけ他のカテゴリを隠す）。
+// カテゴリの切り替えは UiTabs（JS が動いているときだけ、選んでいないカテゴリを隠す）。
 const categories: FaqCategory[] = [
 	{
 		id: "reservation",
-		label: "予約・キャンセル",
+		label: ["予約・", "キャンセル"],
+		icon: "calendar",
 		heading: "予約・キャンセル・支払い",
 		items: [
 			{
 				id: "book",
 				q: "予約はどこからできますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   当HPの予約ボタンからご予約いただけます。楽天トラベルキャンプ、なっぷからもご予約いただけます。同じ日程・人数・サイトなら、公式予約が最安です。会員登録をしなくても予約できます。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/reservation-guide/" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">詳しくは予約ガイドへ →</a>
+<p class="mt-2">
+  <a href="/reservation-guide/" class="ui-a">詳しくは予約ガイドへ →</a>
 </p>
-<p class="mt-2 text-sm">
-  <a href="/reservation-guide/#member" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">会員登録のメリットを見る →</a>
+<p class="mt-2">
+  <a href="/reservation-guide/#member" class="ui-a">会員登録のメリットを見る →</a>
 </p>`,
 			},
 			{
 				id: "payment",
 				q: "支払い方法は？ キャッシュレス決済は使えますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   お支払い方法は、公式サイト・楽天トラベルキャンプ・なっぷのどこから予約したかによって異なります。現地でのお支払いには、クレジットカード、電子マネー（交通系IC・iD・QUICPay）、QRコード決済（PayPay・楽天ペイ・au PAY・d払い・メルペイ 等）、現金が使えます。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/policy/" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">対応ブランドの詳細（特定商取引法表記）→</a>
+<p class="mt-2">
+  <a href="/policy/" class="ui-a">対応ブランドの詳細（特定商取引法表記）→</a>
 </p>`,
 			},
 			{
 				id: "same-day",
 				q: "当日予約はできますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   できます。ネット予約の締切はプランごとに異なり、オートサイトは当日16:00までです。締切の後は、お電話か現地の受付で承ります。空き状況によっては入れないこともあるので、来る前にお電話いただくと確実です。お電話・受付での当日料金は、ネット予約の料金と異なります。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/reservation-guide/#deadline" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">プランごとの締切を見る →</a>
+<p class="mt-2">
+  <a href="/reservation-guide/#deadline" class="ui-a">プランごとの締切を見る →</a>
 </p>
-<p class="mt-2 text-sm text-zinc-600">
-  TEL: <a href="tel:05036471047" class="underline underline-offset-2 transition hover:text-zinc-900">050-3647-1047</a>
+<p class="ui-measure mt-2">
+  TEL: <a href="tel:05036471047" class="ui-a">050-3647-1047</a>
 </p>
-<p class="mt-2 text-sm">
-  <a href="/policy/#terms-6" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">臨時休業と当日のご予約について（利用規約 第6条）→</a>
+<p class="mt-2">
+  <a href="/policy/#terms-6" class="ui-a">臨時休業と当日のご予約について（利用規約 第6条）→</a>
 </p>`,
 			},
 			{
 				id: "cancel",
 				q: "キャンセルしたい。",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   公式サイトでご予約の方は、予約完了メールのリンクからキャンセルできます。会員の方は、マイページからも手続きできます。お電話は不要です。
 </p>
-<p class="mt-3 text-sm leading-loose text-zinc-600">
+<p class="ui-measure mt-3">
   公式予約は、当日のキャンセルも無料です。連絡なく来場されない無断キャンセルのみ、ご予約料金の100%を申し受けます。
 </p>
-<p class="mt-3 text-sm leading-loose text-zinc-600">
+<p class="ui-measure mt-3">
   楽天トラベルキャンプとなっぷのご予約は、それぞれの画面で手続きします。キャンセル料も、それぞれの規定によります。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/reservation-guide/#change" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">キャンセルのやり方を見る →</a>
+<p class="mt-2">
+  <a href="/reservation-guide/#change" class="ui-a">キャンセルのやり方を見る →</a>
 </p>`,
 			},
 			{
 				id: "change",
 				q: "予約の内容を変更したい。",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   人数の変更は、当日、現地の受付で精算します。日程・車の台数・サイトの数を変えるときの手順は、予約ガイドにまとめています。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/reservation-guide/#change" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">詳しくは予約ガイドへ →</a>
+<p class="mt-2">
+  <a href="/reservation-guide/#change" class="ui-a">詳しくは予約ガイドへ →</a>
 </p>`,
 			},
 			{
 				id: "wrong-date",
 				q: "予約日を間違えた。",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   気づいた時点で、予約完了メールに記載のリンク、または会員の方はマイページから、正しい日程に変更してください。オンラインの操作期限を過ぎていて手続きできない場合のみ、お電話かメールでご連絡ください。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/reservation-guide/#change" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">日程の変更のしかたを見る →</a>
+<p class="mt-2">
+  <a href="/reservation-guide/#change" class="ui-a">日程の変更のしかたを見る →</a>
 </p>`,
 			},
 			{
 				id: "group",
 				q: "団体・撮影・貸し切りは可能ですか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
-  撮影・ロケは、<a href="/media/#location" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">メディア掲載・ロケ地のページ</a>をご覧のうえ、お問い合わせください。団体での貸し切りは、<a href="/sites/group/#charter" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">グループ・貸し切りのページ</a>をご覧ください。
+				body: `<p class="ui-measure mt-3">
+  撮影・ロケは、<a href="/media/#location" class="ui-a">メディア掲載・ロケ地のページ</a>をご覧のうえ、お問い合わせください。団体での貸し切りは、<a href="/sites/group/#charter" class="ui-a">グループ・貸し切りのページ</a>をご覧ください。
 </p>`,
 			},
 		],
 	},
 	{
 		id: "checkin",
-		label: "チェックイン・アウト",
+		label: ["チェックイン", "・アウト"],
+		icon: "clock",
 		heading: "チェックイン・チェックアウト",
 		items: [
 			{
 				id: "times",
 				q: "チェックイン・チェックアウトの時間は？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   チェックイン 12:00〜17:00 / チェックアウト 12:00 です。ライトフォレストは、17:00を過ぎた場合、入場をお断りする場合があります。ディープフォレストは灯りのない森なので、明るいうちに設営を終えられるよう、17:00までに入場してください。遅れる場合は必ず事前にご連絡ください。
 </p>`,
 			},
 			{
 				id: "early-checkin",
 				q: "アーリーチェックインはできますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   アーリーチェックインは無料です。サイトの空き状況によりますが、9時からご利用いただけます。アーリーチェックインご希望の方は、ご予約の際に到着予定時刻を12時より前にしてください。前日の夕方に、ポータルとメールでアーリーチェックインの可否をお知らせします。
 </p>`,
 			},
 			{
 				id: "going-out",
 				q: "チェックイン後の外出はできますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
-  ライトフォレストは<strong class="text-zinc-800">6:00〜18:00</strong>、ディープフォレストは<strong class="text-zinc-800">日没</strong>まで、自由に出入りいただけます。門限は、ライトフォレストは18:00、ディープフォレストは日没です。門限以降は車の移動ができません（ディープフォレストは日没以降、ひろばへの車両乗り入れ・車の移動・エンジン始動・ヘッドライトの点灯ができません）。お風呂や買い物は早めにお願いします。
+				body: `<p class="ui-measure mt-3">
+  ライトフォレストは<strong>6:00〜18:00</strong>、ディープフォレストは<strong>日没</strong>まで、自由に出入りいただけます。門限は、ライトフォレストは18:00、ディープフォレストは日没です。門限以降は車の移動ができません（ディープフォレストは日没以降、ひろばへの車両乗り入れ・車の移動・エンジン始動・ヘッドライトの点灯ができません）。お風呂や買い物は早めにお願いします。
 </p>`,
 			},
 			{
 				id: "early-checkout",
 				q: "早朝にチェックアウトしたい。",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   チェックアウトは、ライトフォレスト・ディープフォレストとも6:00からです。6:00前のチェックアウトはできません。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/portal-guide/#stage-4" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">ポータルページの使い方 →</a>
+<p class="mt-2">
+  <a href="/portal-guide/#stage-4" class="ui-a">ポータルページの使い方 →</a>
 </p>`,
 			},
 			{
 				id: "daycamp-extend",
 				q: "チェックアウトを延長したい。",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   ライトフォレストは、次のご予約が入っていない場合に限り、17:00まで延長できます。延長料金は1サイトあたり、コンパクトサイトは¥1,000（繁忙期は¥1,500）、スタンダード以上のサイトは¥1,500（繁忙期は¥2,500）です。ご滞在中にポータルからお申し込みいただけます。チェックアウト日の12:00までにお申し込みください。お支払いは、クレジットカード・Apple Pay・Google Pay ならポータルページからそのままお支払いいただけます。電子マネー（交通系IC・iD・QUICPay）・QRコード決済（PayPay など）・現金は、受付でお支払いいただけます。延長は、お支払いが済んだ時点で確定します。ポータルページで申し込めないご予約は、受付で承ります。ディープフォレストは、空きがある場合に限り、17:00まで（日没が早い時期は日没まで）無料で延長できます。年間パスポートをお持ちの方は、ライトフォレストは18:00まで、ディープフォレストは17:00まで（日没が早い時期は日没まで）、追加料金なしで延長できます。日帰りは18:00までのご利用です。
 </p>`,
 			},
@@ -152,45 +167,46 @@ const categories: FaqCategory[] = [
 	},
 	{
 		id: "site-selection",
-		label: "初めての方・サイト選び",
+		label: ["初めての方・", "サイト選び"],
+		icon: "tent",
 		heading: "初めての方・サイト選び",
 		items: [
 			{
 				id: "first-time",
 				q: "キャンプが初めてですが大丈夫ですか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   大丈夫です。ライトフォレストの隣接地にはおいら家族が住んでいて、初心者・女性・ファミリーも安心してご利用いただけます。売店で薪・炭などの販売や、焚き火台などキャンプ道具のレンタルもあります（食材のみご持参ください）。まずはオートサイト（車横付け可）がおすすめです。
 </p>`,
 			},
 			{
 				id: "which-site",
 				q: "どのサイトを選んだらよいかわからない。",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">ざっくりの目安は以下の通りです。</p>
-<ul class="mt-3 space-y-2 text-sm leading-loose text-zinc-600">
-  <li class="flex items-start gap-2"><span class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-zinc-400"></span><span><strong class="text-zinc-800">ファミリー・グループ（4人以上・車あり）</strong> → ライトフォレストのスタンダードA・ラージA・グランドA</span></li>
-  <li class="flex items-start gap-2"><span class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-zinc-400"></span><span><strong class="text-zinc-800">カップル・2〜3人</strong> → ライトフォレストのコンパクトA・スタンダードA</span></li>
-  <li class="flex items-start gap-2"><span class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-zinc-400"></span><span><strong class="text-zinc-800">ソロで静かに過ごしたい</strong> → ライトフォレストのコンパクトK・コンパクトA</span></li>
-  <li class="flex items-start gap-2"><span class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-zinc-400"></span><span><strong class="text-zinc-800">ソロで野営感を求める方</strong> → ライトフォレストのコンパクトW（K41〜K49・直火OK）またはサイトC</span></li>
-  <li class="flex items-start gap-2"><span class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-zinc-400"></span><span><strong class="text-zinc-800">愛犬と一緒に</strong> → ライトフォレストは全サイト犬連れOK。柵の中でノーリードにしたいなら<a href="/sites/dogrun/" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">貸切ドッグランサイト</a>（1日1組限定）</span></li>
-  <li class="flex items-start gap-2"><span class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-zinc-400"></span><span><strong class="text-zinc-800">車を持たない</strong> → 電車キャンパー歓迎プラン（送迎無料）</span></li>
-  <li class="flex items-start gap-2"><span class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-zinc-400"></span><span><strong class="text-zinc-800">ブッシュクラフト・上級者・静寂重視</strong> → ディープフォレスト（18歳以上限定）</span></li>
+				body: `<p class="ui-measure mt-3">ざっくりの目安は以下の通りです。</p>
+<ul class="ui-measure mt-3 list-disc space-y-2 pl-5">
+  <li><span><strong>ファミリー・グループ（4人以上・車あり）</strong> → ライトフォレストのスタンダードA・ラージA・グランドA</span></li>
+  <li><span><strong>カップル・2〜3人</strong> → ライトフォレストのコンパクトA・スタンダードA</span></li>
+  <li><span><strong>ソロで静かに過ごしたい</strong> → ライトフォレストのコンパクトK・コンパクトA</span></li>
+  <li><span><strong>ソロで野営感を求める方</strong> → ライトフォレストのコンパクトW（K41〜K49・直火OK）またはサイトC</span></li>
+  <li><span><strong>愛犬と一緒に</strong> → ライトフォレストは全サイト犬連れOK。柵の中でノーリードにしたいなら<a href="/sites/dogrun/" class="ui-a">貸切ドッグランサイト</a>（1日1組限定）</span></li>
+  <li><span><strong>車を持たない</strong> → 電車キャンパー歓迎プラン（送迎無料）</span></li>
+  <li><span><strong>ブッシュクラフト・上級者・静寂重視</strong> → ディープフォレスト（18歳以上限定）</span></li>
 </ul>
-<p class="mt-3 text-sm text-zinc-600">迷う場合はお電話でご相談ください。</p>
-<p class="mt-2 text-sm">
-  <a href="/light-guide/" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">ライトフォレスト利用案内</a>
-  <span class="mx-1 text-zinc-400">／</span>
-  <a href="/deep-guide/" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">ディープフォレスト利用案内</a>
+<p class="ui-measure mt-3">迷う場合はお電話でご相談ください。</p>
+<p class="mt-2">
+  <a href="/light-guide/" class="ui-a">ライトフォレスト利用案内</a>
+  <span class="mx-1">／</span>
+  <a href="/deep-guide/" class="ui-a">ディープフォレスト利用案内</a>
 </p>`,
 			},
 			{
 				id: "no-gear",
 				q: "手ぶらキャンプはできますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">可能です（食材のみご持参ください）。</p>`,
+				body: `<p class="ui-measure mt-3">可能です（食材のみご持参ください）。</p>`,
 			},
 			{
 				id: "staff",
 				q: "管理人はいますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   ライトフォレストの隣接地に、おいら家族が住んでいます。ディープフォレストは無人管理で、受付はライトフォレストで行います。
 </p>`,
 			},
@@ -198,31 +214,32 @@ const categories: FaqCategory[] = [
 	},
 	{
 		id: "light-forest",
-		label: "ライトフォレスト",
+		label: ["ライト", "フォレスト"],
+		icon: "sun",
 		heading: "ライトフォレスト",
 		items: [
 			{
 				id: "light-field",
 				q: "ライトフォレストはどんなフィールドですか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   コナラ・クヌギの明るい落葉広葉樹林に囲まれたキャンプサイト。管理人家族が隣接地に住んでいて、初心者・女性・ファミリーも安心です。敷地18,000坪・収容約120人。栃木県那須烏山市にあります。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/light-guide/" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">ライトフォレスト利用案内 →</a>
+<p class="mt-2">
+  <a href="/light-guide/" class="ui-a">ライトフォレスト利用案内 →</a>
 </p>`,
 			},
 			{
 				id: "light-sites",
 				q: "どんなサイトがありますか？",
 				ldName: "ライトフォレストにはどんなサイトがありますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   車を横付けできるオートサイト（コンパクトA・スタンダードA・ラージA・グランドA）、車を近くに停めて使う区画サイト（コンパクトW・コンパクトK・スタンダードK）、ドッグランサイトがあります。
 </p>`,
 			},
 			{
 				id: "light-fire",
 				q: "ライトフォレストで直火はできますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   直火エリアで可能です。サイトCとコンパクトW（K41〜K49）が直火エリア、オートサイトは焚き火台使用となります。
 </p>`,
 			},
@@ -230,47 +247,48 @@ const categories: FaqCategory[] = [
 	},
 	{
 		id: "deep-forest",
-		label: "ディープフォレスト",
+		label: ["ディープ", "フォレスト"],
+		icon: "forest",
 		heading: "ディープフォレスト",
 		items: [
 			{
 				id: "deep-field",
 				q: "ディープフォレストはどんなフィールドですか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   樹齢80年のスギ・ヒノキの針葉樹林、敷地14,000坪（東京ドームほぼ同サイズ）。野営・ブッシュクラフト・静寂を求める上級者向けフィールドです。ライトフォレストから車で約7分。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/deep-guide/" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">ディープフォレスト利用案内 →</a>
+<p class="mt-2">
+  <a href="/deep-guide/" class="ui-a">ディープフォレスト利用案内 →</a>
 </p>`,
 			},
 			{
 				id: "deep-who",
 				q: "誰でも利用できますか？",
 				ldName: "ディープフォレストは誰でも利用できますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
-  <strong class="text-zinc-800">18歳以上限定</strong>です。1グループ3名まで（4名以上のグループ利用は不可）。入場時に年齢確認書類（免許証・パスポート等）のご提示が必要です。未成年の方はいかなる理由でも入場できません。
+				body: `<p class="ui-measure mt-3">
+  <strong>18歳以上限定</strong>です。1グループ3名まで（4名以上のグループ利用は不可）。入場時に年齢確認書類（免許証・パスポート等）のご提示が必要です。未成年の方はいかなる理由でも入場できません。
 </p>`,
 			},
 			{
 				id: "deep-facilities",
 				q: "設備は？",
 				ldName: "ディープフォレストの設備は？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
-  <strong class="text-zinc-800">仮設トイレのみ。水道・電源・売店はありません</strong>。自己完結型のフィールドです。飲料水・必要物資はライトフォレストで調達してください。
+				body: `<p class="ui-measure mt-3">
+  <strong>仮設トイレのみ。水道・電源・売店はありません</strong>。自己完結型のフィールドです。飲料水・必要物資はライトフォレストで調達してください。
 </p>`,
 			},
 			{
 				id: "deep-location",
 				q: "場所はどこですか？",
 				ldName: "ディープフォレストの場所はどこですか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   場所は非公開です。ライトフォレストの受付で案内を受けた後、現地へ移動していただきます。
 </p>`,
 			},
 			{
 				id: "deep-fire",
 				q: "ディープフォレストで直火はできますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   直火エリアで可能です。立木の枯れ枝・積んである丸太の使用は厳禁です。<br />
   灰はご自身で持ち帰ってください（ディープに灰捨て場はありません）。灰を入れて運べる入れ物（火消し壺・灰入れバケツ・袋など）をお持ちください。お持ちでない方は、受付で灰入れバケツをレンタルできます（1泊500円）。
 </p>`,
@@ -280,32 +298,33 @@ const categories: FaqCategory[] = [
 	{
 		id: "facilities",
 		label: "設備・売店",
+		icon: "water",
 		heading: "設備・売店",
-		note: `<p class="mb-5 text-sm leading-loose text-zinc-500">
-  設備とルールの全体は<a href="/light-guide/" class="underline underline-offset-4 text-[color:var(--light-accent)] transition hover:opacity-80">ライトフォレスト 利用案内</a>にまとめています。
+		note: `<p class="ui-sub mt-2">
+  設備とルールの全体は<a href="/light-guide/" class="ui-a">ライトフォレスト 利用案内</a>にまとめています。
 </p>`,
 		items: [
 			{
 				id: "toilet",
 				q: "トイレは？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   ライトフォレストは水洗・洋式の新築トイレ（男女各2室）があります。ディープフォレストは仮設トイレのみです。
 </p>`,
 			},
 			{
 				id: "shower",
 				q: "シャワーはありますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
-  <strong class="text-zinc-800">ありません</strong>。車で10分以内の範囲に日帰り温泉が複数あるため、そちらをご利用ください。
+				body: `<p class="ui-measure mt-3">
+  <strong>ありません</strong>。車で10分以内の範囲に日帰り温泉が複数あるため、そちらをご利用ください。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/map/?view=bath" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">周辺案内へ →</a>
+<p class="mt-2">
+  <a href="/map/?view=bath" class="ui-a">周辺案内へ →</a>
 </p>`,
 			},
 			{
 				id: "water",
 				q: "水道・洗い場はありますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   ライトフォレストに2か所（うち給湯器付き1か所）あります。すべて水道水（飲用可）です。<br />
   洗剤・油・残飯は流さないでください。ディープフォレストに水道・洗い場はありません。
 </p>`,
@@ -313,56 +332,56 @@ const categories: FaqCategory[] = [
 			{
 				id: "power",
 				q: "AC電源は使えますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   AC電源は有料オプション・要予約でご利用いただけます。消費電力600Wまで（ブレーカーが落ちた場合はセルフ復旧）。AC電源を予約した方は、電源のある区画の中から、当日着いた順に選べます。
 </p>
-<p class="mt-2 text-sm leading-loose text-zinc-600">
+<p class="ui-measure mt-2">
   対応サイト：1・2・3・4・17・20・32・33・34・35・36番／サイトE／ドッグランサイト
 </p>
-<p class="mt-2 text-sm leading-loose text-zinc-600">
+<p class="ui-measure mt-2">
   上記以外のサイト（サイトA・Bなど）も、ご相談いただければ対応できる場合があります。<br />
   事前にお問い合わせいただくか、当日ご相談ください。
 </p>
-<p class="mt-2 text-sm leading-loose text-zinc-600">
+<p class="ui-measure mt-2">
   ディープフォレストにAC電源はありません。
 </p>`,
 			},
 			{
 				id: "wifi",
 				q: "Wi-Fi・携帯電波は？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   ライトフォレストでは無料Wi-Fiが利用可能です。コンパクトW（K41〜K49）・サイトA・サイトBはエリア外です。
 </p>
-<p class="mt-2 text-sm leading-loose text-zinc-600">
+<p class="ui-measure mt-2">
   携帯電波は、ライトフォレストではドコモ・au・ソフトバンクとも問題なく入ります。<br />
   ディープフォレストは、広場周辺でauは問題なし、ドコモ・ソフトバンクはやや弱め。山のテン場は3社とも入ります。<br />
   楽天モバイルは、ライトフォレストもディープフォレストも全域で圏外です。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/portal-guide/#no-phone" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">スマートフォンが使えないとき →</a>
+<p class="mt-2">
+  <a href="/portal-guide/#no-phone" class="ui-a">スマートフォンが使えないとき →</a>
 </p>`,
 			},
 			{
 				id: "shop-hours",
 				q: "売店の営業時間は？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">9:00〜17:30（季節延長営業あり）。セルフレジは 6:00〜21:00 に営業します（ご滞在中のお客様と会員の方）。</p>`,
+				body: `<p class="ui-measure mt-3">9:00〜17:30（季節延長営業あり）。セルフレジは 6:00〜21:00 に営業します（ご滞在中のお客様と会員の方）。</p>`,
 			},
 			{
 				id: "shop-items",
 				q: "何が買えますか？",
 				ldName: "売店では何が買えますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   生ビール・缶ビール・ソフトドリンク・薪・炭など。焚き火台はレンタルがあります。食材の販売はありません。ログスプリッターは貸し出しています（受付で使う場合は無料、サイトに持っていく場合は¥500）。
 </p>`,
 			},
 			{
 				id: "firewood",
 				q: "薪は買えますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   はい。おいらが自家生産した薪を割安で販売しています。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/firewood/" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">おいらの薪 →</a>
+<p class="mt-2">
+  <a href="/firewood/" class="ui-a">おいらの薪 →</a>
 </p>`,
 			},
 		],
@@ -370,33 +389,34 @@ const categories: FaqCategory[] = [
 	{
 		id: "rules",
 		label: "場内のルール",
+		icon: "list",
 		heading: "場内のルール",
 		items: [
 			{
 				id: "pets",
 				q: "ペットは連れて来られますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   ライトフォレストは全サイト犬連れで利用できます。犬の頭数・大きさ・犬種の制限はなく、料金はかかりません。ライトフォレストのドッグランサイトはノーリードOK、その他のサイトはリード必須です。ふんの処理・管理は飼い主の責任でお願いします。ディープフォレストもペット可です（運用はライトフォレストと同じ・リード必須）。
 </p>`,
 			},
 			{
 				id: "bbq",
 				q: "BBQはできますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   できます。ライトフォレストは全サイトで焚き火台使用可。直火は直火エリアで可能です。食材はお持ち込みください。
 </p>`,
 			},
 			{
 				id: "fireworks",
 				q: "花火はできますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
-  <strong class="text-zinc-800">打ち上げ花火は両フィールドとも禁止</strong>です。手持ち花火はできます。
+				body: `<p class="ui-measure mt-3">
+  <strong>打ち上げ花火は両フィールドとも禁止</strong>です。手持ち花火はできます。
 </p>`,
 			},
 			{
 				id: "trash",
 				q: "ゴミは捨てられますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   灰以外はすべてお持ち帰りください。灰はライトフォレストの灰捨て場の黒ペール缶に蓋をして入れてください。<br />
   ディープフォレストに灰捨て場はありません。灰はご自身で持ち帰り、ライトフォレストの灰捨て場の黒ペール缶へ入れてください。
 </p>`,
@@ -404,15 +424,15 @@ const categories: FaqCategory[] = [
 			{
 				id: "light-rules",
 				q: "ライトフォレストの禁止事項は？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   スピーカー・アイドリング・打ち上げ花火・発電機・21時以降の談笑・楽器の演奏・深夜早朝のバトニングは禁止です。
 </p>`,
 			},
 			{
 				id: "generator",
 				q: "発電機は使えますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
-  <strong class="text-zinc-800">両フィールドとも使用禁止</strong>です。
+				body: `<p class="ui-measure mt-3">
+  <strong>両フィールドとも使用禁止</strong>です。
 </p>`,
 			},
 		],
@@ -420,40 +440,41 @@ const categories: FaqCategory[] = [
 	{
 		id: "access",
 		label: "アクセス",
+		icon: "car",
 		heading: "アクセス・周辺",
 		items: [
 			{
 				id: "location",
 				q: "場所はどこですか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   栃木県那須烏山市、東京から車で約2時間です。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/access/" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">アクセスページ →</a>
+<p class="mt-2">
+  <a href="/access/" class="ui-a">アクセスページ →</a>
 </p>`,
 			},
 			{
 				id: "car-navi",
 				q: "おいらの森がカーナビに出てこない。",
 				ldText: "カーナビでは、施設名「おいらの森」か電話番号（050-3647-1047）で調べてください。住所で調べると、別の場所に案内されます。カーナビで出てこないときは、Google マップなどの地図アプリで「おいらの森」と調べてください。ディープフォレストは場所非公開のため、ライトフォレストで受付後に現地案内します。それでも到達できない場合はお電話ください。",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">カーナビでは、施設名「おいらの森」か電話番号（050-3647-1047）で調べてください。住所で調べると、別の場所に案内されます。カーナビで出てこないときは、Google マップなどの地図アプリで「おいらの森」と調べてください。</p>
-<p class="mt-3 text-sm leading-loose text-zinc-600">ディープフォレストは場所非公開のため、ライトフォレストで受付後に現地案内します。</p>
-<p class="mt-3 text-sm text-zinc-600">それでも到達できない場合はお電話ください。</p>`,
+				body: `<p class="ui-measure mt-3">カーナビでは、施設名「おいらの森」か電話番号（050-3647-1047）で調べてください。住所で調べると、別の場所に案内されます。カーナビで出てこないときは、Google マップなどの地図アプリで「おいらの森」と調べてください。</p>
+<p class="ui-measure mt-3">ディープフォレストは場所非公開のため、ライトフォレストで受付後に現地案内します。</p>
+<p class="ui-measure mt-3">それでも到達できない場合はお電話ください。</p>`,
 			},
 			{
 				id: "train",
 				q: "電車で行けますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
-  JR烏山線「鴻野山駅」が最寄りです。電車キャンパー向けに駅送迎があります。送迎をご希望の場合は、必ず「電車キャンパー歓迎プラン」でお申し込みください。対応時刻は<a href="/access/#train" class="underline underline-offset-2 transition hover:text-zinc-900">アクセスページ</a>をご覧ください。
+				body: `<p class="ui-measure mt-3">
+  JR烏山線「鴻野山駅」が最寄りです。電車キャンパー向けに駅送迎があります。送迎をご希望の場合は、必ず「電車キャンパー歓迎プラン」でお申し込みください。対応時刻は<a href="/access/#train" class="ui-a">アクセスページ</a>をご覧ください。
 </p>
-<p class="mt-2 text-sm leading-loose text-zinc-600">
+<p class="ui-measure mt-2">
   烏山線は路線メンテナンスのため運休する場合があり、代替輸送はありません。お越しの際は運行状況をご確認ください。
 </p>`,
 			},
 			{
 				id: "large-vehicle",
 				q: "大型車・トレーラーで利用できますか？ バリアフリーに対応していますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   全長6mまでは問題なく入れます。それより長い車やトレーラーは、事前にご確認ください。<br />
   バリアフリーには対応していません（段差・未舗装路があります）。
 </p>`,
@@ -461,59 +482,60 @@ const categories: FaqCategory[] = [
 			{
 				id: "onsen",
 				q: "周辺の温泉は？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">車で10分以内に複数の日帰り温泉があります。</p>
-<p class="mt-2 text-sm">
-  <a href="/map/?view=bath" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">周辺案内 →</a>
+				body: `<p class="ui-measure mt-3">車で10分以内に複数の日帰り温泉があります。</p>
+<p class="mt-2">
+  <a href="/map/?view=bath" class="ui-a">周辺案内 →</a>
 </p>`,
 			},
 		],
 	},
 	{
 		id: "season",
-		label: "天気・季節・営業日",
+		label: ["天気・季節・", "営業日"],
+		icon: "cloud",
 		heading: "天気・季節・営業日",
 		items: [
 			{
 				id: "rain",
 				q: "雨でも営業していますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   基本的に営業します。
 </p>`,
 			},
 			{
 				id: "snow",
 				q: "冬は雪が積もりますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   「那須」とつくので雪が多いと思われがちですが、目安は「東京で積もったら、ここも積もる」くらいです。2024〜25年の冬は8cm、2025〜26年の冬は10cmほど積もりましたが、どちらもお昼には溶けました。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/seasons/#winter" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">冬の森の様子を見る →</a>
+<p class="mt-2">
+  <a href="/seasons/#winter" class="ui-a">冬の森の様子を見る →</a>
 </p>`,
 			},
 			{
 				id: "studless",
 				q: "スタッドレスタイヤは必要ですか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   ふだんは必要ありません。栃木県は冬も空気が乾いていて、雪が降らなければ道路が凍ることはありません。おいらもノーマルタイヤです。
 </p>`,
 			},
 			{
 				id: "snow-day",
 				q: "雪の日も営業していますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   いつもどおり営業しています。電車キャンパー歓迎プランの駅送迎も、電車が動いていればお迎えにあがります。キャンセルの決まりも変わりません。
 </p>`,
 			},
 			{
 				id: "closed-days",
 				q: "臨時休業はありますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   基本は年中無休ですが、ご予約がない日は臨時休業とする場合があります。<br />
   当日のご来場をお考えの場合は、事前にお電話ください。<br />
   当日のご予約は、ネット予約の締切まではネットで、締切の後はお電話か現地の受付で承ります。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/policy/#terms-6" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">臨時休業と当日のご予約について（利用規約 第6条）→</a>
+<p class="mt-2">
+  <a href="/policy/#terms-6" class="ui-a">臨時休業と当日のご予約について（利用規約 第6条）→</a>
 </p>`,
 			},
 		],
@@ -521,100 +543,102 @@ const categories: FaqCategory[] = [
 	{
 		id: "nature",
 		label: "自然・生き物",
+		icon: "leaf",
 		heading: "自然・生き物",
 		items: [
 			{
 				id: "bear",
 				q: "熊（クマ）は出ますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   おいらの森は、宅地化が進んだ地域に残された里山で、クマの生息域ではありません。生息域の日光・那須・八溝から続く森はなく、距離も離れています。周りには大きな国道や川があり、クマが渡ってこられるところは限られています。
 </p>
-<p class="mt-2 text-sm leading-loose text-zinc-600">
+<p class="ui-measure mt-2">
   絶対に出ないとは言えませんが、ほかの地域よりもクマの出没はずっと少ない場所です。那須烏山市内で目撃があったのは森が続いている地域で、おいらの森からは離れています。近くで目撃があれば市のLINEで知らせが届くので、管理人はそれを見て警戒しています。
 </p>
-<p class="mt-2 text-sm leading-loose text-zinc-600">
+<p class="ui-measure mt-2">
   ニホンジカもいないため、シカについて回るヤマビルもいません。野犬もいません。危険な動物の少ない里山です。
 </p>`,
 			},
 			{
 				id: "hornet",
 				q: "スズメバチは？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   います。森では当たり前の存在です。見つけ次第こちらで巣を駆除していますが、飛んでいるのを見かけたら、払ったり大きな音を立てたりせず、静かに距離を取ってください。黒い服や甘い匂いに寄る性質があります。
 </p>`,
 			},
 			{
 				id: "snake",
 				q: "蛇はいますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   います。森の中では当たり前の存在です。見かけても慌てず、距離を取って行動してください。
 </p>`,
 			},
 			{
 				id: "boar",
 				q: "イノシシは出ますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   山にはいますが、キャンプサイトまで出てくることはほとんどありません。
 </p>`,
 			},
 			{
 				id: "insects",
 				q: "虫はいますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   います。森ならではの昆虫に出会えるのが魅力のひとつです。昆虫採集もOKですが、持ち帰りはご自身で飼育できる範囲までにしてください。
 </p>`,
 			},
 			{
 				id: "food",
 				q: "食料の管理で気をつけることは？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   ノラネコがいるので、食料は夜のうちにクーラーボックスや車へしまってください。日中はカラスが食料を漁ることがあります。テーブルに出したままにしないのが確実です。
 </p>`,
 			},
 			{
 				id: "flying-squirrel",
 				q: "夜、何かがギャーギャー鳴いています。",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   ムササビです。夜行性で、木から木へ滑空します。危険はありません。森に泊まっている実感がいちばん湧く声かもしれません。
 </p>`,
 			},
 			{
 				id: "squirrel",
 				q: "会えたらうれしい動物は？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
+				body: `<p class="ui-measure mt-3">
   ニホンリスです。見かけたらラッキーだと思ってください。
 </p>`,
 			},
 			{
 				id: "firefly",
 				q: "蛍は見られますか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
-  見られます。ライトフォレストの谷で<strong class="text-zinc-800">6月頃</strong>にゲンジボタルが飛びます。
+				body: `<p class="ui-measure mt-3">
+  見られます。ライトフォレストの谷で<strong>6月頃</strong>にゲンジボタルが飛びます。
 </p>
-<p class="mt-2 text-sm">
-  <a href="/seasons/#summer" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">ホタルが見られる時期を見る →</a>
+<p class="mt-2">
+  <a href="/seasons/#summer" class="ui-a">ホタルが見られる時期を見る →</a>
 </p>`,
 			},
 		],
 	},
 	{
 		id: "others",
-		label: "忘れ物・問い合わせ",
+		label: ["忘れ物・", "問い合わせ"],
+		icon: "chat",
 		heading: "忘れ物・問い合わせ",
 		items: [
 			{
 				id: "lost-item",
 				q: "キャンプ場に忘れ物をしてしまいました。どうすればいいですか？",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
-  <a href="/contact/" class="underline underline-offset-2 transition hover:text-zinc-900">お問い合わせフォーム</a>またはお電話でご連絡ください。
-  場内で見つかった忘れ物は<strong class="text-zinc-800">3ヶ月間保管</strong>しています。
+				body: `<p class="ui-measure mt-3">
+  <a href="/contact/" class="ui-a">お問い合わせフォーム</a>またはお電話でご連絡ください。
+  場内で見つかった忘れ物は<strong>3ヶ月間保管</strong>しています。
   ご宿泊日・サイト名・お忘れ物の内容をお知らせいただければ保管状況をお調べします。
 </p>
-<p class="mt-2 text-sm leading-loose text-zinc-600">
-  返送をご希望の場合は<strong class="text-zinc-800">着払い</strong>でお送りします。
+<p class="ui-measure mt-2">
+  返送をご希望の場合は<strong>着払い</strong>でお送りします。
   3ヶ月を過ぎたものは処分しますので、お早めにご連絡ください。
 </p>
-<p class="mt-2 text-sm leading-loose text-zinc-600">
+<p class="ui-measure mt-2">
   ※こちらから個別にご連絡することはありません（プライバシー配慮のため）。<br />
   ※食品・飲料など衛生上問題があるものは当日中に処分します。
 </p>`,
@@ -623,25 +647,28 @@ const categories: FaqCategory[] = [
 				id: "contact",
 				q: "問い合わせ先は？",
 				ldText: "TEL: 050-3647-1047 / Mail: oira@oiranomori.jp / お問い合わせフォーム: https://oiranomori.jp/contact/",
-				body: `<p class="mt-3 text-sm leading-loose text-zinc-600">
-  TEL: <a href="tel:05036471047" class="underline underline-offset-2 transition hover:text-zinc-900">050-3647-1047</a><br />
-  Mail: <a href="mailto:oira@oiranomori.jp" class="underline underline-offset-2 transition hover:text-zinc-900">oira@oiranomori.jp</a>
+				body: `<p class="ui-measure mt-3">
+  TEL: <a href="tel:05036471047" class="ui-a">050-3647-1047</a><br />
+  Mail: <a href="mailto:oira@oiranomori.jp" class="ui-a">oira@oiranomori.jp</a>
 </p>
-<p class="mt-2 text-sm">
-  <a href="/contact/" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">お問い合わせフォーム →</a>
+<p class="mt-2">
+  <a href="/contact/" class="ui-a">お問い合わせフォーム →</a>
 </p>`,
 			},
 		],
 	},
 ];
 
-// 旧カテゴリのアンカー（他ページ・外部からの /faq/#〜）を新しいカテゴリへ
+// 旧カテゴリのアンカー（他ページ・外部からの /faq/#〜）を新しいカテゴリへ。その id の空の要素を、新しいカテゴリの節の中に置く
 const aliases: Record<string, string> = { "facility-rules": "facilities", shop: "facilities" };
+
+// タブで出し分けているとき、その節はタブのすぐ下に来るので、節の区切りの線と余白を外す（JS が無く全部の節が並ぶときは残す）
+const firstInTab = "[[data-ui-tabs-on]_&]:mt-0 [[data-ui-tabs-on]_&]:border-t-0 [[data-ui-tabs-on]_&]:pt-0";
 
 // 構造化データの text：本文からタグを外す（リンクだけの段落は除く）
 const toText = (html: string) =>
 	html
-		.replace(/<p class="mt-2 text-sm">[\s\S]*?<\/p>/g, "")
+		.replace(/<p class="mt-2">[\s\S]*?<\/p>/g, "")
 		.replace(/<br\s*\/?>/g, "")
 		.replace(/<[^>]+>/g, "")
 		.replace(/\s*\n\s*/g, "")
@@ -670,236 +697,63 @@ const ldItems = categories
     "mainEntity": ldItems,
   })} />
 
-  {/* ページヘッダー */}
-  <div class="mb-10 border-b border-zinc-200 pb-8">
-    <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">FAQ</p>
-    <h1 class="mt-3 text-3xl font-semibold text-zinc-800 md:text-4xl">よくある質問（FAQ）</h1>
-    <p class="mt-4 max-w-2xl text-base leading-loose text-zinc-600">
-      ご利用前に寄せられることの多いご質問をまとめました。
-      より詳しい内容は各ページへのリンクをご確認ください。
-    </p>
-  </div>
+  {/* 見た目は global.css の ui- の部品で組む（docs/spec.md §14.5）。色と大きさはここに書かない */}
+  <UiBand slot="band" src={lightguideField} en="FAQ" title="よくある質問（FAQ）" />
 
-  <div class="faq-root" data-faq-root data-aliases={JSON.stringify(aliases)}>
-    {/* カテゴリのバー（見出しの下に出て、スクロールしても上に残る。JS が動くときだけ使う）。
-        スマホでは画面の端まで広げる（左右の -mx-4・px-4 は PageLayout の main の余白と同じ 16px） */}
-    <nav class="faq-bar sticky top-0 z-40 -mx-4 mb-8 border-b border-zinc-200 bg-white/95 px-4 backdrop-blur sm:mx-0 sm:px-0" aria-label="カテゴリ" data-faq-bar>
-      <button
-        type="button"
-        class="flex w-full items-center gap-2 py-2.5 text-left text-sm text-zinc-800"
-        aria-expanded="false"
-        aria-controls="faq-bar-list"
-        data-faq-bar-toggle
-      >
-        <span class="text-xs tracking-[0.2em] text-zinc-400">FAQ</span>
-        <span data-faq-bar-label>{categories[0].label}</span>
-        <span class="faq-bar-caret text-xs text-zinc-500" aria-hidden="true">▼</span>
-        <span class="sr-only">カテゴリを選ぶ</span>
-      </button>
-      <ul id="faq-bar-list" class="absolute inset-x-0 top-full border-b border-zinc-200 bg-white/95 pb-3 px-4 backdrop-blur sm:px-0" hidden data-faq-bar-list>
-        {categories.map((cat) => (
-          <li>
-            <a
-              href={`#${cat.id}`}
-              class="faq-tab block border-l-2 border-transparent py-2 pl-3 text-sm text-zinc-500 transition hover:text-zinc-800"
-              data-faq-tab={cat.id}
-            >
-              {cat.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
+  <p class="ui-measure mt-5 mb-3 md:mt-7 md:mb-5">
+    ご利用前に寄せられることの多いご質問をまとめました。
+    より詳しい内容は各ページへのリンクをご確認ください。
+  </p>
 
+  {/* 分野ごとの切り替え。# 付きの URL（分野の id・質問の id・旧い分野の id）で来たら、その分野を開く。
+      タブが11あり、UiTabs の決まりどおりスマホで6列にすると名前が隣にはみ出すので、スマホだけ4列にする */}
+  <div class="max-md:[&_.ui-entries]:grid-cols-4">
+  <UiTabs
+    label="カテゴリ"
+    tabs={categories.map((cat) => ({ panel: cat.id, href: `#${cat.id}`, label: cat.label, icon: cat.icon }))}
+  >
     {categories.map((cat) => (
-      <section id={cat.id} class="faq-panel mb-14 scroll-mt-16" data-faq-panel={cat.id}>
-        <h2 class="mb-5 text-xl font-semibold text-zinc-800">{cat.heading}</h2>
-        {cat.note && <Fragment set:html={cat.note} />}
-        <div class="divide-y divide-zinc-100 border-y border-zinc-200">
-          {cat.items.map((it) => (
-            <div id={it.id} class="scroll-mt-16 py-6">
-              <p class="font-semibold text-zinc-800">Q. {it.q}</p>
-              <Fragment set:html={it.body} />
-            </div>
-          ))}
-        </div>
-      </section>
+      <div data-ui-panel={cat.id}>
+        <section id={cat.id} class={`ui-section ${firstInTab}`}>
+          {Object.entries(aliases).filter(([, to]) => to === cat.id).map(([from]) => <div id={from}></div>)}
+          <h2 class="ui-h2"><UiIcon name={cat.icon} /><span>{cat.heading}</span></h2>
+          {cat.note && <Fragment set:html={cat.note} />}
+          <div class="mt-4">
+            {cat.items.map((it) => (
+              <div id={it.id} class="scroll-mt-32 border-t border-[color:var(--ui-line)] py-5">
+                <h3 class="ui-h4">Q. {it.q}</h3>
+                <Fragment set:html={it.body} />
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
     ))}
+  </UiTabs>
   </div>
 
-  {/* CTA */}
-  <div class="mt-12 bg-[color:var(--forest-100)] px-8 py-10 text-center">
-    <p class="text-sm text-zinc-500">ご不明な点は</p>
-    <p class="mt-2 text-xl font-semibold text-zinc-800">お気軽にお問い合わせください</p>
-    <p class="mt-3 text-sm leading-loose text-zinc-600">
+  {/* お問い合わせ。どの分野でも出す */}
+  <section class="ui-section mb-10">
+    <p class="ui-sub">ご不明な点は</p>
+    <p class="ui-h3">お気軽にお問い合わせください</p>
+    <p class="mt-2">
       電話・メール・フォームで受け付けています。
     </p>
-    <div class="mt-6 flex flex-wrap justify-center gap-3">
+    <div class="ui-btns mt-4">
       <a
         href="/contact/"
-        class="inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-8 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]"
+        class="ui-btn-line"
       >
         お問い合わせフォーム
       </a>
+    </div>
+    <p class="mt-4">
       <a
         href="tel:05036471047"
-        class="inline-flex items-center justify-center rounded-full border border-zinc-400 px-8 py-3 text-sm text-zinc-700 transition hover:border-zinc-600"
+        class="ui-tel"
       >
-        050-3647-1047
+        <UiIcon name="phone" />050-3647-1047
       </a>
-    </div>
-  </div>
-
-<style is:global>
-  /* JS が動いているときだけ、選んだカテゴリ以外を隠す（静的 HTML には全 Q を出したまま） */
-  [data-faq-root][data-faq-tabs] .faq-panel:not(.is-active) {
-    display: none;
-  }
-  /* JS が無いときはバーを出さない（全 Q を順に読める） */
-  [data-faq-root]:not([data-faq-tabs]) .faq-bar {
-    display: none;
-  }
-  .faq-bar {
-    transition: top 0.3s;
-  }
-  .faq-bar .faq-tab.is-active {
-    border-left-color: var(--light-accent);
-    color: #27272a;
-  }
-  .faq-bar-caret {
-    display: inline-block;
-    transition: transform 0.2s;
-  }
-  .faq-bar [aria-expanded="true"] .faq-bar-caret {
-    transform: rotate(180deg);
-  }
-  #faq-bar-list {
-    max-height: calc(100vh - 8rem);
-    overflow-y: auto;
-  }
-</style>
-
-<script is:inline>
-  (function () {
-    var root = document.querySelector("[data-faq-root]");
-    if (!root) return;
-    var aliases = JSON.parse(root.getAttribute("data-aliases") || "{}");
-    var panels = Array.prototype.slice.call(root.querySelectorAll("[data-faq-panel]"));
-    var tabs = Array.prototype.slice.call(root.querySelectorAll("[data-faq-tab]"));
-    var bar = root.querySelector("[data-faq-bar]");
-    var toggle = bar && bar.querySelector("[data-faq-bar-toggle]");
-    var list = bar && bar.querySelector("[data-faq-bar-list]");
-    var label = bar && bar.querySelector("[data-faq-bar-label]");
-
-    function show(catId) {
-      panels.forEach(function (p) { p.classList.toggle("is-active", p.getAttribute("data-faq-panel") === catId); });
-      tabs.forEach(function (t) {
-        var on = t.getAttribute("data-faq-tab") === catId;
-        t.classList.toggle("is-active", on);
-        if (on) {
-          t.setAttribute("aria-current", "true");
-          if (label) label.textContent = t.textContent.trim();
-        }
-        else t.removeAttribute("aria-current");
-      });
-    }
-
-    // #〜 から、開くカテゴリと移る先を決める（カテゴリの id・旧カテゴリの id・Q の id）
-    function resolve(hash) {
-      var id = decodeURIComponent((hash || "").replace(/^#/, ""));
-      if (!id) return null;
-      if (aliases[id]) id = aliases[id];
-      var el = document.getElementById(id);
-      if (!el || !root.contains(el)) return null;
-      var panel = el.closest("[data-faq-panel]");
-      if (!panel) return null;
-      return { cat: panel.getAttribute("data-faq-panel"), target: panel === el ? null : el };
-    }
-
-    // 固定のヘッダーは、下へスクロールすると隠れ、上へ戻すと出る（Header.astro）。
-    // 出ている間はバーをヘッダーの下に付ける（重なってバーが隠れないように）。
-    var header = document.getElementById("site-header");
-    function headerShown() { return !!header && !header.classList.contains("is-hidden"); }
-    function syncTop() { if (bar) bar.style.top = headerShown() ? header.offsetHeight + "px" : "0px"; }
-    if (header && bar) {
-      syncTop();
-      new MutationObserver(syncTop).observe(header, { attributes: true, attributeFilter: ["class"] });
-      // ヘッダーは画面幅で1段／2段に変わる（高さが変わる）
-      window.addEventListener("resize", syncTop);
-    }
-
-    function setOpen(open) {
-      if (!toggle || !list) return;
-      toggle.setAttribute("aria-expanded", open ? "true" : "false");
-      list.hidden = !open;
-    }
-
-    // バーの高さ（開いた一覧は含めない）
-    function barH() { return bar ? bar.offsetHeight : 0; }
-
-    // FAQ の範囲を過ぎて（バーが上へ流れて）いったら、開いた一覧を閉じる
-    var ticking = false;
-    window.addEventListener("scroll", function () {
-      if (ticking || !toggle || toggle.getAttribute("aria-expanded") !== "true") return;
-      ticking = true;
-      requestAnimationFrame(function () {
-        ticking = false;
-        var top = parseFloat(bar.style.top) || 0;
-        if (root.getBoundingClientRect().bottom <= top + barH() + 40) setOpen(false);
-      });
-    }, { passive: true });
-
-    // el の上端を、バー（とヘッダーが出るならヘッダー）の下に合わせる。
-    // カテゴリ自体なら、バーを上端に（バーと見出しが続けて見える）。
-    function scrollToEl(el, isPanel) {
-      var top = el.getBoundingClientRect().top + window.scrollY;
-      var y = isPanel ? top : top - barH() - 8;
-      // 上へ戻るとき・上の方（160px 以内）ではヘッダーが出る
-      var headerH = header && (y < window.scrollY || y <= 160) ? header.offsetHeight : 0;
-      window.scrollTo({ top: Math.max(0, y - headerH) });
-    }
-
-    function apply(hash, fromLoad) {
-      var r = resolve(hash);
-      if (!r) { if (fromLoad) show(panels[0].getAttribute("data-faq-panel")); return; }
-      show(r.cat);
-      // 開いた直後に移る（隠れていた要素は表示後でないと位置が取れない）
-      requestAnimationFrame(function () { scrollToEl(r.target || root, !r.target); });
-    }
-
-    root.setAttribute("data-faq-tabs", "");
-    apply(location.hash, true);
-
-    tabs.forEach(function (t) {
-      t.addEventListener("click", function (e) {
-        e.preventDefault();
-        var catId = t.getAttribute("data-faq-tab");
-        show(catId);
-        history.replaceState(null, "", "#" + catId);
-        setOpen(false);
-        if (toggle) toggle.focus({ preventScroll: true });
-        // バーが上に貼り付いているとき（下へ読み進めた後）だけ、バーと新しいカテゴリの頭へ戻す
-        if (!bar || bar.getBoundingClientRect().top > (parseFloat(bar.style.top) || 0) + 1) return;
-        scrollToEl(root, true);
-      });
-    });
-
-    if (toggle) {
-      toggle.addEventListener("click", function () {
-        setOpen(toggle.getAttribute("aria-expanded") !== "true");
-      });
-    }
-    // 一覧の外をタップ・Esc で閉じる
-    document.addEventListener("click", function (e) {
-      if (bar && !bar.contains(e.target)) setOpen(false);
-    });
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && toggle && toggle.getAttribute("aria-expanded") === "true") {
-        setOpen(false);
-        toggle.focus();
-      }
-    });
-    window.addEventListener("hashchange", function () { apply(location.hash, false); });
-  })();
-</script>
+    </p>
+  </section>
 </PageLayout>

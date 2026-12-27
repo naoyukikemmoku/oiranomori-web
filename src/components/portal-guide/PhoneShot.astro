@@ -42,13 +42,14 @@ const ringStyle = ring
 			{ring && <span class="portal-ring" style={ringStyle} aria-hidden="true"></span>}
 		</div>
 	</div>
-	<figcaption class="mt-2 text-center text-xs leading-relaxed text-zinc-500">{caption}</figcaption>
+	<figcaption class="ui-sub mt-2 text-center">{caption}</figcaption>
 </figure>
 
 <style>
 	.portal-ring {
 		position: absolute;
-		border: 3px solid #488b37;
+		/* 押す所の輪。字の強調と同じ緑（global.css の --ui-accent） */
+		border: 3px solid var(--ui-accent);
 		border-radius: 12px;
 		pointer-events: none;
 	}

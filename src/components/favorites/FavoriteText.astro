@@ -15,16 +15,10 @@ interface Props {
 	/** 版の写真（番号→写真）。紹介文・記録の文・話の原稿のときに渡す */
 	photos?: Map<number, Photo>;
 	class?: string;
-	/** 段落の文字の大きさと色（話の前置きは少し濃く） */
-	pClass?: string;
 }
 
-const {
-	text,
-	photos,
-	class: className = "",
-	pClass = "text-[15px] leading-loose text-zinc-600 md:text-base",
-} = Astro.props;
+// 字の大きさと色は、ページの地（ui-page）のまま
+const { text, photos, class: className = "" } = Astro.props;
 const parts: TextPart[] = photos
 	? textParts(text)
 	: textParagraphs(text).map((lines) => ({ kind: "p", lines }));
@@ -34,7 +28,7 @@ const parts: TextPart[] = photos
   <div class={`space-y-5 ${className}`}>
     {parts.map((p) => {
       if (p.kind === "p")
-        return <p class={pClass}>{p.lines.map((l, i) => <>{i > 0 && <br />}{l}</>)}</p>;
+        return <p>{p.lines.map((l, i) => <>{i > 0 && <br />}{l}</>)}</p>;
       // 版に無い番号はビルドの前に止めている（parseFavorites・resolveStories）
       const photo = photos?.get(p.photoId);
       return photo ? <FavoritePhoto photo={photo} class="py-3" /> : null;

@@ -1,4 +1,6 @@
 ---
+import bandPhoto from "../../assets/images/firewood_bucking1.jpg";
+import UiBand from "../../components/UiBand.astro";
 import FavoritesLayout from "../../layouts/FavoritesLayout.astro";
 import {
 	firstLine,
@@ -21,7 +23,7 @@ const DESC =
 const URL = "https://oiranomori.jp/favorites/";
 
 // 紹介文はナオの原稿。一字も変えない。空行＝段落（<p>）、段落内の改行＝<br />。
-// 「道具を探しに来た人が…」の段落（3行）だけ、薄い背景の枠で目立たせる（HIGHLIGHT_START で始まる段落）。
+// 「道具を探しに来た人が…」の段落（3行）だけ、淡い緑の面で目立たせる（HIGHLIGHT_START で始まる段落）。
 const INTRO = `「それ、どこで買ったの？」
 
 キャンプ場をやっていると、そんなことをよく聞かれる。
@@ -70,8 +72,10 @@ const latest = [
 	.sort()
 	.at(-1) as string;
 
-const bodyClass = "text-[15px] leading-loose text-zinc-600 md:text-base";
-const h2Class = "text-xl font-semibold leading-snug text-zinc-800 md:text-2xl";
+// 見た目は src/styles/global.css の ui- の部品で組む（docs/spec.md §14.5）。色と大きさはここに書かない
+const listClass =
+	"mt-4 divide-y divide-[color:var(--ui-line)] border-y border-[color:var(--ui-line)] sm:grid sm:grid-cols-2 sm:gap-x-12 sm:divide-y-0";
+const rowClass = "sm:border-b sm:border-[color:var(--ui-line)]";
 ---
 
 <FavoritesLayout title={TITLE} description={DESC} lastUpdated={monthLabel(latest)}>
@@ -97,43 +101,36 @@ const h2Class = "text-xl font-semibold leading-snug text-zinc-800 md:text-2xl";
     })} />
   </Fragment>
 
-  <header class="max-w-2xl pt-6 md:pt-12">
-    <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">OIRA'S FAVORITES</p>
-    <h1 class="mt-3 text-3xl font-semibold leading-snug text-zinc-800 md:text-4xl">おいらの愛用品</h1>
-    <p class="mt-6 text-lg leading-relaxed text-zinc-700 md:text-xl">使ってみて、気に入って、手放せなくなったもの。</p>
-  </header>
+  {/* 帯の写真は /firewood/ で使っている山の仕事の写真（愛用品の写真は外から来るので帯に使えない） */}
+  <UiBand slot="band" src={bandPhoto} en="OIRA'S FAVORITES" title="おいらの愛用品" position="50% 42%" />
+
+  <p class="ui-h4 ui-measure">使ってみて、気に入って、手放せなくなったもの。</p>
 
   {/* 紹介文 */}
-  <div class="mt-12 max-w-2xl space-y-5 md:mt-16">
+  <div class="ui-measure mt-6 space-y-5">
     {introParagraphs.map((p) => (
-      p.highlight ? (
-        <p class="my-10 bg-[color:var(--forest-100)] px-6 py-7 text-[15px] leading-loose text-zinc-800 md:px-8 md:text-base">
-          {p.lines.map((l, i) => <>{i > 0 && <br />}{l}</>)}
-        </p>
-      ) : (
-        <p class={bodyClass}>
-          {p.lines.map((l, i) => <>{i > 0 && <br />}{l}</>)}
-        </p>
-      )
+      <p class:list={[p.highlight && "ui-panel"]}>
+        {p.lines.map((l, i) => <>{i > 0 && <br />}{l}</>)}
+      </p>
     ))}
   </div>
 
   {/* おいらの話（話が増えたらカードが増える） */}
   {stories.length > 0 && (
-    <section id="stories" class="mt-16 md:mt-24">
-      <h2 class={h2Class}>おいらの話</h2>
-      <ul class="mt-6 divide-y divide-zinc-200 border-y border-zinc-200 sm:grid sm:grid-cols-2 sm:gap-x-12 sm:divide-y-0">
+    <section id="stories" class="mt-12 scroll-mt-32 md:mt-16">
+      <h2 class="ui-h2">おいらの話</h2>
+      <ul class={listClass}>
         {stories.map((s) => (
-          <li class="sm:border-b sm:border-zinc-200">
+          <li class={rowClass}>
             <a href={`/favorites/${s.slug}/`} class="group block py-6">
               {/* 原稿の中の最初の [写真N] の写真の小さい写し。無ければ今のまま */}
               {s.firstPhoto && (
                 <img src={s.firstPhoto.thumbUrl} alt={s.firstPhoto.alt} width={s.firstPhoto.thumbWidth} height={s.firstPhoto.thumbHeight} loading="lazy" decoding="async" class="mb-4 block h-auto w-full" />
               )}
-              <span class="block text-lg font-semibold leading-snug text-zinc-800 underline decoration-zinc-300 underline-offset-4 transition group-hover:text-[color:var(--light-accent)] group-hover:decoration-[color:var(--light-accent)]">{s.title}</span>
-              <span class="mt-3 block text-sm leading-loose text-zinc-600">{textLines(s.lead).join("")}</span>
-              <span class="mt-3 block text-xs tracking-[0.08em] text-zinc-500">{s.fields.map((f) => f.name).join("・")}　{s.items.length}品</span>
-              <span class="mt-3 inline-block text-sm text-[color:var(--light-accent)] underline underline-offset-4 transition group-hover:opacity-80">
+              <span class="ui-h3 block">{s.title}</span>
+              <span class="mt-2 block">{textLines(s.lead).join("")}</span>
+              <span class="ui-sub mt-2 block">{s.fields.map((f) => f.name).join("・")}　{s.items.length}品</span>
+              <span class="ui-a mt-2 inline-block">
                 話を読む<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
               </span>
             </a>
@@ -144,24 +141,24 @@ const h2Class = "text-xl font-semibold leading-snug text-zinc-800 md:text-2xl";
   )}
 
   {/* 愛用品の一覧（分野の並びは版の fields の順・品の無い分野は出さない） */}
-  <section id="items" class="mt-16 md:mt-24">
-    <h2 class={h2Class}>愛用品の一覧</h2>
+  <section id="items" class="mt-12 scroll-mt-32 md:mt-16">
+    <h2 class="ui-h2">愛用品の一覧</h2>
     {groups.map((g) => (
-      <div class="mt-10">
-        <h3 class="text-base font-semibold text-zinc-700">{g.field.name}</h3>
-        <ul class="mt-3 divide-y divide-zinc-200 border-y border-zinc-200 sm:grid sm:grid-cols-2 sm:gap-x-12 sm:divide-y-0">
+      <div class="mt-8">
+        <h3 class="ui-h3">{g.field.name}</h3>
+        <ul class={listClass}>
           {g.items.map((it) => {
             const line = firstLine(it.introText);
             return (
-              <li class="sm:border-b sm:border-zinc-200">
+              <li class={rowClass}>
                 <a href={`/favorites/${it.id}/`} class="group block py-5">
                   {/* 顔の写真（photo_ids の1つ目）の小さい写し。切り抜かない。無ければ今のまま */}
                   {it.photos[0] && (
                     <img src={it.photos[0].thumbUrl} alt={it.photos[0].alt} width={it.photos[0].thumbWidth} height={it.photos[0].thumbHeight} loading="lazy" decoding="async" class="mb-4 block h-auto w-full" />
                   )}
-                  <span class="block font-semibold leading-snug text-zinc-800 underline decoration-zinc-300 underline-offset-4 transition group-hover:text-[color:var(--light-accent)] group-hover:decoration-[color:var(--light-accent)]">{it.name}</span>
-                  {it.maker && <span class="mt-1.5 block text-xs tracking-[0.06em] text-zinc-500">{it.maker}</span>}
-                  {line && <span class="mt-2 line-clamp-2 text-sm leading-relaxed text-zinc-600">{line}</span>}
+                  <span class="ui-a block font-bold">{it.name}</span>
+                  {it.maker && <span class="ui-sub mt-1 block">{it.maker}</span>}
+                  {line && <span class="mt-2 line-clamp-2">{line}</span>}
                 </a>
               </li>
             );

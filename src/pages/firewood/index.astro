@@ -1,5 +1,7 @@
 ﻿---
 import LpLayout from "../../layouts/LpLayout.astro";
+import UiIcon from "../../components/UiIcon.astro";
+import UiTabs from "../../components/UiTabs.astro";
 import { Picture } from "astro:assets";
 import firewoodNet from "../../assets/images/firewood_net.jpg";
 import firewoodFelling from "../../assets/images/firewood_felling.jpg";
@@ -30,6 +32,13 @@ const firewood = buildFirewood(await loadShopItems(), speciesHand);
 for (const note of firewood.notes) console.warn(`[firewood] ${note}`);
 
 const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
+
+// 頭の写真より下は、標準の形（docs/spec.md §14.5）。色と大きさは global.css の ui- の部品と変数で持つ。
+// 濃い色の地の節は、地と字の色を前のまま残す。本文の枠の中に置いても地だけ画面の端まで届くよう、後ろに同じ色を広げる
+const bleed =
+  "relative isolate before:absolute before:inset-y-0 before:-inset-x-[100vmax] before:-z-10 before:bg-inherit";
+// # で来たとき、節のすぐ上の切り替えタブがヘッダーに隠れない所で止める
+const anchor = "scroll-mt-72 md:scroll-mt-52";
 ---
 
 <LpLayout
@@ -88,310 +97,321 @@ const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
     <a href="#sales" class="lp-scroll">Scroll</a>
   </section>
 
-  <!-- 販売している薪の種類 -->
-  <section id="sales" class="bg-[#f4f4f5] py-20 md:py-28">
-    <div class="mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
-      <p class="text-xs tracking-[0.32em] text-zinc-400">HOW TO BUY</p>
-      <h2 class="mt-4 text-3xl font-semibold text-zinc-800 md:text-4xl">薪の買い方</h2>
-      <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
-        キャンプのスタイルに合わせて、3つの買い方をご用意しています。
-      </p>
+  {/* 頭の写真より下。標準の形（ゴシックの本文・切り替えタブ） */}
+  <div class="ui-page">
+    <div class="mx-auto max-w-6xl px-5 pt-2 md:pt-4 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
+      <UiTabs
+        label="薪の案内"
+        tabs={[
+          { panel: "sales", href: "#sales", label: "薪の買い方", icon: "cart" },
+          { panel: "species", href: "#species", label: "薪の種類", icon: "tree" },
+          { panel: "steps", href: "#steps", label: ["セルフ量り売りの", "手順"], icon: "scale" },
+          { panel: "quality", href: "#quality", label: ["なぜ、おいらの薪は", "よく燃えるのか。"], icon: "flame" },
+          { panel: "process", href: "#process", label: "薪ができるまで", icon: "forest" },
+        ]}
+      >
+        {/* 販売している薪の種類 */}
+        <div data-ui-panel="sales">
+          <section id="sales" class={`pb-2 pt-2 ${anchor}`}>
+            <p class="ui-sub tracking-[0.32em]">HOW TO BUY</p>
+            <h2 class="ui-h2 mt-1">薪の買い方</h2>
+            <p class="ui-sub mt-2">
+              キャンプのスタイルに合わせて、3つの買い方をご用意しています。
+            </p>
 
-      <div class="mt-8 border-l-4 border-[color:var(--light-accent)] pl-5">
-        <p class="text-sm font-semibold text-zinc-700">セルフレジ対応 — 21:00 まで営業します</p>
-        <p class="mt-1 text-sm leading-loose text-zinc-600">
-          受付の売店は 17:30 に営業を終えますが、セルフレジは 6:00〜21:00 に営業します。ご滞在中のお客様はポータルページから、会員の方は会員ページから、スマートフォンでお買い求めいただけます。使い方は、「<a href="/portal-guide/#selfreg" class="underline underline-offset-4 transition hover:text-zinc-800">ポータルページの使い方</a>」でご案内しています。
-        </p>
-      </div>
-
-      <div class="mt-14 divide-y divide-zinc-300 border-y border-zinc-300">
-        {[
-          {
-            no: "01",
-            title: "セルフ量り売り",
-            subtitle: "広葉樹ミックス",
-            prices: firewood.bulk.map((b) => ({ label: b.name, price: b.price })),
-            note: "10kg 未満は10円未満、10kg 以上は100円未満を切り捨てます",
-            desc: "好きな薪を、必要な分だけ。少量からでもご購入いただけます。迷ったらこれが一番のおすすめです。薪棚から自分で選ぶ愉しみを。",
-            img: null,
-          },
-          {
-            no: "02",
-            title: "おいらチョイス",
-            subtitle: "おまかせブレンド",
-            prices: [{ label: null, price: "予約時オプション" }],
-            note: "当日現地での変更も可",
-            desc: "予約のときに、オプションで希望の重さを入れた方だけが選べます。薪の好みや、使う焚き火台・薪ストーブを聞いたうえで、おいらが選んで用意します。",
-            img: null,
-          },
-          {
-            no: "03",
-            title: "樹種別ネット売り",
-            subtitle: "パッキング済み",
-            prices: [{ label: null, price: firewood.netFrom }],
-            note: "樹種・サイズにより異なる",
-            desc: "各樹種ごとにパッキング済み。手軽に持ち運びたい方、特定の樹種を指定したい方へ。",
-            img: firewoodNet,
-          },
-        ].map((item) => (
-          <div class="grid gap-4 py-8 md:grid-cols-[2.5rem_1fr_auto] md:items-start">
-            <p class="text-4xl font-semibold text-zinc-200 leading-none">{item.no}</p>
-            <div>
-              <p class="text-xs tracking-[0.22em] text-zinc-400">{item.subtitle}</p>
-              <h3 class="mt-1 text-xl font-semibold text-zinc-800">{item.title}</h3>
-              <p class="mt-3 max-w-lg text-sm leading-loose text-zinc-600">{item.desc}</p>
-              {item.img && (
-                <Picture
-                  src={item.img}
-                  formats={["avif", "webp"]}
-                  alt="樹種別ネット売り"
-                  loading="lazy"
-                  sizes="(max-width: 768px) 100vw, 28rem"
-                  class="mt-5 w-full max-w-md object-cover"
-                />
-              )}
+            <div class="ui-panel mt-5">
+              <p class="ui-h4"><UiIcon name="clock" /><span>セルフレジ対応 — 21:00 まで営業します</span></p>
+              <p class="ui-measure mt-1">
+                受付の売店は 17:30 に営業を終えますが、セルフレジは 6:00〜21:00 に営業します。ご滞在中のお客様はポータルページから、会員の方は会員ページから、スマートフォンでお買い求めいただけます。使い方は、「<a href="/portal-guide/#selfreg" class="ui-a">ポータルページの使い方</a>」でご案内しています。
+              </p>
             </div>
-            <div class="md:text-right">
-              {item.prices.map((p) => (
-                <div class="mb-2">
-                  {p.label && <p class="text-xs text-zinc-500">{p.label}</p>}
-                  <p class="text-2xl font-semibold text-zinc-800">{p.price}</p>
+
+            <div class="mt-8 divide-y divide-[color:var(--ui-line)] border-t border-[color:var(--ui-line)]">
+              {[
+                {
+                  no: "01",
+                  title: "セルフ量り売り",
+                  subtitle: "広葉樹ミックス",
+                  prices: firewood.bulk.map((b) => ({ label: b.name, price: b.price })),
+                  note: "10kg 未満は10円未満、10kg 以上は100円未満を切り捨てます",
+                  desc: "好きな薪を、必要な分だけ。少量からでもご購入いただけます。迷ったらこれが一番のおすすめです。薪棚から自分で選ぶ愉しみを。",
+                  img: null,
+                },
+                {
+                  no: "02",
+                  title: "おいらチョイス",
+                  subtitle: "おまかせブレンド",
+                  prices: [{ label: null, price: "予約時オプション" }],
+                  note: "当日現地での変更も可",
+                  desc: "予約のときに、オプションで希望の重さを入れた方だけが選べます。薪の好みや、使う焚き火台・薪ストーブを聞いたうえで、おいらが選んで用意します。",
+                  img: null,
+                },
+                {
+                  no: "03",
+                  title: "樹種別ネット売り",
+                  subtitle: "パッキング済み",
+                  prices: [{ label: null, price: firewood.netFrom }],
+                  note: "樹種・サイズにより異なる",
+                  desc: "各樹種ごとにパッキング済み。手軽に持ち運びたい方、特定の樹種を指定したい方へ。",
+                  img: firewoodNet,
+                },
+              ].map((item) => (
+                <div class="grid gap-x-4 gap-y-2 py-6 md:grid-cols-[2.5rem_1fr_auto] md:items-start">
+                  <p class="text-2xl font-bold leading-none text-[color:var(--ui-line-field)]">{item.no}</p>
+                  <div>
+                    <p class="ui-sub">{item.subtitle}</p>
+                    <h3 class="ui-h3">{item.title}</h3>
+                    <p class="ui-measure mt-2">{item.desc}</p>
+                    {item.img && (
+                      <Picture
+                        src={item.img}
+                        formats={["avif", "webp"]}
+                        alt="樹種別ネット売り"
+                        loading="lazy"
+                        sizes="(max-width: 768px) 100vw, 28rem"
+                        class="mt-4 w-full max-w-md object-cover"
+                      />
+                    )}
+                  </div>
+                  <div class="md:max-w-xs md:text-right">
+                    {item.prices.map((p) => (
+                      <div class="mb-2">
+                        {p.label && <p class="ui-sub">{p.label}</p>}
+                        <p class="ui-strong text-xl">{p.price}</p>
+                      </div>
+                    ))}
+                    <p class="ui-sub">{item.note}</p>
+                  </div>
                 </div>
               ))}
-              <p class="text-xs text-zinc-400">{item.note}</p>
             </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
+          </section>
+        </div>
 
-  <!-- 薪の種類（カード型） -->
-  <section id="species" class="bg-zinc-800 py-20 md:py-28">
-    <div class="mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
-      <p class="text-xs tracking-[0.32em] text-zinc-500">FIREWOOD SELECTION</p>
-      <h2 class="mt-4 text-3xl font-semibold text-white md:text-4xl">薪の種類</h2>
-      <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-400">
-        「針葉樹は良くない」というのは誤解です。目的や時間帯に合わせて使い分けることで、焚き火の質は劇的に変わります。
-      </p>
-
-      <div class="mt-12 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-        {firewood.cards.map((c) => (
-          <div class="bg-zinc-700 p-4">
-            {c.hand && <p class="mb-1 text-xs tracking-[0.12em] text-zinc-500">{c.hand.tag}</p>}
-            <h3 class="text-base font-semibold leading-snug text-white">{c.name}</h3>
-            <p class="mt-0.5 text-sm font-semibold text-zinc-300">{c.price}</p>
-
-            {c.hand && (
-              <div class="mt-3 space-y-1 text-xs">
-                {[
-                  { label: "火持ち", val: c.hand.durability },
-                  { label: "火力",   val: c.hand.power },
-                  { label: "着火性", val: c.hand.ignition },
-                  { label: "おき火", val: c.hand.ember },
-                ].map((r) => (
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="shrink-0 text-zinc-500">{r.label}</span>
-                    <span class="tracking-tight text-zinc-300">{stars(r.val)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {c.hand && <p class="mt-3 text-xs leading-relaxed text-zinc-400">{c.hand.desc}</p>}
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- セルフ量り売りの手順 -->
-  <section id="steps" class="bg-[#f4f4f5] py-20 md:py-28">
-    <div class="mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
-      <p class="text-xs tracking-[0.32em] text-zinc-400">PURCHASE GUIDE</p>
-      <h2 class="mt-4 text-3xl font-semibold text-zinc-800 md:text-4xl">セルフ量り売りの手順</h2>
-      <p class="mt-4 text-sm text-zinc-600">現地での購入は、以下の手順です。</p>
-
-      <div class="mt-10 divide-y divide-zinc-300 border-y border-zinc-300">
-        {[
-          { no: "1", title: "準備",       desc: "秤（はかり）の電源を入れ（電源はディスプレイの右側にあります）、黄色のコンテナにある薪バッグを秤にのせます。" },
-          { no: "2", title: "風袋引き",   desc: "「風袋」ボタンを押し、秤のディスプレイの重量を0（ゼロ）にします。" },
-          { no: "3", title: "薪を選ぶ",   desc: "好きな薪を棚から選んで薪バッグに詰め、秤にのせます。" },
-          { no: "4", title: "計量",       desc: "ポータルのセルフレジを開き、［薪の量り売り］で秤の表示を撮るとAIがディスプレイを読み取り重さを表示します。重さを確かめて［この重量で購入する］を押すと、カゴに入ります。" },
-          { no: "5", title: "精算",       desc: "受付の前にある端末でお支払いいただけます（カード・電子マネー・QR コード。現金はお使いいただけません）。会員の方は、カゴの画面で会員ポイント（1pt＝1円）も使えます。セルフレジは 6:00〜21:00 に営業します。くわしい使い方は、「", link: { text: "ポータルページの使い方", href: "/portal-guide/#selfreg" }, after: "」でご案内しています。" },
-          { no: "6", title: "薪バッグ",   desc: "薪バッグはお帰りまでにたたんで元の場所に戻してください。" },
-        ].map((step) => (
-          <div class="grid grid-cols-[2.5rem_1fr] gap-4 py-6">
-            <p class="text-3xl font-semibold leading-none text-zinc-200">{step.no}</p>
-            <div>
-              <h3 class="font-semibold text-zinc-800">{step.title}</h3>
-              <p class="mt-2 text-sm leading-loose text-zinc-600">{step.desc}{step.link && <a href={step.link.href} class="underline underline-offset-4 transition hover:text-zinc-800">{step.link.text}</a>}{step.after}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- なぜおいらの薪はよく燃えるのか -->
-  <section id="quality" class="bg-[color:var(--forest-700)] py-20 md:py-28">
-    <div class="mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
-      <p class="text-xs tracking-[0.32em] text-zinc-500">WHY OIRA NO MAKI</p>
-      <h2 class="mt-4 text-3xl font-semibold text-white md:text-4xl">
-        なぜ、おいらの薪はよく燃えるのか。
-      </h2>
-      <p class="mt-5 max-w-2xl text-sm leading-loose text-zinc-400">
-        ホームセンターの薪で苦労した経験はありませんか？
-        おいらの薪は、伐採から乾燥まで全ての工程を管理し、木材水分計で全数チェックを行っています。
-      </p>
-
-      <div class="mt-14 divide-y divide-zinc-700 border-t border-zinc-700">
-        {[
-          {
-            title: "林業のプロが、一束ずつ管理",
-            desc: "おいらは那須烏山で林業を営むプロフェッショナル。木を選び、切り、割り、乾燥させる全工程を自ら手がけています。チェーンソーによる伐木等特別教育・刈払機取扱作業者に対する安全衛生教育を修了し、測量士資格を持つ。地形・境界の把握から始まる設計された林業です。",
-            img: null,
-          },
-          {
-            title: "含水率15%以下",
-            desc: "芯まで乾燥させ、含水率を15%程度まで下げてから提供しています。乾燥不十分な薪は煙が多く、爆ぜやすく、テントを傷めます。",
-            img: firewoodMoisture,
-          },
-          {
-            title: "地元・那須烏山産の広葉樹",
-            desc: "おいらの森の開拓・整備過程で出た木材を活用。コナラ・クヌギを中心とした地元の広葉樹で、ホームセンター品とは一線を画す火持ちと安定性があります。",
-            img: null,
-          },
-        ].map((item) => (
-          <div class="py-8">
-            <h3 class="text-lg font-semibold text-white">{item.title}</h3>
-            <p class="mt-3 max-w-2xl text-sm leading-loose text-zinc-400">{item.desc}</p>
-            {item.img && (
-              <Picture
-                src={item.img}
-                formats={["avif", "webp"]}
-                alt="水分計が示す含水率12.4%"
-                loading="lazy"
-                sizes="(max-width: 768px) 100vw, 20rem"
-                class="mt-5 w-full max-w-xs object-cover"
-              />
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- 薪ができるまで -->
-  <section id="process" class="bg-[color:var(--forest-600)] py-20 md:py-28">
-    <div class="mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
-      <p class="text-xs tracking-[0.32em] text-zinc-500">THE PROCESS</p>
-      <h2 class="mt-4 text-3xl font-semibold text-white md:text-4xl">薪ができるまで</h2>
-      <p class="mt-4 text-sm leading-loose text-zinc-400">伐採から、あなたの焚き火台まで。</p>
-
-      <div class="mt-14 grid gap-8 sm:grid-cols-2 md:grid-cols-4">
-        {[
-          { no: "01", title: "伐採",        desc: "森の光と風の通り道を考え、1本ずつ木を選定。チェーンソーで丁寧に伐採します。", imgs: [{ src: firewoodFelling, alt: "伐採作業" }] },
-          { no: "02", title: "玉切り・運搬", desc: "軽トラやトラクターで運び出し、玉切り台でまとめて薪の長さにカット。", imgs: [{ src: firewoodBucking1, alt: "玉切り後の薪" }, { src: firewoodBucking2, alt: "玉切り後の薪" }] },
-          { no: "03", title: "薪割り",       desc: "断面を出すことで乾燥を促進。おかみも協力して割っています。", imgs: [{ src: firewoodSplitting, alt: "薪割りの様子" }] },
-          { no: "04", title: "乾燥",         desc: "薪棚で風に当て、じっくりと熟成。水分計で全数チェックし、含水率15%以下で出荷。", imgs: [{ src: firewoodDrying, alt: "乾燥のために積み上げた薪" }] },
-        ].map((step) => (
-          <div>
-            <p class="text-4xl font-semibold leading-none text-zinc-600">{step.no}</p>
-            <h3 class="mt-3 font-semibold text-white">{step.title}</h3>
-            <p class="mt-2 text-sm leading-loose text-zinc-400">{step.desc}</p>
-            {step.imgs.length > 0 && (
-              <div class="mt-4 space-y-2">
-                {step.imgs.map((im) => (
-                  <Picture
-                    src={im.src}
-                    formats={["avif", "webp"]}
-                    alt={im.alt}
-                    loading="lazy"
-                    sizes="(max-width: 768px) 100vw, 22rem"
-                    class="w-full object-cover"
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      <div class="mt-20 border-t border-zinc-600 pt-14">
-        <h3 class="text-2xl font-semibold text-white">薪から始まる、100年の森作り。</h3>
-        <p class="mt-5 max-w-2xl text-sm leading-loose text-zinc-400">
-          あなたが今日燃やす薪は、おいらの森を整備する過程で生まれたものです。<br />
-          木を切り、光を入れ、また芽吹かせる「薪炭林（しんたんりん）」のサイクル。<br />
-          薪を買うという行為が、この森の100年後の姿を支える資金になります。
-        </p>
-        <Picture
-          src={firewoodForest100}
-          formats={["avif", "webp"]}
-          alt="切り株を見つめるおいらと恩師"
-          loading="lazy"
-          sizes="(max-width: 768px) 100vw, 24rem"
-          class="mt-8 w-full max-w-sm object-cover"
-        />
-      </div>
-    </div>
-  </section>
-
-  <!-- FAQ -->
-  <section class="bg-[#f4f4f5] py-20 md:py-24">
-    <div class="mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
-      <p class="text-xs tracking-[0.32em] text-zinc-400">FAQ</p>
-      <h2 class="mt-4 text-2xl font-semibold text-zinc-800">よくある質問（FAQ）</h2>
-
-      <div class="mt-10 divide-y divide-zinc-300 border-y border-zinc-300">
-        {[
-          {
-            q: "どのくらい買えばいい？",
-            a: "ソロ（ピコグリル等）で夕方開始なら約10kgが一つの目安です。じっくり一晩楽しむなら15kg前後。おいらなら一晩で15kgほど消費します。「持参した薪が足りないから少しだけ追加」といった買い方も歓迎です。",
-          },
-          {
-            q: "初めてで、どの薪を選べばいい？",
-            a: "迷ったらセルフ量り売り（広葉樹ミックス）がおすすめです。好きな樹種を選びながら、必要な量だけ買えます。",
-          },
-          {
-            q: "スウェーデントーチはありますか？",
-            a: `スギ丸太（10年乾燥）をご用意しています。スウェーデントーチの切り込みも承ります${firewood.torchPrice === null ? "" : `（薪代＋¥${firewood.torchPrice.toLocaleString("ja-JP")}）`}。作り置きはないため、受付でお気軽にお申し付けください。`,
-          },
-          {
-            q: "受付・売店の時間は？",
-            a: "受付の売店は 9:00〜17:30 です。セルフレジは 6:00〜21:00 に営業します。遅く到着される方も、ご滞在中はセルフレジでお買い求めいただけます。",
-          },
-        ].map((item) => (
-          <div class="py-6">
-            <p class="font-semibold text-zinc-800">Q. {item.q}</p>
-            <p class="mt-3 text-sm leading-loose text-zinc-600">{item.a}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- Related -->
-  <section class="bg-zinc-800 py-16">
-    <div class="mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1.25rem]">
-      <p class="text-xs tracking-[0.32em] text-zinc-500">RELATED</p>
-      <h2 class="mt-4 text-xl font-semibold text-white">あわせて読む</h2>
-
-      <div class="mt-8 grid gap-4 sm:grid-cols-2">
-        {[
-          { href: "/light-guide/",       title: "ライトフォレスト 利用案内", desc: "受付・売店の時間、施設、ルール一覧。" },
-          { href: "/reservation-guide/", title: "予約ガイド",                 desc: "ネット予約の手順・締切・変更とキャンセル。" },
-        ].map((item) => (
-          <a href={item.href} class="group border-t border-zinc-700 pt-5 transition hover:border-zinc-500">
-            <p class="text-xs tracking-[0.2em] text-zinc-500">{item.desc}</p>
-            <p class="mt-2 font-semibold text-zinc-200 transition group-hover:text-white">
-              {item.title}
-              <span class="ml-2 text-zinc-500 transition group-hover:text-zinc-300">→</span>
+        {/* 薪の種類。濃い色の地と、その上の字の色は前のまま */}
+        <div data-ui-panel="species">
+          <section id="species" class={`${bleed} ${anchor} bg-zinc-800 py-12 md:py-16`}>
+            <p class="ui-sub tracking-[0.32em] text-zinc-400">FIREWOOD SELECTION</p>
+            <h2 class="ui-h2 mt-1 text-white">薪の種類</h2>
+            <p class="ui-sub ui-measure mt-2 text-zinc-400">
+              「針葉樹は良くない」というのは誤解です。目的や時間帯に合わせて使い分けることで、焚き火の質は劇的に変わります。
             </p>
-          </a>
-        ))}
-      </div>
+
+            <div class="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+              {firewood.cards.map((c) => (
+                <div class="bg-zinc-700 p-4">
+                  {c.hand && <p class="ui-sub mb-1 text-zinc-400">{c.hand.tag}</p>}
+                  <h3 class="ui-h4 leading-snug text-white">{c.name}</h3>
+                  <p class="mt-0.5 font-bold text-zinc-300">{c.price}</p>
+
+                  {c.hand && (
+                    <div class="ui-sub mt-3 space-y-1">
+                      {[
+                        { label: "火持ち", val: c.hand.durability },
+                        { label: "火力",   val: c.hand.power },
+                        { label: "着火性", val: c.hand.ignition },
+                        { label: "おき火", val: c.hand.ember },
+                      ].map((r) => (
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="shrink-0 text-zinc-400">{r.label}</span>
+                          <span class="tracking-tight text-zinc-300">{stars(r.val)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {c.hand && <p class="ui-sub mt-3 text-zinc-400">{c.hand.desc}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        {/* セルフ量り売りの手順 */}
+        <div data-ui-panel="steps">
+          <section id="steps" class={`pb-4 pt-2 ${anchor}`}>
+            <p class="ui-sub tracking-[0.32em]">PURCHASE GUIDE</p>
+            <h2 class="ui-h2 mt-1">セルフ量り売りの手順</h2>
+            <p class="ui-sub mt-2">現地での購入は、以下の手順です。</p>
+
+            {/* 番号は CSS が振る（ui-steps） */}
+            <ol class="ui-steps mt-6">
+              {[
+                { title: "準備",       desc: "秤（はかり）の電源を入れ（電源はディスプレイの右側にあります）、黄色のコンテナにある薪バッグを秤にのせます。" },
+                { title: "風袋引き",   desc: "「風袋」ボタンを押し、秤のディスプレイの重量を0（ゼロ）にします。" },
+                { title: "薪を選ぶ",   desc: "好きな薪を棚から選んで薪バッグに詰め、秤にのせます。" },
+                { title: "計量",       desc: "ポータルのセルフレジを開き、［薪の量り売り］で秤の表示を撮るとAIがディスプレイを読み取り重さを表示します。重さを確かめて［この重量で購入する］を押すと、カゴに入ります。" },
+                { title: "精算",       desc: "受付の前にある端末でお支払いいただけます（カード・電子マネー・QR コード。現金はお使いいただけません）。会員の方は、カゴの画面で会員ポイント（1pt＝1円）も使えます。セルフレジは 6:00〜21:00 に営業します。くわしい使い方は、「", link: { text: "ポータルページの使い方", href: "/portal-guide/#selfreg" }, after: "」でご案内しています。" },
+                { title: "薪バッグ",   desc: "薪バッグはお帰りまでにたたんで元の場所に戻してください。" },
+              ].map((step) => (
+                <li>
+                  <h3 class="ui-steps__title">{step.title}</h3>
+                  <p class="ui-measure">{step.desc}{step.link && <a href={step.link.href} class="ui-a">{step.link.text}</a>}{step.after}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+
+        {/* なぜおいらの薪はよく燃えるのか。濃い色の地と、その上の字の色は前のまま */}
+        <div data-ui-panel="quality">
+          <section id="quality" class={`${bleed} ${anchor} bg-[color:var(--forest-700)] py-12 md:py-16`}>
+            <p class="ui-sub tracking-[0.32em] text-zinc-400">WHY OIRA NO MAKI</p>
+            <h2 class="ui-h2 mt-1 text-white">
+              なぜ、おいらの薪はよく燃えるのか。
+            </h2>
+            <p class="ui-measure mt-3 text-zinc-400">
+              ホームセンターの薪で苦労した経験はありませんか？
+              おいらの薪は、伐採から乾燥まで全ての工程を管理し、木材水分計で全数チェックを行っています。
+            </p>
+
+            <div class="mt-8 divide-y divide-zinc-700 border-t border-zinc-700">
+              {[
+                {
+                  title: "林業のプロが、一束ずつ管理",
+                  desc: "おいらは那須烏山で林業を営むプロフェッショナル。木を選び、切り、割り、乾燥させる全工程を自ら手がけています。チェーンソーによる伐木等特別教育・刈払機取扱作業者に対する安全衛生教育を修了し、測量士資格を持つ。地形・境界の把握から始まる設計された林業です。",
+                  img: null,
+                },
+                {
+                  title: "含水率15%以下",
+                  desc: "芯まで乾燥させ、含水率を15%程度まで下げてから提供しています。乾燥不十分な薪は煙が多く、爆ぜやすく、テントを傷めます。",
+                  img: firewoodMoisture,
+                },
+                {
+                  title: "地元・那須烏山産の広葉樹",
+                  desc: "おいらの森の開拓・整備過程で出た木材を活用。コナラ・クヌギを中心とした地元の広葉樹で、ホームセンター品とは一線を画す火持ちと安定性があります。",
+                  img: null,
+                },
+              ].map((item) => (
+                <div class="py-6">
+                  <h3 class="ui-h3 text-white">{item.title}</h3>
+                  <p class="ui-measure mt-2 text-zinc-400">{item.desc}</p>
+                  {item.img && (
+                    <Picture
+                      src={item.img}
+                      formats={["avif", "webp"]}
+                      alt="水分計が示す含水率12.4%"
+                      loading="lazy"
+                      sizes="(max-width: 768px) 100vw, 20rem"
+                      class="mt-4 w-full max-w-xs object-cover"
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        {/* 薪ができるまで。濃い色の地と、その上の字の色は前のまま */}
+        <div data-ui-panel="process">
+          <section id="process" class={`${bleed} ${anchor} bg-[color:var(--forest-600)] py-12 md:py-16`}>
+            <p class="ui-sub tracking-[0.32em] text-zinc-400">THE PROCESS</p>
+            <h2 class="ui-h2 mt-1 text-white">薪ができるまで</h2>
+            <p class="ui-sub mt-2 text-zinc-400">伐採から、あなたの焚き火台まで。</p>
+
+            <div class="mt-8 grid gap-8 sm:grid-cols-2 md:grid-cols-4">
+              {[
+                { no: "01", title: "伐採",        desc: "森の光と風の通り道を考え、1本ずつ木を選定。チェーンソーで丁寧に伐採します。", imgs: [{ src: firewoodFelling, alt: "伐採作業" }] },
+                { no: "02", title: "玉切り・運搬", desc: "軽トラやトラクターで運び出し、玉切り台でまとめて薪の長さにカット。", imgs: [{ src: firewoodBucking1, alt: "玉切り後の薪" }, { src: firewoodBucking2, alt: "玉切り後の薪" }] },
+                { no: "03", title: "薪割り",       desc: "断面を出すことで乾燥を促進。おかみも協力して割っています。", imgs: [{ src: firewoodSplitting, alt: "薪割りの様子" }] },
+                { no: "04", title: "乾燥",         desc: "薪棚で風に当て、じっくりと熟成。水分計で全数チェックし、含水率15%以下で出荷。", imgs: [{ src: firewoodDrying, alt: "乾燥のために積み上げた薪" }] },
+              ].map((step) => (
+                <div>
+                  <p class="text-2xl font-bold leading-none text-zinc-500">{step.no}</p>
+                  <h3 class="ui-h4 mt-2 text-white">{step.title}</h3>
+                  <p class="mt-1 text-zinc-400">{step.desc}</p>
+                  {step.imgs.length > 0 && (
+                    <div class="mt-4 space-y-2">
+                      {step.imgs.map((im) => (
+                        <Picture
+                          src={im.src}
+                          formats={["avif", "webp"]}
+                          alt={im.alt}
+                          loading="lazy"
+                          sizes="(max-width: 768px) 100vw, 22rem"
+                          class="w-full object-cover"
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div class="mt-12 border-t border-zinc-600 pt-10">
+              <h3 class="ui-h2 text-white">薪から始まる、100年の森作り。</h3>
+              <p class="ui-measure mt-3 text-zinc-400">
+                あなたが今日燃やす薪は、おいらの森を整備する過程で生まれたものです。<br />
+                木を切り、光を入れ、また芽吹かせる「薪炭林（しんたんりん）」のサイクル。<br />
+                薪を買うという行為が、この森の100年後の姿を支える資金になります。
+              </p>
+              <Picture
+                src={firewoodForest100}
+                formats={["avif", "webp"]}
+                alt="切り株を見つめるおいらと恩師"
+                loading="lazy"
+                sizes="(max-width: 768px) 100vw, 24rem"
+                class="mt-6 w-full max-w-sm object-cover"
+              />
+            </div>
+          </section>
+        </div>
+
+        {/* ここから下は、どのタブを選んでいても出す */}
+        {/* FAQ */}
+        <section class="ui-section pb-6">
+          <p class="ui-sub tracking-[0.32em]">FAQ</p>
+          <h2 class="ui-h2 mt-1"><UiIcon name="question" /><span>よくある質問（FAQ）</span></h2>
+
+          <div class="mt-6 divide-y divide-[color:var(--ui-line)] border-t border-[color:var(--ui-line)]">
+            {[
+              {
+                q: "どのくらい買えばいい？",
+                a: "ソロ（ピコグリル等）で夕方開始なら約10kgが一つの目安です。じっくり一晩楽しむなら15kg前後。おいらなら一晩で15kgほど消費します。「持参した薪が足りないから少しだけ追加」といった買い方も歓迎です。",
+              },
+              {
+                q: "初めてで、どの薪を選べばいい？",
+                a: "迷ったらセルフ量り売り（広葉樹ミックス）がおすすめです。好きな樹種を選びながら、必要な量だけ買えます。",
+              },
+              {
+                q: "スウェーデントーチはありますか？",
+                a: `スギ丸太（10年乾燥）をご用意しています。スウェーデントーチの切り込みも承ります${firewood.torchPrice === null ? "" : `（薪代＋¥${firewood.torchPrice.toLocaleString("ja-JP")}）`}。作り置きはないため、受付でお気軽にお申し付けください。`,
+              },
+              {
+                q: "受付・売店の時間は？",
+                a: "受付の売店は 9:00〜17:30 です。セルフレジは 6:00〜21:00 に営業します。遅く到着される方も、ご滞在中はセルフレジでお買い求めいただけます。",
+              },
+            ].map((item) => (
+              <div class="py-5">
+                <p class="font-bold">Q. {item.q}</p>
+                <p class="ui-measure mt-2">{item.a}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Related。濃い色の地と、その上の字の色は前のまま */}
+        <section class={`${bleed} bg-zinc-800 py-12`}>
+          <p class="ui-sub tracking-[0.32em] text-zinc-400">RELATED</p>
+          <h2 class="ui-h2 mt-1 text-white">あわせて読む</h2>
+
+          <div class="mt-6 grid gap-4 sm:grid-cols-2">
+            {[
+              { href: "/light-guide/",       title: "ライトフォレスト 利用案内", desc: "受付・売店の時間、施設、ルール一覧。" },
+              { href: "/reservation-guide/", title: "予約ガイド",                 desc: "ネット予約の手順・締切・変更とキャンセル。" },
+            ].map((item) => (
+              <a href={item.href} class="group border-t border-zinc-700 pt-5 transition hover:border-zinc-500">
+                <p class="ui-sub text-zinc-400">{item.desc}</p>
+                <p class="mt-1 font-bold text-zinc-200 transition group-hover:text-white">
+                  {item.title}
+                  <span class="ml-2 text-zinc-400 transition group-hover:text-zinc-300">→</span>
+                </p>
+              </a>
+            ))}
+          </div>
+        </section>
+      </UiTabs>
     </div>
-  </section>
+  </div>
 
 </LpLayout>

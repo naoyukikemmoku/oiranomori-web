@@ -4,6 +4,7 @@ import familyAuto from "../../../assets/images/sites_family_auto.jpg";
 import familyHero from "../../../assets/images/sites_family_hero.jpg";
 import familySpace from "../../../assets/images/sites_family_space.jpg";
 import SiteTypeTable from "../../../components/SiteTypeTable.astro";
+import UiIcon from "../../../components/UiIcon.astro";
 import { RESERVE_URL } from "../../../config/nav";
 import PageLayout from "../../../layouts/PageLayout.astro";
 
@@ -16,11 +17,6 @@ const OG_IMAGE = new globalThis.URL(familyHero.src, Astro.site).href;
 
 // 「家族に合うサイズ」の表は場内マップの公開の版から作る（SiteTypeTable）
 const FAMILY_TYPES = ["Compact-A", "Standard-A", "Large-A"];
-
-const linkClass =
-	"underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80";
-const reserveClass =
-	"inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-7 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]";
 ---
 
 <PageLayout title={TITLE} description={DESC} ogImage={OG_IMAGE} lastUpdated="2026年12月">
@@ -50,134 +46,138 @@ const reserveClass =
     class="mb-10 aspect-[16/9] w-full object-cover"
   />
 
+  {/* 頭の写真より下は標準の形（docs/spec.md §14.5）。頭の写真はサイトを選ぶための中身なので、帯に替えずに残す。
+      見た目は src/styles/global.css の ui- の部品で組む。色はここに直に書かない */}
+  <div class="ui-page">
   {/* ページ見出し */}
-  <div class="mb-10 border-b border-zinc-200 pb-8">
-    <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">Family</p>
-    <h1 class="mt-3 text-3xl font-semibold leading-snug text-zinc-800 md:text-4xl">森で遊んで、火を囲む。家族のキャンプ</h1>
-    <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-700">
+  <div>
+    <p class="ui-sub tracking-[0.26em] uppercase">Family</p>
+    <h1 class="ui-h1 mt-2">森で遊んで、火を囲む。家族のキャンプ</h1>
+    <p class="ui-measure mt-4">
       小さな子どもを連れた家族がたくさん来ます。年少さんから小学生くらいまでの子が中心で、中学生もいます。<br />
       大型遊具はありません。遊び道具は、森のほうにあります。
     </p>
-    <div class="mt-6">
-      <a href={RESERVE_URL} class={reserveClass} data-cta="reserve" data-cta-field="light">
-        空き状況・料金を見る →
-      </a>
-    </div>
-    <p class="mt-4 text-sm">
-      <a href="/sites/#size" class="underline underline-offset-2 text-[color:var(--light-accent)] transition hover:opacity-80">サイズ別の目安を見る →</a>
+    <a href={RESERVE_URL} class="ui-btn" data-cta="reserve" data-cta-field="light">
+      空き状況・料金を見る →
+    </a>
+    <p class="mt-4">
+      <a href="/sites/#size" class="ui-a">サイズ別の目安を見る →</a>
     </p>
   </div>
 
-  <section class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">子どもの一番人気は、虫とり</h2>
-    <p class="max-w-2xl text-sm leading-loose text-zinc-600">
+  <section class="ui-section">
+    <h2 class="ui-h2">子どもの一番人気は、虫とり</h2>
+    <p class="ui-measure mt-3">
       小学生くらいまでの子どもたちが、いちばん夢中になるのは昆虫採集です。
     </p>
     {/* 虫の時期の正本は /seasons/（spec §14.4）。ここには時期を書かずにリンクする */}
-    <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
-      どの時期にどの虫が採れるかは、「おいらの森の四季」の夏の森にまとめています。<a href="/seasons/#summer" class={`ml-1 ${linkClass}`}>→ 虫の時期を見る</a>
+    <p class="ui-measure mt-3">
+      どの時期にどの虫が採れるかは、「おいらの森の四季」の夏の森にまとめています。<a href="/seasons/#summer" class="ui-a ml-1">→ 虫の時期を見る</a>
     </p>
-    <p class="mt-5 max-w-2xl text-sm leading-loose text-zinc-600">
+    <p class="ui-measure mt-3">
       ノコギリクワガタやコクワガタ、カナブン、タマムシ、カミキリムシ、カマキリ、バッタ、セミ。オニヤンマやギンヤンマなどのトンボ、オオムラサキなどのチョウ、ナナフシ、きれいなフンコロガシも。<br />
       運がよければミヤマクワガタ、ごくまれにタガメに出会えることも。ホタルや、ムササビ・リスも暮らしています。とにかく、いろんなのがいます。
     </p>
-    <p class="mt-4 text-sm"><a href="/light-guide/#insects" class={linkClass}>持ち帰りについて →</a></p>
+    <p class="mt-3"><a href="/light-guide/#insects" class="ui-a">持ち帰りについて →</a></p>
   </section>
 
-  <section class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">興味は、次から次へ</h2>
-    <p class="max-w-2xl text-sm leading-loose text-zinc-600">
+  <section class="ui-section">
+    <h2 class="ui-h2">興味は、次から次へ</h2>
+    <p class="ui-measure mt-3">
       子どもの興味は、次々に変わります。<br />
       「焚き火をやりたい」と言っていたのに、気づけばどこかで虫を探している。そんなものです。<br />
       大人の予定に付き合わせるより、子どもの「次はこれ」に付き合ってみてください。そのほうが、次のキャンプもきっと楽しくなります。
     </p>
-    <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
-      子連れでの過ごし方は、利用案内にまとめています。<a href="/light-guide/#kids" class={`ml-1 ${linkClass}`}>→ お子さんと一緒に</a>
+    <p class="ui-measure mt-3">
+      子連れでの過ごし方は、利用案内にまとめています。<a href="/light-guide/#kids" class="ui-a ml-1">→ お子さんと一緒に</a>
     </p>
+    {/* 子どもが遊ぶ森の広さを見せる写真（中身）。スマホでも出す */}
     <Picture
       src={familySpace}
       formats={["avif", "webp"]}
       alt="木漏れ日が差す広い林間サイト"
       loading="lazy"
       sizes="(max-width: 768px) 100vw, 36rem"
-      class="mt-8 aspect-[3/2] w-full max-w-2xl object-cover"
+      class="ui-measure mt-5 aspect-[3/2] w-full object-cover"
     />
   </section>
 
-  <section class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">ごはんは、順番がコツ</h2>
-    <p class="max-w-2xl text-sm leading-loose text-zinc-600">
+  <section class="ui-section">
+    <h2 class="ui-h2">ごはんは、順番がコツ</h2>
+    <p class="ui-measure mt-3">
       いつもは大人が最後に食べる焼きそばなどの締めを、最初に作って子どもに食べてもらいます。おなかが落ち着いて静かになったら、大人はゆっくりBBQを。<br />
       そのあとで子どもの大好きなウインナーを焼けば、おなかいっぱいで満足する子が多いです。
     </p>
   </section>
 
-  <section class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">焼きマシュマロは、炭火で</h2>
-    <p class="max-w-2xl text-sm leading-loose text-zinc-600">
+  <section class="ui-section">
+    <h2 class="ui-h2">焼きマシュマロは、炭火で</h2>
+    <p class="ui-measure mt-3">
       割りばしにマシュマロを刺して、BBQコンロの上で焼くだけ。簡単なので、子どもでも焼けます。<br />
       焚き火は火が強すぎて、焼きマシュマロにはちょっと向きません。
     </p>
   </section>
 
   {/* 家族に合うサイズ */}
-  <section class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">家族に合うサイズ</h2>
+  <section class="ui-section">
+    <h2 class="ui-h2 mb-5"><UiIcon name="scale" /><span>家族に合うサイズ</span></h2>
     <SiteTypeTable codes={FAMILY_TYPES} />
-    <p class="mt-5 max-w-2xl text-sm leading-loose text-zinc-600">
-      子どもが成人していてテントを別に張る家族や、車3台で来る親子もいます。サイトを広く使いたいなら、グランドAも検討の価値があります。<a href="/sites/#size" class={`ml-1 ${linkClass}`}>→ サイズ別の目安を見る</a>
+    <p class="ui-measure mt-3">
+      子どもが成人していてテントを別に張る家族や、車3台で来る親子もいます。サイトを広く使いたいなら、グランドAも検討の価値があります。<a href="/sites/#size" class="ui-a ml-1">→ サイズ別の目安を見る</a>
     </p>
-    <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
-      ライトフォレストはグループや利用人数に制限はありません。人数が多いときは、<a href="/sites/group/#charter" class={linkClass}>貸し切り</a>がおすすめです。<a href="/contact/" class={linkClass}>お問い合わせ</a>より人数などご相談ください。
+    <p class="ui-measure mt-3">
+      ライトフォレストはグループや利用人数に制限はありません。人数が多いときは、<a href="/sites/group/#charter" class="ui-a">貸し切り</a>がおすすめです。<a href="/contact/" class="ui-a">お問い合わせ</a>より人数などご相談ください。
     </p>
+    {/* 車を横付けしたサイトの使い方を見せる写真（中身）。スマホでも出す */}
     <Picture
       src={familyAuto}
       formats={["avif", "webp"]}
       alt="木立のサイトに設営したテントと横付けした白い車"
       loading="lazy"
       sizes="(max-width: 768px) 100vw, 36rem"
-      class="mt-8 aspect-[3/2] w-full max-w-2xl object-cover"
+      class="ui-measure mt-5 aspect-[3/2] w-full object-cover"
     />
   </section>
 
   {/* 将来: サイズ別の空き状況＋個別区画一覧を client-fetch で描画する予定地点。
       実装までは DOM を生成しない（空セクションの余白を残さないため）。 */}
 
-  <section class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">道具がなくても</h2>
-    <p class="max-w-2xl text-sm leading-loose text-zinc-600">
-      一式そろっていなくても始められます。足りないものは借りればいい。<a href="/rental/" class={`ml-1 ${linkClass}`}>→ レンタル</a>
+  <section class="ui-section">
+    <h2 class="ui-h2">道具がなくても</h2>
+    <p class="ui-measure mt-3">
+      一式そろっていなくても始められます。足りないものは借りればいい。<a href="/rental/" class="ui-a ml-1">→ レンタル</a>
     </p>
   </section>
 
   {/* 予約導線。該当プランID未確定のため全体検索（search/）へ着地 */}
-  <section class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">予約する</h2>
-    <a href={RESERVE_URL} class={reserveClass} data-cta="reserve" data-cta-field="light">
+  <section class="ui-section">
+    <h2 class="ui-h2"><UiIcon name="calendar" /><span>予約する</span></h2>
+    <a href={RESERVE_URL} class="ui-btn" data-cta="reserve" data-cta-field="light">
       空き状況と料金を確認する →
     </a>
   </section>
 
   {/* 関連内部リンク。Deep へは案内しない（ライト利用が前提の客層ページ） */}
-  <section class="mb-14">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">あわせて見る</h2>
-    <ul class="space-y-3 text-sm">
+  <section class="ui-section mb-10">
+    <h2 class="ui-h2">あわせて見る</h2>
+    <ul class="mt-4 space-y-2">
       <li>
-        <a href="/stay-light/" class="text-zinc-600 underline underline-offset-2 transition hover:text-zinc-800">ライトフォレストで過ごす一泊</a>
-        <span class="ml-2 text-zinc-400">— 到着から翌朝までの流れ</span>
+        <a href="/stay-light/" class="ui-a">ライトフォレストで過ごす一泊</a>
+        <span class="ui-sub ml-2">— 到着から翌朝までの流れ</span>
       </li>
       <li>
-        <a href="/light-guide/" class="text-zinc-600 underline underline-offset-2 transition hover:text-zinc-800">ライトフォレスト 利用案内</a>
-        <span class="ml-2 text-zinc-400">— 設備・利用時間・利用ルール</span>
+        <a href="/light-guide/" class="ui-a">ライトフォレスト 利用案内</a>
+        <span class="ui-sub ml-2">— 設備・利用時間・利用ルール</span>
       </li>
       <li>
-        <a href="/rental/" class="text-zinc-600 underline underline-offset-2 transition hover:text-zinc-800">レンタル</a>
-        <span class="ml-2 text-zinc-400">— 手ぶらでも始められる</span>
+        <a href="/rental/" class="ui-a">レンタル</a>
+        <span class="ui-sub ml-2">— 手ぶらでも始められる</span>
       </li>
       <li>
-        <a href="/access/" class="text-zinc-600 underline underline-offset-2 transition hover:text-zinc-800">アクセス</a>
-        <span class="ml-2 text-zinc-400">— 行き方・駐車場</span>
+        <a href="/access/" class="ui-a">アクセス</a>
+        <span class="ui-sub ml-2">— 行き方・駐車場</span>
       </li>
     </ul>
   </section>
+  </div>
 </PageLayout>

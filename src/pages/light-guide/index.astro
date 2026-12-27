@@ -7,6 +7,10 @@ import lgToilet from "../../assets/images/lg_toilet.jpg";
 import lgWater from "../../assets/images/lg_water.jpg";
 import kuwagata from "../../assets/images/lightguide_kuwagata.jpg";
 import shopStore from "../../assets/images/shop_store.jpg";
+import bandPhoto from "../../assets/images/sites_hero.jpg";
+import UiBand from "../../components/UiBand.astro";
+import UiIcon from "../../components/UiIcon.astro";
+import UiTabs from "../../components/UiTabs.astro";
 import { RESERVE_URL } from "../../config/nav";
 import PageLayout from "../../layouts/PageLayout.astro";
 import { loadCampMap, siteCounts } from "../../lib/campMap";
@@ -19,8 +23,7 @@ const siteCount = siteCounts(await loadCampMap());
 // 個別の疑問は /faq/ を正本とし、ここでは複製しない。
 
 // 設備。並びは タイトル → 写真 → 説明。
-//   img: 写真あり / null: 「準備中」枠 / photo:false: 写真枠を出さない（写真が存在しない設備）
-//   avail=false（ない設備）も写真枠を出さない。
+//   img があるときだけ写真を出す（写真の無い設備には何も置かない）。avail=false（ない設備）も写真を出さない。
 const facilities = [
 	{
 		id: "reception",
@@ -173,7 +176,7 @@ const arrivalSteps = [
 ];
 
 // ルール。禁止の並べ立てではなく、理由と代替を添えて柔らかく。
-//   photo: true で「準備中」の写真枠を出す（写真は別途）
+//   photo: true で img があるときだけ写真を出す
 const rules = [
 	{
 		title: "チェックアウト",
@@ -255,377 +258,356 @@ const rules = [
     })} />
   </Fragment>
 
-  {/* ページ見出し */}
-  <div class="mb-10 border-b border-zinc-200 pb-8">
-    <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">Light Forest</p>
-    <h1 class="mt-3 text-3xl font-semibold text-zinc-800 md:text-4xl">ライトフォレスト<br class="sm:hidden" /> 利用案内</h1>
-    <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-500">
-      管理人常駐・全サイト焚き火可・里山広葉樹林。<a href="/residents/" class="underline underline-offset-4 transition hover:text-zinc-700">おいらが家族と暮らす</a>、安心・安全なキャンプ場です。
-      このページは設備と利用ルールの案内です。
-    </p>
-    <nav class="mt-6 flex flex-wrap gap-2.5 text-sm" aria-label="このページの目次">
-      {[
-        { href: "#facility", label: "設備" },
-        { href: "#ac-power", label: "AC電源について" },
-        { href: "#schedule", label: "ご利用の時間割" },
-        { href: "#arrival",  label: "到着からお帰りまで" },
-        { href: "#sites",    label: "サイトの種類" },
-        { href: "#rules",    label: "利用ルール" },
-        { href: "#insects",  label: "昆虫採集" },
-        { href: "#map",      label: "場内マップ" },
-      ].map((item) => (
-        <a
-          href={item.href}
-          class="rounded-full border border-zinc-300 px-4 py-1.5 text-zinc-600 transition hover:border-[color:var(--light-accent)] hover:text-[color:var(--light-accent)]"
-        >
-          {item.label}
-        </a>
-      ))}
-    </nav>
-  </div>
+  <UiBand slot="band" src={bandPhoto} en="Light Forest">ライトフォレスト<br class="sm:hidden" /> 利用案内</UiBand>
 
-  {/* 設備。タイトル → 写真 → 説明 の順 */}
-  <section id="facility" class="mb-16">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">設備</h2>
-    <p class="mb-6 max-w-2xl text-sm leading-loose text-zinc-500">
-      あるものと、ないもの。ないものは代わりの手段を書いています。
-    </p>
-    <ul class="divide-y divide-zinc-200 border-y border-zinc-200 sm:grid sm:grid-cols-2 sm:gap-x-12 sm:divide-y-0">
-      {facilities.map((f) => (
-        <li id={f.id} class="py-6 sm:border-b sm:border-zinc-200">
-          <h3 class="flex items-center gap-2 text-base font-semibold text-zinc-800">
-            <span
-              class={`h-1.5 w-1.5 shrink-0 rounded-full ${f.avail ? "bg-[color:var(--light-accent)]" : "bg-zinc-300"}`}
-            ></span>
-            {f.label}
-          </h3>
-          {f.avail && f.photo !== false && (
-            f.img ? (
-              <Picture
-                src={f.img}
-                formats={["avif", "webp"]}
-                alt={f.alt}
-                loading="lazy"
-                sizes="(max-width: 640px) 100vw, 20rem"
-                class="mt-3 aspect-[4/3] w-full max-w-xs object-cover"
-              />
-            ) : (
-              <span class="mt-3 flex aspect-[4/3] w-full max-w-xs items-center justify-center border border-dashed border-zinc-300 bg-zinc-50">
-                <span class="text-[10px] tracking-[0.16em] text-zinc-400">写真 準備中</span>
-              </span>
-            )
-          )}
-          <p class="mt-3 text-sm leading-loose text-zinc-600">{f.summary}</p>
-          {f.note && <p class="mt-1 text-xs leading-loose text-zinc-400">{f.note}</p>}
-          {f.links && (
-            <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-              {f.links.map((l) => (
-                <a
-                  href={l.href}
-                  class="text-sm text-[color:var(--light-accent)] underline underline-offset-4 transition hover:opacity-80"
-                >
-                  {l.text}<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
-                </a>
-              ))}
-            </p>
-          )}
-        </li>
-      ))}
-    </ul>
-    {/* 前はトップのシャワー・トイレの補足にあった文（2026-11 にトップから移した） */}
-    <p class="mt-6 max-w-2xl text-sm leading-loose text-zinc-600">
-      虫よけと歩きやすい靴を用意して来てください。
-    </p>
-  </section>
+  {/* 紹介の文。どのタブでも出す */}
+  <p class="ui-measure mt-5 md:mt-7">
+    管理人常駐・全サイト焚き火可・里山広葉樹林。<a href="/residents/" class="ui-a">おいらが家族と暮らす</a>、安心・安全なキャンプ場です。
+    このページは設備と利用ルールの案内です。
+  </p>
 
-  {/* AC電源について。設備一覧からアンカーで飛ばす */}
-  <section id="ac-power" class="mb-16">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">AC電源について</h2>
-    <p class="mb-5 max-w-2xl text-sm leading-loose text-zinc-500">
-      有料オプション・要予約です。予約時にオプションとして追加してください。AC電源を予約した方は、電源のある区画の中から、当日着いた順に選べます。
-    </p>
-    <dl class="divide-y divide-zinc-100 border-y border-zinc-200 text-sm">
-      <div class="grid grid-cols-[8rem_1fr] gap-4 py-4 sm:grid-cols-[12rem_1fr]">
-        <dt class="text-zinc-500">容量</dt>
-        <dd class="text-zinc-700">600Wまで。ブレーカーが落ちた場合はご自身で復旧してください。</dd>
-      </div>
-      <div class="grid grid-cols-[8rem_1fr] gap-4 py-4 sm:grid-cols-[12rem_1fr]">
-        <dt class="text-zinc-500">対応サイト</dt>
-        <dd class="text-zinc-700">1・2・3・4・17・20・32・33・34・35・36番／サイトE／ドッグランサイト</dd>
-      </div>
-      <div class="grid grid-cols-[8rem_1fr] gap-4 py-4 sm:grid-cols-[12rem_1fr]">
-        <dt class="text-zinc-500">上記以外のサイト</dt>
-        <dd class="text-zinc-700">サイトA・Bなども、ご相談いただければ対応できる場合があります。事前にお問い合わせいただくか、当日受付でご相談ください。</dd>
-      </div>
-    </dl>
-    <p class="mt-4 text-sm">
-      <a href="#facility" class="inline-flex items-center gap-1.5 text-zinc-600 underline underline-offset-4 transition hover:text-zinc-900">
-        <span aria-hidden="true">↑</span>
-        設備一覧へ戻る
-      </a>
-    </p>
-  </section>
-
-  {/* 時間割 */}
-  <section id="schedule" class="mb-16">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">ご利用の時間割</h2>
-    <p class="mb-5 max-w-2xl text-sm leading-loose text-zinc-500">
-      1日の区切りです。詳しい説明は、各行の「詳しく」から下の補足へ飛べます。
-    </p>
-    <dl class="divide-y divide-zinc-100 border-y border-zinc-200 text-sm">
-      {schedule.map((item) => (
-        <div class="grid grid-cols-[4.5rem_1fr] gap-4 py-4 sm:grid-cols-[6rem_1fr]">
-          <dt class="font-semibold tabular-nums text-zinc-700">{item.time}</dt>
-          <dd class="flex flex-wrap items-baseline gap-x-3 text-zinc-600">
-            <span>{item.event}</span>
-            {item.noteId && (
-              <a href={`#${item.noteId}`} class="text-xs text-[color:var(--light-accent)] underline underline-offset-4 transition hover:opacity-80">
-                詳しく
-              </a>
-            )}
-          </dd>
-        </div>
-      ))}
-    </dl>
-
-    {/* 臨時休業・当日予約の正本は /policy/ の利用規約 第6条（spec §14.4）。ここには書かずリンクだけ置く */}
-    <p class="mt-4 text-sm">
-      <a href="/policy/#terms-6" class="text-[color:var(--light-accent)] underline underline-offset-4 transition hover:opacity-80">
-        臨時休業と当日のご予約について（利用規約 第6条）<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
-      </a>
-    </p>
-
-    {/* 補足。時間割からアンカーで飛ぶ。ページに沈まないよう、見出し付きの枠で囲む */}
-    <div id="schedule-notes" class="mt-8 border-l-4 border-[color:var(--light-accent)] bg-[color:var(--forest-100)] px-6 py-6">
-      <h3 class="text-base font-semibold text-zinc-800">時間割の補足</h3>
-      <p class="mt-1 text-xs text-zinc-500">アーリーチェックイン、日帰り、チェックインリミット、門限、星空タイム、消灯について</p>
-      <div class="mt-4 divide-y divide-zinc-300/70">
-        {scheduleNotes.map((n) => (
-          <div id={n.id} class="py-4">
-            <h4 class="text-sm font-semibold text-zinc-800">{n.title}</h4>
-            <p class="mt-2 text-sm leading-loose text-zinc-600">{n.body}</p>
-          </div>
-        ))}
-      </div>
+  {/* 節の切り替え。JS が無ければ全部の節が出て、ふつうのページ内リンクとして動く */}
+  <div class="mt-3 md:mt-5">
+  <UiTabs
+    label="このページの目次"
+    tabs={[
+      { panel: "facility", href: "#facility", label: "設備", icon: "home" },
+      { panel: "ac-power", href: "#ac-power", label: ["AC電源に", "ついて"], icon: "bolt" },
+      { panel: "schedule", href: "#schedule", label: ["ご利用の", "時間割"], icon: "clock" },
+      { panel: "arrival", href: "#arrival", label: ["到着から", "お帰りまで"], icon: "route" },
+      { panel: "sites", href: "#sites", label: ["サイトの", "種類"], icon: "tent" },
+      { panel: "rules", href: "#rules", label: "利用ルール", icon: "list" },
+      { panel: "insects", href: "#insects", label: "昆虫採集", icon: "bug" },
+      { panel: "map", href: "#map", label: "場内マップ", icon: "map" },
+    ]}
+  >
+    {/* 設備。タイトル → 写真 → 説明 の順 */}
+    <div data-ui-panel="facility">
+      <section id="facility" class="mb-12 scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="home" /><span>設備</span></h2>
+        <p class="ui-sub mt-2">
+          あるものと、ないもの。ないものは代わりの手段を書いています。
+        </p>
+        <ul class="mt-5 border-t border-[color:var(--ui-line)] sm:grid sm:grid-cols-2 sm:gap-x-12">
+          {facilities.map((f) => (
+            <li id={f.id} class="scroll-mt-32 border-b border-[color:var(--ui-line)] py-5">
+              <h3 class="ui-h4 flex items-center gap-2">
+                <span
+                  class={`h-1.5 w-1.5 shrink-0 rounded-full ${f.avail ? "bg-[var(--ui-accent)]" : "bg-[var(--ui-line-field)]"}`}
+                ></span>
+                {f.label}
+              </h3>
+              {/* 設備の写真は中身なので、スマホでも出す。写真の無い設備には何も置かない */}
+              {f.avail && f.photo !== false && f.img && (
+                <Picture
+                  src={f.img}
+                  formats={["avif", "webp"]}
+                  alt={f.alt}
+                  loading="lazy"
+                  sizes="(max-width: 640px) 100vw, 20rem"
+                  class="mt-3 aspect-[4/3] w-full max-w-xs object-cover"
+                />
+              )}
+              <p class="mt-2">{f.summary}</p>
+              {f.note && <p class="ui-sub mt-1">{f.note}</p>}
+              {f.links && (
+                <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                  {f.links.map((l) => (
+                    <a href={l.href} class="ui-a">
+                      {l.text}<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
+                    </a>
+                  ))}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+        {/* 前はトップのシャワー・トイレの補足にあった文（2026-11 にトップから移した） */}
+        <p class="ui-measure mt-5">
+          虫よけと歩きやすい靴を用意して来てください。
+        </p>
+      </section>
     </div>
 
-    {/* 時刻の正本は本ページ。体験としての一泊は /stay-light/ へ送る */}
-    <p class="mt-6 text-sm">
-      <a
-        href="/stay-light/"
-        class="text-[color:var(--light-accent)] underline underline-offset-4 transition hover:opacity-80"
-        data-cta="light-guide-to-stay-light"
-        data-cta-target="/stay-light/"
-      >
-        この時間割を、一泊の体験として見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
-      </a>
-    </p>
-  </section>
-
-  {/* 到着からお帰りまで。前日確認メールの案内と同じ流れ */}
-  <section id="arrival" class="mb-16">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">到着からお帰りまで</h2>
-    <ol class="divide-y divide-zinc-100 border-y border-zinc-200 text-sm">
-      {arrivalSteps.map((step, i) => (
-        <li class="grid grid-cols-[2rem_1fr] gap-4 py-5">
-          <span class="font-semibold tabular-nums text-[color:var(--light-accent)]">{i + 1}</span>
+    {/* AC電源について。設備一覧からアンカーで飛ばす */}
+    <div data-ui-panel="ac-power">
+      <section id="ac-power" class="mb-12 scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="bolt" /><span>AC電源について</span></h2>
+        <p class="ui-sub ui-measure mt-2">
+          有料オプション・要予約です。予約時にオプションとして追加してください。AC電源を予約した方は、電源のある区画の中から、当日着いた順に選べます。
+        </p>
+        <dl class="ui-rows mt-5">
           <div>
-            <h3 class="font-semibold text-zinc-800">{step.title}</h3>
-            <p class="mt-2 leading-loose text-zinc-600">{step.body}</p>
+            <dt>容量</dt>
+            <dd>600Wまで。ブレーカーが落ちた場合はご自身で復旧してください。</dd>
           </div>
-        </li>
-      ))}
-    </ol>
-    <p class="mt-6 text-sm">
-      <a
-        href="/portal-guide/#stage-2"
-        class="text-[color:var(--light-accent)] underline underline-offset-4 transition hover:opacity-80"
-      >
-        ポータルページの使い方<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
-      </a>
-    </p>
-  </section>
-
-  {/* サイトの種類。広さ・比較は /sites/ が正本のため、ここは入口だけ */}
-  <section id="sites" class="mb-16">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">サイトの種類</h2>
-    <p class="mb-4 max-w-2xl text-sm leading-loose text-zinc-600">
-      オートサイト {siteCount.auto}区画／区画サイト {siteCount.kukaku}区画／ドッグランサイト {siteCount.dogrun}区画（計{siteCount.total}区画）。
-      サイズ別の目安や人数別のおすすめ、車の横付け・電源などの条件は「サイトを選ぶ」で比較できます。
-    </p>
-    <p class="text-sm">
-      <a
-        href="/sites/"
-        class="text-[color:var(--light-accent)] underline underline-offset-4 transition hover:opacity-80"
-        data-cta="light-guide-to-sites"
-      >
-        ライトのサイト・区画を選ぶ<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
-      </a>
-    </p>
-    <div class="mt-6 border-l-4 border-[color:var(--light-accent)] pl-5">
-      <p class="text-sm font-semibold text-zinc-700">大きな車・トレーラーでお越しの方へ</p>
-      <p class="mt-1 text-sm leading-loose text-zinc-600">
-        全長6mまでは問題なく入れます。2tクラスのキャンピングカーも大丈夫です。
-        フルトレーラーや、けん引免許が必要なトレーラーは場所によって難しいことがあります。不安な場合は、事前にご確認ください。
-      </p>
-      <p class="mt-2 text-xs leading-loose text-zinc-400">
-        バリアフリーには対応していません（段差・未舗装路があります）。
-      </p>
+          <div>
+            <dt>対応サイト</dt>
+            <dd>1・2・3・4・17・20・32・33・34・35・36番／サイトE／ドッグランサイト</dd>
+          </div>
+          <div>
+            <dt>上記以外のサイト</dt>
+            <dd>サイトA・Bなども、ご相談いただければ対応できる場合があります。事前にお問い合わせいただくか、当日受付でご相談ください。</dd>
+          </div>
+        </dl>
+        <p class="mt-4">
+          <a href="#facility" class="ui-a inline-flex items-center gap-1.5">
+            <span aria-hidden="true">↑</span>
+            設備一覧へ戻る
+          </a>
+        </p>
+      </section>
     </div>
-  </section>
 
-  {/* 利用ルール。タイトル → 写真（あれば） → 説明 */}
-  <section id="rules" class="mb-16">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">利用ルール</h2>
-    <p class="mb-6 max-w-2xl text-sm leading-loose text-zinc-500">
-      同じ森に泊まる人どうしが、気持ちよく過ごすための約束ごとです。
-    </p>
-    <div class="grid gap-x-10 gap-y-6 sm:grid-cols-2">
-      {rules.map((rule) => (
-        <div id={rule.id} class="border-t border-zinc-200 pt-5">
-          <h3 class="font-semibold text-zinc-800">{rule.title}</h3>
-          {rule.photo && (
-            rule.img ? (
-              <Picture
-                src={rule.img}
-                formats={["avif", "webp"]}
-                alt={rule.alt}
-                loading="lazy"
-                sizes="(max-width: 640px) 100vw, 20rem"
-                class="mt-3 aspect-[4/3] w-full max-w-xs object-cover"
-              />
-            ) : (
-              <span class="mt-3 flex aspect-[4/3] w-full max-w-xs items-center justify-center border border-dashed border-zinc-300 bg-zinc-50">
-                <span class="text-[10px] tracking-[0.16em] text-zinc-400">写真 準備中（{rule.photoLabel}）</span>
-              </span>
-            )
-          )}
-          <p class="mt-3 text-sm leading-loose text-zinc-600">{rule.body}</p>
-          {rule.extra && (
-            <p class="mt-2 text-sm leading-loose text-zinc-700">{rule.extra}</p>
-          )}
-          {rule.links && (
-            <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-              {rule.links.map((l) => (
-                <a
-                  href={l.href}
-                  class="text-sm text-[color:var(--light-accent)] underline underline-offset-4 transition hover:opacity-80"
-                >
-                  {l.text}<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
-                </a>
-              ))}
-            </p>
-          )}
+    {/* 時間割 */}
+    <div data-ui-panel="schedule">
+      <section id="schedule" class="mb-12 scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="clock" /><span>ご利用の時間割</span></h2>
+        <p class="ui-sub mt-2">
+          1日の区切りです。詳しい説明は、各行の「詳しく」から下の補足へ飛べます。
+        </p>
+        {/* 時刻が左・ひとことが右。ひとことが長いので、値を右端に寄せる形（ui-rows--value）にはせず、時刻の列を狭くして並べる */}
+        <div class="ui-panel ui-measure mt-4">
+          <dl class="ui-rows">
+            {schedule.map((item) => (
+              <div class="grid-cols-[3.5rem_1fr] md:grid-cols-[4.5rem_1fr]">
+                <dt class="font-bold tabular-nums text-[color:var(--ui-accent)]">{item.time}</dt>
+                <dd class="flex flex-wrap items-baseline gap-x-3">
+                  <span>{item.event}</span>
+                  {item.noteId && (
+                    <a href={`#${item.noteId}`} class="ui-a whitespace-nowrap">
+                      詳しく
+                    </a>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
-      ))}
-    </div>
-    <p class="mt-6 text-sm leading-loose text-zinc-500">
-      ルール違反が続く場合は、退場をお願いすることがあります。
-      詳細は<a href="/policy/#terms" class="underline underline-offset-4 transition hover:text-zinc-800">利用規約</a>をご確認ください。
-    </p>
-  </section>
 
-  {/* 昆虫採集。売りとして独立させる */}
-  <section id="insects" class="mb-16">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">昆虫採集</h2>
-    {/* 虫の時期と種類の正本は /seasons/（spec §14.4）。ここは持ち帰りの決まりの正本 */}
-    <p class="max-w-2xl text-sm leading-loose text-zinc-600">
-      虫を探すなら、夜は灯りの周りや樹液の出る木を見てみてください。
-      朝早く起きて森を歩くのも、いい出会いがあります。
-    </p>
-    <p class="mb-6 mt-2 max-w-2xl text-sm leading-loose text-zinc-600">
-      どの時期にどんな虫が採れるかは、「おいらの森の四季」の夏の森にまとめています。
-      <a href="/seasons/#summer" class="ml-1 whitespace-nowrap text-[color:var(--light-accent)] underline underline-offset-4 transition hover:opacity-80">
-        虫の時期を見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
-      </a>
-    </p>
-    <div class="grid grid-cols-2 gap-3 sm:gap-5">
-      <Picture
-        src={kuwagata}
-        formats={["avif", "webp"]}
-        alt="落ち葉の上を歩くノコギリクワガタ"
-        loading="lazy"
-        sizes="(max-width: 640px) 50vw, 24rem"
-        class="aspect-[4/3] w-full object-cover"
-      />
-      <span class="flex aspect-[4/3] w-full items-center justify-center border border-dashed border-zinc-300 bg-zinc-50">
-        <span class="text-xs tracking-[0.16em] text-zinc-400">写真 準備中</span>
-      </span>
+        {/* 臨時休業・当日予約の正本は /policy/ の利用規約 第6条（spec §14.4）。ここには書かずリンクだけ置く */}
+        <p class="mt-4">
+          <a href="/policy/#terms-6" class="ui-a">
+            臨時休業と当日のご予約について（利用規約 第6条）<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
+          </a>
+        </p>
+
+        {/* 補足。時間割からアンカーで飛ぶ */}
+        <div id="schedule-notes" class="ui-section">
+          <h3 class="ui-h3"><UiIcon name="info" /><span>時間割の補足</span></h3>
+          <p class="ui-sub mt-1">アーリーチェックイン、日帰り、チェックインリミット、門限、星空タイム、消灯について</p>
+          <div class="mt-4">
+            {scheduleNotes.map((n) => (
+              <div id={n.id} class="scroll-mt-32 border-t border-[color:var(--ui-line)] py-4">
+                <h4 class="ui-h4">{n.title}</h4>
+                <p class="ui-measure mt-1">{n.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 時刻の正本は本ページ。体験としての一泊は /stay-light/ へ送る */}
+        <p class="mt-4">
+          <a
+            href="/stay-light/"
+            class="ui-a"
+            data-cta="light-guide-to-stay-light"
+            data-cta-target="/stay-light/"
+          >
+            この時間割を、一泊の体験として見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
+          </a>
+        </p>
+      </section>
     </div>
-    <div class="mt-6 border-l-4 border-[color:var(--light-accent)] pl-5">
-      <p class="text-sm font-semibold text-zinc-700">持ち帰りについて</p>
-      <p class="mt-1 text-sm leading-loose text-zinc-600">
-        ご自身で飼育できる範囲での持ち帰りはどうぞ。森に次の世代を残すため、メスはそのままにしておいてください。
-        トラップ（仕掛け）は使わないでください。
+
+    {/* 到着からお帰りまで。前日確認メールの案内と同じ流れ */}
+    <div data-ui-panel="arrival">
+      <section id="arrival" class="mb-12 scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="route" /><span>到着からお帰りまで</span></h2>
+        <ol class="ui-steps ui-measure mt-5">
+          {arrivalSteps.map((step) => (
+            <li>
+              <h3 class="ui-steps__title">{step.title}</h3>
+              <p>{step.body}</p>
+            </li>
+          ))}
+        </ol>
+        <p class="mt-5">
+          <a href="/portal-guide/#stage-2" class="ui-a">
+            ポータルページの使い方<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
+          </a>
+        </p>
+      </section>
+    </div>
+
+    {/* サイトの種類。広さ・比較は /sites/ が正本のため、ここは入口だけ */}
+    <div data-ui-panel="sites">
+      <section id="sites" class="mb-12 scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="tent" /><span>サイトの種類</span></h2>
+        <p class="ui-measure mt-2">
+          オートサイト {siteCount.auto}区画／区画サイト {siteCount.kukaku}区画／ドッグランサイト {siteCount.dogrun}区画（計{siteCount.total}区画）。
+          サイズ別の目安や人数別のおすすめ、車の横付け・電源などの条件は「サイトを選ぶ」で比較できます。
+        </p>
+        <p class="mt-3">
+          <a href="/sites/" class="ui-a" data-cta="light-guide-to-sites">
+            ライトのサイト・区画を選ぶ<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
+          </a>
+        </p>
+        <div class="ui-measure mt-6 border-l-[3px] border-[color:var(--ui-caution)] pl-4">
+          <p class="font-bold">大きな車・トレーラーでお越しの方へ</p>
+          <p class="mt-1">
+            全長6mまでは問題なく入れます。2tクラスのキャンピングカーも大丈夫です。
+            フルトレーラーや、けん引免許が必要なトレーラーは場所によって難しいことがあります。不安な場合は、事前にご確認ください。
+          </p>
+          <p class="ui-sub mt-2">
+            バリアフリーには対応していません（段差・未舗装路があります）。
+          </p>
+        </div>
+      </section>
+    </div>
+
+    {/* 利用ルール。タイトル → 写真（あれば） → 説明 */}
+    <div data-ui-panel="rules">
+      <section id="rules" class="mb-12 scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="list" /><span>利用ルール</span></h2>
+        <p class="ui-sub mt-2">
+          同じ森に泊まる人どうしが、気持ちよく過ごすための約束ごとです。
+        </p>
+        <div class="mt-5 grid gap-x-12 border-b border-[color:var(--ui-line)] sm:grid-cols-2">
+          {rules.map((rule) => (
+            <div id={rule.id} class="scroll-mt-32 border-t border-[color:var(--ui-line)] py-5">
+              <h3 class="ui-h4">{rule.title}</h3>
+              {/* 文が指している場面の写真は中身なので、スマホでも出す。写真の無いルールには何も置かない */}
+              {rule.photo && rule.img && (
+                <Picture
+                  src={rule.img}
+                  formats={["avif", "webp"]}
+                  alt={rule.alt}
+                  loading="lazy"
+                  sizes="(max-width: 640px) 100vw, 20rem"
+                  class="mt-3 aspect-[4/3] w-full max-w-xs object-cover"
+                />
+              )}
+              <p class="mt-2">{rule.body}</p>
+              {rule.extra && (
+                <p class="mt-2">{rule.extra}</p>
+              )}
+              {rule.links && (
+                <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                  {rule.links.map((l) => (
+                    <a href={l.href} class="ui-a">
+                      {l.text}<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
+                    </a>
+                  ))}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+        <p class="ui-sub ui-measure mt-4">
+          ルール違反が続く場合は、退場をお願いすることがあります。
+          詳細は<a href="/policy/#terms" class="ui-a">利用規約</a>をご確認ください。
+        </p>
+      </section>
+    </div>
+
+    {/* 昆虫採集。売りとして独立させる */}
+    <div data-ui-panel="insects">
+      <section id="insects" class="mb-12 scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="bug" /><span>昆虫採集</span></h2>
+        {/* 虫の時期と種類の正本は /seasons/（spec §14.4）。ここは持ち帰りの決まりの正本 */}
+        <p class="ui-measure mt-2">
+          虫を探すなら、夜は灯りの周りや樹液の出る木を見てみてください。
+          朝早く起きて森を歩くのも、いい出会いがあります。
+        </p>
+        <p class="ui-measure mt-2">
+          どの時期にどんな虫が採れるかは、「おいらの森の四季」の夏の森にまとめています。
+          <a href="/seasons/#summer" class="ui-a ml-1 whitespace-nowrap">
+            虫の時期を見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
+          </a>
+        </p>
+        {/* 森にいる虫の写真は中身なので、スマホでも出す */}
+        <Picture
+          src={kuwagata}
+          formats={["avif", "webp"]}
+          alt="落ち葉の上を歩くノコギリクワガタ"
+          loading="lazy"
+          sizes="(max-width: 640px) 100vw, 24rem"
+          class="mt-5 aspect-[4/3] w-full max-w-sm object-cover"
+        />
+        <div class="ui-measure mt-6 border-l-[3px] border-[color:var(--ui-caution)] pl-4">
+          <p class="font-bold">持ち帰りについて</p>
+          <p class="mt-1">
+            ご自身で飼育できる範囲での持ち帰りはどうぞ。森に次の世代を残すため、メスはそのままにしておいてください。
+            トラップ（仕掛け）は使わないでください。
+          </p>
+        </div>
+      </section>
+    </div>
+
+    {/* 場内マップ */}
+    <div data-ui-panel="map">
+      <section id="map" class="mb-12 scroll-mt-32">
+        <h2 class="ui-h2"><UiIcon name="map" /><span>場内マップ</span></h2>
+        {/* 場内の地図は /lightforest-map/（App のデータから描く）だけにする。画像と PDF は廃止 */}
+        <p class="mt-3">
+          <a
+            href="/lightforest-map/"
+            class="ui-a"
+            data-cta="light-guide-to-lightforest-map"
+            data-cta-target="/lightforest-map/"
+          >
+            場内マップで、区画ごとの広さや設備を見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
+          </a>
+        </p>
+        <p class="ui-sub mt-2">場内の詳細マップは受付時にもお渡しします。</p>
+        <div class="mt-4 flex flex-wrap gap-x-8 gap-y-3">
+          <a href="/faq/#nature" class="ui-a">
+            危険動物・生き物と安全について<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
+          </a>
+        </div>
+      </section>
+    </div>
+
+    {/* ここから下は目次に無い節。どのタブでも出す */}
+
+    {/* よくある質問（FAQ）・問い合わせとの相互リンク */}
+    <section class="ui-section">
+      <h2 class="ui-h3"><UiIcon name="question" /><span>分からないことがあれば</span></h2>
+      <p class="ui-measure mt-2">
+        ここに書いていないことは、よくある質問（FAQ）にまとめています。それでも分からなければ、問い合わせフォームからどうぞ。
+        予約やキャンセルの手順は予約ガイドへ。
       </p>
-    </div>
-  </section>
+      <div class="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+        <a href="/faq/#facilities" class="ui-a">
+          よくある質問（FAQ）設備・売店<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
+        </a>
+        <a href="/contact/" class="ui-a">
+          問い合わせフォーム<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
+        </a>
+        <a href="/reservation-guide/" class="ui-a">
+          予約ガイド<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
+        </a>
+        <a href="/#plans" class="ui-a">
+          プラン一覧<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
+        </a>
+      </div>
+    </section>
 
-  {/* 場内マップ。ページ末尾に置く */}
-  <section id="map" class="mb-16">
-    <h2 class="mb-5 text-xl font-semibold text-zinc-800">場内マップ</h2>
-    {/* 場内の地図は /lightforest-map/（App のデータから描く）だけにする。画像と PDF は廃止 */}
-    <p class="text-sm">
-      <a
-        href="/lightforest-map/"
-        class="text-[color:var(--light-accent)] underline underline-offset-4 transition hover:opacity-80"
-        data-cta="light-guide-to-lightforest-map"
-        data-cta-target="/lightforest-map/"
-      >
-        場内マップで、区画ごとの広さや設備を見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
-      </a>
-    </p>
-    <p class="mt-3 text-xs text-zinc-400">場内の詳細マップは受付時にもお渡しします。</p>
-    <div class="mt-5 flex flex-wrap gap-x-8 gap-y-3 text-sm">
-      <a
-        href="/faq/#nature"
-        class="text-zinc-700 underline underline-offset-4 transition hover:text-[color:var(--light-accent)]"
-      >
-        危険動物・生き物と安全について<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
-      </a>
+    {/* 予約CTA */}
+    <div class="ui-section mb-6">
+      <p class="ui-sub">設備とルールを確認したら</p>
+      <p class="ui-h3 mt-1">日付と人数から、空きと料金を確認する</p>
+      <div class="ui-btns mt-4">
+        <a href={RESERVE_URL} class="ui-btn" data-cta="reserve" data-cta-field="light">
+          予約する →
+        </a>
+        <a href="/reservation-guide/" class="ui-btn-line">
+          予約ガイドを見る
+        </a>
+      </div>
     </div>
-  </section>
-
-  {/* よくある質問（FAQ）・問い合わせとの相互リンク */}
-  <section class="mb-16 border-t border-zinc-200 pt-8">
-    <h2 class="mb-2 text-xl font-semibold text-zinc-800">分からないことがあれば</h2>
-    <p class="mb-4 max-w-2xl text-sm leading-loose text-zinc-600">
-      ここに書いていないことは、よくある質問（FAQ）にまとめています。それでも分からなければ、問い合わせフォームからどうぞ。
-      予約やキャンセルの手順は予約ガイドへ。
-    </p>
-    <div class="flex flex-wrap gap-x-8 gap-y-3 text-sm">
-      <a href="/faq/#facilities" class="text-[color:var(--light-accent)] underline underline-offset-4 transition hover:opacity-80">
-        よくある質問（FAQ）設備・売店<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
-      </a>
-      <a href="/contact/" class="text-[color:var(--light-accent)] underline underline-offset-4 transition hover:opacity-80">
-        問い合わせフォーム<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
-      </a>
-      <a href="/reservation-guide/" class="text-zinc-700 underline underline-offset-4 transition hover:text-zinc-900">
-        予約ガイド<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
-      </a>
-      <a href="/#plans" class="text-zinc-700 underline underline-offset-4 transition hover:text-zinc-900">
-        プラン一覧<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
-      </a>
-    </div>
-  </section>
-
-  {/* 予約CTA */}
-  <div class="mt-12 bg-[color:var(--forest-100)] px-8 py-10 text-center">
-    <p class="text-sm text-zinc-500">設備とルールを確認したら</p>
-    <p class="mt-2 text-xl font-semibold text-zinc-800">日付と人数から、空きと料金を確認する</p>
-    <div class="mt-6 flex flex-wrap justify-center gap-3">
-      <a href={RESERVE_URL}
-        class="inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-8 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]"
-       data-cta="reserve" data-cta-field="light">
-        予約する →
-      </a>
-      <a
-        href="/reservation-guide/"
-        class="inline-flex items-center justify-center rounded-full border border-zinc-400 px-8 py-3 text-sm text-zinc-700 transition hover:border-zinc-600"
-      >
-        予約ガイドを見る
-      </a>
-    </div>
+  </UiTabs>
   </div>
 
 </PageLayout>

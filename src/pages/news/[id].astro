@@ -1,6 +1,8 @@
 ﻿---
+import bandPhoto from "../../assets/images/sl_checkin.jpg";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Header from "../../components/Header.astro";
+import UiBand from "../../components/UiBand.astro";
 import { getAllOshiraseIds, getOshiraseDetail } from "../../lib/oshirase";
 
 export async function getStaticPaths() {
@@ -49,13 +51,16 @@ const articleSchema = {
 >
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(articleSchema)} />
   <Header />
-  <div class="min-h-screen bg-[#f4f5f2] pb-24">
-    <div class="mx-auto max-w-3xl px-5">
+  {/* 帯は一覧と同じ写真。記事の題は長いので帯に載せず、本文の頭に置く */}
+  <main class="ui-page ui-top min-h-screen">
+    <UiBand src={bandPhoto} position="50% 30%" />
+    <div class="mx-auto max-w-6xl px-4 pb-24">
+      <div class="ui-measure">
 
-      <div class="pt-16 pb-2">
+      <div class="pt-5 pb-2">
         <a
           href="/news/"
-          class="inline-flex items-center gap-1.5 text-xs tracking-[0.12em] text-zinc-400 transition hover:text-zinc-700"
+          class="ui-sub inline-flex items-center gap-1.5 transition hover:text-[color:var(--ui-accent)]"
         >
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/>
@@ -64,32 +69,32 @@ const articleSchema = {
         </a>
       </div>
 
-      <article class="pt-8">
-          <header class="mb-8 border-b border-zinc-300 pb-8">
-            <div class="flex flex-wrap items-center gap-3 mb-4">
-              <time class="text-xs tracking-[0.12em] text-zinc-400" datetime={article.publishedAt}>
+      <article class="pt-4">
+          <header class="mb-6 border-b border-[color:var(--ui-line)] pb-6">
+            <div class="ui-sub mb-2 flex flex-wrap items-center gap-x-3">
+              <time datetime={article.publishedAt}>
                 {formatDate(article.publishedAt)}
               </time>
               {article.category && (
-                <span class="text-xs tracking-[0.1em] text-zinc-500 border border-zinc-300 px-2 py-0.5">
+                <span>
                   {Array.isArray(article.category) ? article.category.join(" / ") : article.category}
                 </span>
               )}
             </div>
-            <h1 class="text-xl font-semibold leading-snug text-zinc-800 md:text-2xl">
+            <h1 class="ui-h2">
               {article.title}
             </h1>
           </header>
 
           <div
-            class="prose-news text-sm leading-[2] text-zinc-700"
+            class="prose-news"
             set:html={article.content}
           />
 
-          <div class="mt-16 border-t border-zinc-300 pt-8">
+          <div class="mt-12 border-t border-[color:var(--ui-line)] pt-6">
             <a
               href="/news/"
-              class="inline-flex items-center gap-1.5 text-sm tracking-[0.12em] text-zinc-500 transition hover:text-zinc-800"
+              class="ui-sub inline-flex items-center gap-1.5 transition hover:text-[color:var(--ui-accent)]"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/>
@@ -99,11 +104,13 @@ const articleSchema = {
           </div>
       </article>
 
+      </div>
     </div>
-  </div>
+  </main>
 </BaseLayout>
 
 <style>
+  /* 本文の HTML は microCMS から来る。字はページの地（ゴシック・濃い字）を継ぎ、色は共通の変数だけを使う */
   .prose-news :global(h2) {
     font-size: 1.1rem;
     font-weight: 600;
@@ -111,12 +118,13 @@ const articleSchema = {
     margin-top: 2rem;
     margin-bottom: 0.75rem;
     padding-bottom: 0.4rem;
-    border-bottom: 1px solid #d4d4d8;
+    border-bottom: 1px solid var(--ui-line);
   }
   .prose-news :global(h3) {
-    font-size: 1rem;
-    font-weight: 600;
-    color: #3f3f46;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.6;
+    color: var(--ui-ink);
     margin-top: 1.5rem;
     margin-bottom: 0.5rem;
   }
@@ -126,7 +134,7 @@ const articleSchema = {
   .prose-news :global(a) {
     color: var(--ui-accent);
     text-decoration: underline;
-    text-underline-offset: 3px;
+    text-underline-offset: 4px;
   }
   .prose-news :global(ul),
   .prose-news :global(ol) {

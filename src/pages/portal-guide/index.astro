@@ -1,5 +1,7 @@
 ---
+import bandPhoto from "../../assets/images/sl_morning.jpg";
 import PhoneShot from "../../components/portal-guide/PhoneShot.astro";
+import UiBand from "../../components/UiBand.astro";
 import PageLayout from "../../layouts/PageLayout.astro";
 
 // ポータルサイトの使い方。冒頭に何が楽になるかと流れの一覧（来場前→来場時→滞在中→帰るとき→帰ったあと・目次を兼ねる）、
@@ -61,7 +63,7 @@ const shots = {
 	},
 };
 
-// 線のアイコン（24×24 の中身。緑の線で描く。読み上げない）
+// 線のアイコン（24×24 の中身。緑の線で描く＝色は置く所のクラスで決める。読み上げない）
 const icons = {
 	phone:
 		'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
@@ -77,7 +79,7 @@ const icons = {
 const iconAttrs = {
 	viewBox: "0 0 24 24",
 	fill: "none",
-	stroke: "#488B37",
+	stroke: "currentColor",
 	"stroke-width": "1.6",
 	"stroke-linecap": "round",
 	"stroke-linejoin": "round",
@@ -149,33 +151,37 @@ const selfregSteps = [
 	{ name: "受け取る", body: "お支払いが済むと、スマートフォンに明細が出ます。商品はそのままお持ち帰りいただけます。" },
 ];
 
-// 共通のクラス
-const stageCls = "relative pb-16 pl-10 last:pb-0";
+// 共通のクラス。見た目は src/styles/global.css の ui- の部品で組む（docs/spec.md §14.5）。色は変数で書く。
+// 帯の写真は「ライトフォレストで過ごす一泊」で使っている朝の森
+const iconCls = "shrink-0 text-[color:var(--ui-accent)]";
+const stageCls = "relative pb-14 pl-10 last:pb-0";
 const dotCls =
-	"absolute left-0 top-[0.45rem] h-[15px] w-[15px] rounded-full bg-[#488B37] ring-4 ring-white";
-const h2Cls = "text-xl font-semibold text-zinc-800";
-const asideCls = "ml-3 inline-block text-sm font-normal tabular-nums tracking-normal text-zinc-500";
-const h3Cls = "text-base font-semibold text-zinc-800";
-const pCls = "mt-4 text-sm leading-loose text-zinc-600";
-const noteCls = "mt-4 space-y-1 text-xs leading-loose text-zinc-500";
-const olCls = "mt-4 space-y-3 text-sm leading-loose text-zinc-600";
-const numCls = "w-5 shrink-0 font-semibold tabular-nums text-[#488B37]";
+	"absolute left-0 top-[0.7rem] h-[15px] w-[15px] rounded-full bg-[var(--ui-accent)] ring-4 ring-white";
+const dotOpenCls =
+	"absolute left-0 top-[0.7rem] h-[15px] w-[15px] rounded-full border-2 border-[color:var(--ui-accent)] bg-white ring-4 ring-white";
+const h2Cls = "ui-h2";
+const asideCls = "ui-sub ml-3 inline-block font-medium tabular-nums";
+const h3Cls = "ui-h3";
+const pCls = "mt-3";
+const noteCls = "ui-sub mt-4 space-y-1";
+const strongCls = "block font-bold";
 // 本文と画面の並び。画面が1枚の所は md から、2枚の所は lg から横に並べる
 const row1Cls = "grid gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-start";
 const row2Cls = "grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start";
 const phonesCls = "flex flex-wrap justify-center gap-6 md:justify-start";
-const deepCls = "group mt-6 bg-[#1f2820] text-white";
+// ディープフォレストの方への案内（ディープを表す濃い色の帯）
+const deepCls = "group mt-6 bg-[var(--forest-700)] text-white";
 const deepSummaryCls =
-	"flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 text-sm font-semibold tracking-wide [&::-webkit-details-marker]:hidden";
-const deepBodyCls = "space-y-3 px-5 pb-5 text-sm leading-loose text-zinc-200";
+	"flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-bold [&::-webkit-details-marker]:hidden";
+const deepBodyCls = "space-y-3 px-5 pb-5 text-[14px] text-white/90";
 // 細かい注意・年間パスポートの方の折りたたみ（地の上に置く。枠・背景なし）
 const moreCls = "group mt-4";
 const moreSummaryCls =
-	"inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-xs text-zinc-500 transition hover:text-zinc-800 [&::-webkit-details-marker]:hidden";
+	"ui-sub inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 transition hover:text-[color:var(--ui-ink)] [&::-webkit-details-marker]:hidden";
 const passSummaryCls =
-	"inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-800 transition hover:text-[#488B37] [&::-webkit-details-marker]:hidden";
-const plusCls = "text-base leading-none text-[#488B37] transition-transform group-open:rotate-45";
-const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
+	"inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 font-bold transition hover:text-[color:var(--ui-accent)] [&::-webkit-details-marker]:hidden";
+const plusCls = "text-base leading-none text-[color:var(--ui-accent)] transition-transform group-open:rotate-45";
+const linkCls = "ui-a";
 ---
 
 <PageLayout title={TITLE} description={DESCRIPTION} lastUpdated="2026年12月">
@@ -194,31 +200,31 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
     })} />
   </Fragment>
 
-  <div class="mx-auto max-w-[960px]">
+  <UiBand slot="band" src={bandPhoto} en="ポータルページの使い方" title="スマートフォンひとつで、森の一泊を。" position="50% 72%" />
+
+  <div class="max-w-[960px]">
     {/* ページの頭 */}
-    <div class="mb-12">
-      <p class="text-xs tracking-[0.26em] text-zinc-400">ポータルページの使い方</p>
-      <h1 class="mt-3 text-3xl font-semibold text-zinc-800 md:text-4xl">スマートフォンひとつで、森の一泊を。</h1>
-      <p class="mt-5 max-w-2xl text-base leading-loose text-zinc-600">
+    <div class="mt-6 mb-10 md:mt-8">
+      <p class="ui-measure">
         ご予約をいただくと、そのご予約専用のページができます。これが「ポータルページ」です。
       </p>
-      <p class="mt-3 max-w-2xl text-base leading-loose text-zinc-600">
+      <p class="ui-measure mt-3">
         ご予約のお礼のメールにあるリンクから、スマートフォンで開けます。アプリのインストールはいりません。
       </p>
-      <p class="mt-3 max-w-2xl text-base leading-loose text-zinc-600">
+      <p class="ui-measure mt-3">
         ライトフォレストなら、来る前に天気を見て、着いたら空いているサイトを選んで、夜は薪を買い足す。
       </p>
-      <p class="mt-3 max-w-2xl text-base leading-loose text-zinc-600">
+      <p class="ui-measure mt-3">
         ディープフォレストなら、森の中でテントを張った場所を、スマートフォンで受付に知らせる。
       </p>
-      <p class="mt-3 max-w-2xl text-base leading-loose text-zinc-600">
+      <p class="ui-measure mt-3">
         どちらの森も、帰りのチェックアウトはその場で済みます。
       </p>
       {/* 3つの特徴（枠・背景なし。携帯の幅では折り返す） */}
-      <ul class="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-sm text-zinc-700">
+      <ul class="mt-6 flex flex-wrap gap-x-8 gap-y-3 font-bold">
         {features.map((f) => (
           <li class="flex items-center gap-2.5">
-            <svg {...iconAttrs} class="h-6 w-6 shrink-0" set:html={f.icon} />
+            <svg {...iconAttrs} class={`h-6 w-6 ${iconCls}`} set:html={f.icon} />
             <span>{f.label}</span>
           </li>
         ))}
@@ -226,38 +232,38 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
     </div>
 
     {/* 流れの一覧（目次を兼ねる） */}
-    <nav class="mb-16 border-t border-zinc-200 pt-10" aria-labelledby="flow-heading">
+    <nav class="ui-section mb-12" aria-labelledby="flow-heading">
       <h2 id="flow-heading" class={h2Cls}>使い方を知りたい方へ</h2>
-      <p class="mt-3 text-sm leading-loose text-zinc-600">
+      <p class="ui-sub mt-2">
         ご来場の前からお帰りまで、順に並べました。画面の緑の丸が、押す所です。
       </p>
-      <ol class="mt-6 max-w-xl">
+      <ol class="mt-5 max-w-xl">
         {flow.map((f, i) => (
           <li>
             {i > 0 && (
-              <span class="block w-7 text-center text-xs leading-none text-zinc-400" aria-hidden="true">↓</span>
+              <span class="ui-sub block w-7 text-center leading-none" aria-hidden="true">↓</span>
             )}
             <a href={f.href} class="group flex min-h-[44px] items-center gap-4 py-2">
-              <svg {...iconAttrs} class="h-7 w-7 shrink-0" set:html={f.icon} />
+              <svg {...iconAttrs} class={`h-7 w-7 ${iconCls}`} set:html={f.icon} />
               <span>
-                <span class="block text-base font-semibold text-zinc-800 transition group-hover:text-[#488B37]">{f.name}</span>
-                <span class="mt-0.5 block text-xs leading-relaxed text-zinc-500">{f.desc}</span>
+                <span class="block font-bold text-[color:var(--ui-accent)] underline underline-offset-4 transition group-hover:text-[color:var(--ui-accent-hover)]">{f.name}</span>
+                <span class="ui-sub mt-0.5 block">{f.desc}</span>
               </span>
             </a>
           </li>
         ))}
       </ol>
-      <p class="mt-5 text-sm leading-loose text-zinc-600">
+      <p class="ui-measure mt-5">
         初めての方は、場所を決めたときの「<a href="#sitein" class={linkCls}>サイトイン</a>」と、帰るときの「<a href="#stage-4" class={linkCls}>チェックアウト</a>」。まずはこの2つをご覧ください。
       </p>
-      <p class="mt-3 text-sm leading-loose text-zinc-600">
+      <p class="ui-measure mt-3">
         あとは、薪を買いたくなったときや、もう少し森にいたくなったときにどうぞ。
       </p>
       <div class="mt-3 flex flex-wrap gap-x-6">
-        <a href="#reopen" class={`inline-flex min-h-[44px] items-center text-xs text-zinc-500 ${linkCls}`}>
+        <a href="#reopen" class="ui-a inline-flex min-h-[44px] items-center text-[13px]">
           ポータルページを開き直すとき・お問い合わせ
         </a>
-        <a href="#no-phone" class={`inline-flex min-h-[44px] items-center text-xs text-zinc-500 ${linkCls}`}>
+        <a href="#no-phone" class="ui-a inline-flex min-h-[44px] items-center text-[13px]">
           スマートフォンが使えないとき
         </a>
       </div>
@@ -265,7 +271,7 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
 
     {/* 時間の順。左に縦の線と緑の点 */}
     <div class="relative">
-      <span class="absolute bottom-2 left-[7px] top-2 w-px bg-[#488B37]/30" aria-hidden="true"></span>
+      <span class="absolute bottom-2 left-[7px] top-2 w-px bg-[var(--ui-line-soft)]" aria-hidden="true"></span>
 
       {/* 1 来場前 */}
       <section id="stage-1" class={stageCls}>
@@ -283,7 +289,7 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
               到着予定を 12:00 より前にした宿泊のご予約は、前日の夕方（17:30 から）に、アーリーチェックイン（9:00〜）ができるかを、ポータルページとメールでお知らせします。
             </p>
             <h3 class={`${h3Cls} mt-8`}>ご一緒の方へ</h3>
-            <p class="mt-3 text-sm leading-loose text-zinc-600">
+            <p class="mt-3">
               ご一緒の方は、ポータルページの下にある QR を読むと、同じページを開けます。［このページを送る］でも送れます。チェックアウトもできるページなので、送り先はご一緒の方に限ります。
             </p>
           </div>
@@ -303,7 +309,7 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
         <div class={`${row1Cls} mt-6`}>
           <div>
             <h3 class={h3Cls}>受付</h3>
-            <p class="mt-3 text-sm leading-loose text-zinc-600">
+            <p class="mt-3">
               到着したら、まずライトフォレストの受付でご精算いただきます（受付の時間は<a href="/light-guide/#schedule" class={linkCls}>利用案内</a>にあります）。事前決済のご予約は、受付に置いてある読み取り用のカードに、スマートフォンをかざします。受付では、ポータルページを使ってご案内しますので、スマートフォンをお持ちください。
             </p>
             <p class={pCls}>
@@ -326,34 +332,32 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
         </div>
 
         {/* サイトイン */}
-        <div id="sitein" class={`${row1Cls} mt-14`}>
+        <div id="sitein" class={`${row1Cls} mt-12`}>
           <div>
             <h3 class={h3Cls}>サイトイン</h3>
-            <p class="mt-3 text-sm leading-loose text-zinc-600">
+            <p class="mt-3">
               受付のあとは、今夜のキャンプ地選びです。ライトフォレストでは、ご予約の種類に合うサイトの中から、当日、お好きな場所を選びます。場所選びは先着順です。
             </p>
-            <p class="mt-3 text-sm leading-loose text-zinc-600">
+            <p class="mt-3">
               ポータルページの場内マップを開くと、いま選べるサイトと、あなたの現在地が分かります。場所が決まったら、ポータルページの［ここをキャンプ地とする］で受付に知らせます。これを「サイトイン」と呼んでいます。
             </p>
-            <ol class={olCls}>
-              <li class="flex gap-3">
-                <span class={numCls}>1</span>
-                <span>サイトに着いたら、ポータルページの［QRをスキャン］を押して、杭の QR コードを読みます。</span>
+            <ol class="ui-steps mt-4">
+              <li>
+                <p>サイトに着いたら、ポータルページの［QRをスキャン］を押して、杭の QR コードを読みます。</p>
               </li>
-              <li class="flex gap-3">
-                <span class={numCls}>2</span>
-                <span>「〇番 をキャンプ地にします」と出たら、［ここをキャンプ地とする］を押します。これでサイトインです。</span>
+              <li>
+                <p>「〇番 をキャンプ地にします」と出たら、［ここをキャンプ地とする］を押します。これでサイトインです。</p>
               </li>
             </ol>
             <div class={noteCls}>
-              <p class="font-semibold text-zinc-700">サイトインするときは、先にポータルページを開いてください。</p>
+              <p class="font-bold text-[color:var(--ui-ink)]">サイトインするときは、先にポータルページを開いてください。</p>
               <p>スマートフォンのカメラで直接読むのは、ポータルページを開き直したいときです。</p>
             </div>
             <details class={moreCls}>
               <summary class={moreSummaryCls}>
                 くわしく<span class={plusCls} aria-hidden="true">＋</span>
               </summary>
-              <div class="space-y-1 text-xs leading-loose text-zinc-500">
+              <div class="ui-sub space-y-1">
                 <p>※サイトインのボタンは、ご来場の日の 8:00〜21:00 に使えます。</p>
                 <p>※K41〜K49 は、入口にある QR を読みます。区画は自動で決まります。</p>
                 <p>※サイトが2つ以上のご予約は、受付でサイトインします。</p>
@@ -381,7 +385,7 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
       <section id="stage-3" class={stageCls}>
         <span class={dotCls} aria-hidden="true"></span>
         <h2 class={h2Cls}>滞在中</h2>
-        <p class={`${pCls} max-w-2xl`}>
+        <p class={`${pCls} ui-measure`}>
           サイトインのあとは、ポータルページの上に、あなたのサイトの番号が出ます。場内マップ、いまの森の様子、場内の時間割（ディープフォレストは決まりと日没の時刻）も、ここで見られます。
         </p>
 
@@ -389,31 +393,30 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
         <div id="selfreg" class={`${row2Cls} mt-10`}>
           <div>
             <h3 class={h3Cls}>セルフレジで薪を買う<span class={asideCls}>6:00〜21:00</span></h3>
-            <p class="mt-3 text-sm leading-loose text-zinc-600">
+            <p class="mt-3">
               売店が閉まったあとも、薪や炭、着火剤などを買えます。
             </p>
-            <p class="mt-3 text-sm leading-loose text-zinc-600">
+            <p class="mt-3">
               スマートフォンで商品をカゴに入れ、ライトフォレストの受付前にある端末でお支払いください。
             </p>
-            <p class="mt-3 text-sm leading-loose text-zinc-600">
+            <p class="mt-3">
               カード・電子マネー・QRコード決済が使えます。現金は使えません。
             </p>
-            <p class="mt-3 text-sm leading-loose text-zinc-600">
+            <p class="mt-3">
               ご一緒の方も、同じポータルページからお買い物できます。会員の方は、ご予約の無い日も会員ページからお使いいただけます。セルフレジで買えるのは、<a href="/shop/" class={linkCls}>売店ページ</a>で「セルフレジ」の印が付いた品です。
             </p>
-            <ol class="mt-5 divide-y divide-zinc-200 border-y border-zinc-200 text-sm leading-loose">
-              {selfregSteps.map((step, i) => (
-                <li class="grid grid-cols-[1.25rem_4.5rem_minmax(0,1fr)] md:grid-cols-[1.25rem_7rem_minmax(0,1fr)] gap-x-3 py-3">
-                  <span class="font-semibold tabular-nums text-[#488B37]">{i + 1}</span>
-                  <span class="font-semibold text-zinc-800">{step.name}</span>
+            <ol class="ui-steps mt-5">
+              {selfregSteps.map((step) => (
+                <li>
+                  <p class="ui-steps__title">{step.name}</p>
                   {step.parts ? (
-                    <span class="block space-y-2 text-zinc-600">
+                    <div class="space-y-2">
                       {step.parts.map((p) => (
-                        <span class="block"><span class="block font-semibold text-zinc-800">{p.head}</span>{p.text}</span>
+                        <p><span class={strongCls}>{p.head}</span>{p.text}</p>
                       ))}
-                    </span>
+                    </div>
                   ) : (
-                    <span class="text-zinc-600">{step.body}</span>
+                    <p>{step.body}</p>
                   )}
                 </li>
               ))}
@@ -422,7 +425,7 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
               <summary class={moreSummaryCls}>
                 くわしく<span class={plusCls} aria-hidden="true">＋</span>
               </summary>
-              <div class="space-y-1 text-xs leading-loose text-zinc-500">
+              <div class="ui-sub space-y-1">
                 <p>※量り売りの薪の金額は、10kg 未満は10円単位、10kg 以上は100円単位で端数を切り捨てます。</p>
                 <p>※値段は、カゴに入れた時点の金額で計算します。</p>
                 <p>※ご来場日の前・ご滞在の後・営業時間の外と、ご予約分のお支払いを受付で済ませる前は、［セルフレジ］が灰色になり、お使いいただけません。</p>
@@ -435,7 +438,7 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
               <summary class={passSummaryCls}>
                 年間パスポートの方の薪<span class={plusCls} aria-hidden="true">＋</span>
               </summary>
-              <div class="space-y-3 text-sm leading-loose text-zinc-600">
+              <div class="space-y-3">
                 <p>
                   年間パスポートのご予約は、量り売りの薪が1泊ごとに決まった量まで無料になります。量はグレードによって違います（<a href="/passport/#benefits" class={linkCls}>年間パスポートのページの特典</a>にあります）。
                 </p>
@@ -461,10 +464,10 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
         </div>
 
         {/* 街灯のスイッチ */}
-        <div class={`${row1Cls} mt-14`}>
+        <div class={`${row1Cls} mt-12`}>
           <div>
             <h3 class={h3Cls}>街灯のスイッチ<span class={asideCls}>ライトフォレスト・21:00 から</span></h3>
-            <p class="mt-3 text-sm leading-loose text-zinc-600">
+            <p class="mt-3">
               夜、トイレと給湯付き流しの街灯を、ポータルページから点けられます。［トイレの街灯］［給湯付き流しの街灯］を押すと、5分間点灯します。
             </p>
             <p class={pCls}>
@@ -477,31 +480,29 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
         </div>
 
         {/* チェックアウトの延長（画面なし＝カードの中身が空き・料金・払い方で変わるため。料金と延長できる時刻は FAQ が正本） */}
-        <div id="extend" class="mt-14 max-w-2xl scroll-mt-24">
+        <div id="extend" class="ui-measure mt-12 scroll-mt-24">
           <h3 class={h3Cls}>チェックアウトの延長<span class={asideCls}>チェックアウト日の 12:00 まで</span></h3>
-          <p class="mt-3 text-sm font-semibold leading-loose text-zinc-800">
+          <p class="mt-3 font-bold">
             もう少し森で過ごしたいときは
           </p>
-          <p class="mt-1 text-sm leading-loose text-zinc-600">
+          <p class="mt-1">
             空きがあれば、チェックアウトを延長できます。
           </p>
-          <p class="mt-3 text-sm leading-loose text-zinc-600">
+          <p class="mt-3">
             ポータルページの［延長の内容を確認する］を押すと、何時まで延ばせるか、いくらかかるかが分かります。内容を見てからお決めください。
           </p>
-          <p class="mt-3 text-sm leading-loose text-zinc-600">
+          <p class="mt-3">
             お申し込みは、お帰りの日の12:00までです。有料の場合は、それまでにお支払いもお済ませください。料金と延長できる時刻の一覧は、<a href="/faq/#daycamp-extend" class={linkCls}>よくある質問</a>にあります。
           </p>
-          <ol class={olCls}>
-            <li class="flex gap-3">
-              <span class={numCls}>1</span>
-              <span>［延長の内容を確認する］を押して、延長の時刻と料金を確かめます。</span>
+          <ol class="ui-steps mt-4">
+            <li>
+              <p>［延長の内容を確認する］を押して、延長の時刻と料金を確かめます。</p>
             </li>
-            <li class="flex gap-3">
-              <span class={numCls}>2</span>
-              <span>払い方を選びます。</span>
+            <li>
+              <p>払い方を選びます。</p>
             </li>
           </ol>
-          <ul class="mt-3 space-y-2 pl-8 text-sm leading-loose text-zinc-600">
+          <ul class="mt-3 space-y-2 pl-[calc(31px+0.875rem)]">
             <li class="flex gap-1"><span aria-hidden="true">・</span><span>クレジットカード・Apple Pay・Google Pay：このスマートフォンでお支払いします。</span></li>
             <li class="flex gap-1"><span aria-hidden="true">・</span><span>電子マネー・QRコード決済：受付の端末でお支払いします。続けて［電子マネー］か［QRコード決済］を選んでから、受付へお越しください。端末の前に着いてから、スマートフォンの［端末で支払う］を押してください。</span></li>
             <li class="flex gap-1"><span aria-hidden="true">・</span><span>現金：受付でスタッフにお支払いください。</span></li>
@@ -517,9 +518,9 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
         </div>
 
         {/* 夜間・緊急のご連絡 */}
-        <div class="mt-14 max-w-2xl">
+        <div class="ui-measure mt-12">
           <h3 class={h3Cls}>夜間・緊急のご連絡</h3>
-          <p class="mt-3 text-sm leading-loose text-zinc-600">
+          <p class="mt-3">
             サイトインのあと、ポータルページに夜間・緊急の連絡先が出ます。受付の時間外に、けが・事故・急な病気などで急ぎのご用があるときにお使いください。命に関わるときは、まず 119 番へ。
           </p>
         </div>
@@ -534,18 +535,15 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
             <p class={pCls}>
               宿泊は 6:00〜12:00、日帰りは 18:00 までに、ポータルページでチェックアウトします。受付に寄らずに、そのままお帰りいただけます。
             </p>
-            <ol class={olCls}>
-              <li class="flex gap-3">
-                <span class={numCls}>1</span>
-                <span>ポータルページの［チェックアウトする］を押します。</span>
+            <ol class="ui-steps mt-4">
+              <li>
+                <p>ポータルページの［チェックアウトする］を押します。</p>
               </li>
-              <li class="flex gap-3">
-                <span class={numCls}>2</span>
-                <span>火の始末・ゴミ・忘れ物を確かめます。森の感想も、よろしければお聞かせください（書かなくてもかまいません）。</span>
+              <li>
+                <p>火の始末・ゴミ・忘れ物を確かめます。森の感想も、よろしければお聞かせください（書かなくてもかまいません）。</p>
               </li>
-              <li class="flex gap-3">
-                <span class={numCls}>3</span>
-                <span>［確認しました。チェックアウトする］を押すと、チェックアウトが済みます。</span>
+              <li>
+                <p>［確認しました。チェックアウトする］を押すと、チェックアウトが済みます。</p>
               </li>
             </ol>
             <div class={noteCls}>
@@ -564,7 +562,7 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
       {/* 5 帰ったあと（画面なし） */}
       <section id="stage-5" class={stageCls}>
         <span class={dotCls} aria-hidden="true"></span>
-        <div class="max-w-2xl">
+        <div class="ui-measure">
           <h2 class={h2Cls}>帰ったあと</h2>
           <p class={pCls}>
             チェックアウトすると、ポータルページはお礼のページに変わります。お支払いの明細と、森の感想へのおいらからの返信が見られます。チェックアウトから 365日開けます。
@@ -574,25 +572,22 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
 
       {/* スマートフォンが使えないとき（点は白抜き・画面なし） */}
       <section id="no-phone" class={stageCls}>
-        <span
-          class="absolute left-0 top-[0.45rem] h-[15px] w-[15px] rounded-full border-2 border-[#488B37] bg-white ring-4 ring-white"
-          aria-hidden="true"
-        ></span>
-        <div class="max-w-2xl">
+        <span class={dotOpenCls} aria-hidden="true"></span>
+        <div class="ui-measure">
           <h2 class={h2Cls}>スマートフォンが使えないとき</h2>
           <p class={pCls}>
             スマートフォンが使えない方もご利用いただけます。ご到着のときに、受付でお知らせください。
           </p>
           <p class={pCls}>
-            <span class="block font-semibold text-zinc-800">場所を決めるとき</span>受付でサイトインします。
+            <span class={strongCls}>場所を決めるとき</span>受付でサイトインします。
           </p>
-          <p class="mt-3 text-sm leading-loose text-zinc-600">
-            <span class="block font-semibold text-zinc-800">お帰りのとき</span>受付でチェックアウトします（9:00〜17:30）。
+          <p class="mt-3">
+            <span class={strongCls}>お帰りのとき</span>受付でチェックアウトします（9:00〜17:30）。
           </p>
-          <p class="mt-3 text-sm leading-loose text-zinc-600">
-            <span class="block font-semibold text-zinc-800">夜間に困ったとき</span>受付でお渡しする案内用紙に、夜間・緊急の連絡先が書いてあります。
+          <p class="mt-3">
+            <span class={strongCls}>夜間に困ったとき</span>受付でお渡しする案内用紙に、夜間・緊急の連絡先が書いてあります。
           </p>
-          <ul class="mt-4 space-y-2 text-sm leading-loose text-zinc-600">
+          <ul class="mt-4 space-y-2">
             <li class="flex gap-1"><span aria-hidden="true">・</span><span>受付では、無料の Wi-Fi が使えます。ライトフォレストの場内でも使えます（コンパクトW（K41〜K49）・サイトA・サイトBはエリア外です）。</span></li>
             <li class="flex gap-1"><span aria-hidden="true">・</span><span>楽天モバイルは、ライトフォレストもディープフォレストも全域で圏外です。</span></li>
           </ul>
@@ -601,18 +596,15 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
 
       {/* 6 開き直すとき・お問い合わせ（点は白抜き） */}
       <section id="reopen" class={stageCls}>
-        <span
-          class="absolute left-0 top-[0.45rem] h-[15px] w-[15px] rounded-full border-2 border-[#488B37] bg-white ring-4 ring-white"
-          aria-hidden="true"
-        ></span>
+        <span class={dotOpenCls} aria-hidden="true"></span>
         {/* 縦の線はこの点で終える（点より下の線を地の色で消す） */}
-        <span class="absolute bottom-0 left-[6px] top-[1.5rem] w-[3px] bg-white" aria-hidden="true"></span>
-        <div class="max-w-2xl">
+        <span class="absolute bottom-0 left-[6px] top-[1.75rem] w-[3px] bg-white" aria-hidden="true"></span>
+        <div class="ui-measure">
           <h2 class={h2Cls}>開き直すとき・お問い合わせ</h2>
           <p class={pCls}>
             ポータルページは「ホーム画面に追加」かブックマークをしておくと、いつでも開き直せます。一度開いたスマートフォンなら、次の方法でも戻れます。
           </p>
-          <ul class="mt-3 space-y-2 text-sm leading-loose text-zinc-600">
+          <ul class="mt-3 space-y-2">
             <li class="flex gap-1"><span aria-hidden="true">・</span><span>ライトフォレスト：サイトの杭の QR を、スマートフォンのカメラで読みます。</span></li>
             <li class="flex gap-1"><span aria-hidden="true">・</span><span>LINE「おいらの森」のメニューの［来場後］→［ポータル］、または HP のメニューの「滞在中の方のポータル」を開きます。</span></li>
             <li class="flex gap-1"><span aria-hidden="true">・</span><span>会員の方は、会員ページの［ポータルを開く］からも開けます（ご宿泊の日だけ）。</span></li>
@@ -621,7 +613,7 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
             別のスマートフォンで開くときや、上の方法で戻れないときは、サイトインのあとなら、ご予約の電話番号の下4桁で開けます。ライトフォレストは杭の QR をカメラで読んだ先のページで、ディープフォレストは LINE の［ポータル］のページで「ディープフォレスト」を選んでから、下4桁を入れます。
           </p>
           <h3 class={`${h3Cls} mt-8`}>お問い合わせ</h3>
-          <p class="mt-3 text-sm leading-loose text-zinc-600">
+          <p class="mt-3">
             お電話：<a href="tel:05036471047" class={`${linkCls} tabular-nums`}>050-3647-1047</a>（9:00〜18:00）。LINE の AIおいら、お問い合わせフォームも、ポータルページから開けます。
           </p>
         </div>
@@ -629,7 +621,7 @@ const linkCls = "underline underline-offset-4 transition hover:text-zinc-900";
     </div>
 
     {/* ページの下 */}
-    <p class="mt-16 border-t border-zinc-200 pt-8 text-sm leading-loose text-zinc-600">
+    <p class="ui-section ui-measure mb-10">
       場内のきまりや設備は、<a href="/light-guide/" class={linkCls}>ライトフォレスト 利用案内</a>・<a href="/deep-guide/" class={linkCls}>ディープフォレスト 利用案内</a>でご案内しています。
     </p>
   </div>

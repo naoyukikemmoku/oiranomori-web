@@ -11,6 +11,7 @@ import sanpoArticle from "../../assets/images/media_sanpo_article.jpg";
 import sanpoCover from "../../assets/images/media_sanpo_cover.jpg";
 import tochinavi1 from "../../assets/images/media_tochinavi_1.jpg";
 import tochinavi2 from "../../assets/images/media_tochinavi_2.jpg";
+import UiTabs from "../../components/UiTabs.astro";
 import PageLayout from "../../layouts/PageLayout.astro";
 
 const TITLE = "メディア掲載・ロケ地｜里山パークおいらの森（栃木県那須烏山市）";
@@ -45,9 +46,6 @@ const steps = [
 	"お見積り",
 	"撮影",
 ];
-
-const linkClass =
-	"inline-flex items-center gap-2 border-b border-[#4A5D4E] pb-0.5 text-[#4A5D4E] transition hover:border-[#2d3a30] hover:text-[#2d3a30]";
 
 const magazines = [
 	{
@@ -103,7 +101,7 @@ const pamphlets = [
 <PageLayout
   title={TITLE}
   description={DESC}
-  lastUpdated="2026年11月"
+  lastUpdated="2026年12月"
 >
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
@@ -172,7 +170,8 @@ const pamphlets = [
     })} />
   </Fragment>
 
-    {/* ヒーロー */}
+  {/* 頭の大きな写真は残す（docs/spec.md §14.5：頭に大きな写真があるページは帯を置かない）。帯を渡さないので、本文の地は自分で ui-page にする */}
+  <div class="ui-page">
   <Picture
     src={mediaHero}
     formats={["avif", "webp"]}
@@ -180,116 +179,128 @@ const pamphlets = [
     loading="eager"
     fetchpriority="high"
     sizes="(max-width: 768px) 100vw, 72rem"
-    class="mb-10 aspect-[16/9] w-full object-cover"
+    class="mb-8 aspect-[16/9] w-full object-cover"
   />
 
-  {/* ページヘッダー */}
-  <div class="mb-14 border-b border-zinc-200 pb-10">
-    <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">Media / Location</p>
-    <h1 class="mt-3 text-3xl font-semibold text-zinc-800 md:text-4xl">メディア掲載・ロケ地</h1>
-    <p class="mt-5 max-w-2xl text-base leading-loose text-zinc-600">
-      映画・ドラマ・CM・MV・テレビ番組・スチールの撮影を受け入れています。<br />
-      東京から車で約2時間、栃木県那須烏山市の里山にある、森のキャンプ場です。<br />
-      ロケハンには管理人が立ち会います。
-    </p>
-  </div>
+  <p class="ui-sub uppercase tracking-[0.16em]">Media / Location</p>
+  <h1 class="ui-h1 mt-2">メディア掲載・ロケ地</h1>
 
-  {/* 撮れる景色（FAQ からのリンク先） */}
-  <section id="location" class="mb-16 scroll-mt-24">
-    <h2 class="text-xl font-semibold text-zinc-800">撮れる景色</h2>
+  {/* 紹介の文。どのタブでも出す */}
+  <p class="ui-measure mb-6 mt-5 md:mt-7">
+    映画・ドラマ・CM・MV・テレビ番組・スチールの撮影を受け入れています。<br />
+    東京から車で約2時間、栃木県那須烏山市の里山にある、森のキャンプ場です。<br />
+    ロケハンには管理人が立ち会います。
+  </p>
 
-    <div class="mt-8 space-y-12">
-      <div>
-        <h3 class="text-lg font-semibold text-zinc-800">ライトフォレスト｜明るい広葉樹の森</h3>
-        <Picture
-          src={lightguideField}
-          formats={["avif", "webp"]}
-          alt="明るい広葉樹の林間に、テントと車が並ぶオートサイト"
-          loading="lazy"
-          sizes="(max-width: 768px) 100vw, 42rem"
-          class="mt-4 aspect-[16/9] w-full max-w-2xl object-cover"
-        />
-        <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
-          下草まで手の入った林間に、オートサイトと区画サイトが並ぶフィールドです。季節ごとに色が変わる森で、キャンプ場らしいアウトドアのシーンが撮れます。
-        </p>
-      </div>
+  {/* 節の切り替え。JS が無ければ全部の節が出て、ふつうのページ内リンクとして動く */}
+  <UiTabs
+    label="節を選ぶ"
+    tabs={[
+      { panel: "location", href: "#location", label: "撮れる景色", icon: "photo" },
+      { panel: "works", href: "#works", label: ["メディア", "掲載実績"], icon: "tv" },
+      { panel: "conditions", href: "#conditions", label: "受け入れ条件", icon: "document" },
+      { panel: "facilities", href: "#facilities", label: ["設備・", "アクセス"], icon: "car" },
+      { panel: "flow", href: "#flow", label: ["撮影までの", "流れ"], icon: "route" },
+      { panel: "inquiry", href: "#inquiry", label: ["お問い合わせの際に", "お知らせください"], icon: "chat" },
+    ]}
+  >
+    {/* 撮れる景色（FAQ からのリンク先） */}
+    <div data-ui-panel="location">
+      <section id="location" class="mb-10 scroll-mt-32">
+        <h2 class="ui-h2">撮れる景色</h2>
 
-      <div>
-        <h3 class="text-lg font-semibold text-zinc-800">ディープフォレスト｜樹齢80年以上のスギ・ヒノキの森</h3>
-        <Picture
-          src={mediaLocation}
-          formats={["avif", "webp"]}
-          alt="木漏れ日が差し込む、背の高いスギ・ヒノキの林"
-          loading="lazy"
-          sizes="(max-width: 768px) 100vw, 42rem"
-          class="mt-4 aspect-[3/2] w-full max-w-2xl object-cover"
-        />
-        <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
-          針葉樹が密に立つ林業の森です。冬でも緑のまま撮れます。整えた施設はほとんどなく、人工物の少ない森の絵になります。焚き火のシーンも撮れます。夜は街灯のない闇です。
-        </p>
-        <p class="mt-3 max-w-2xl text-sm leading-loose text-zinc-500">
-          ※ディープフォレストの所在地は、ロケハンの日程が決まった方にお伝えします。
-        </p>
-      </div>
+        <div class="mt-5">
+          <div>
+            <h3 class="ui-h3">ライトフォレスト｜明るい広葉樹の森</h3>
+            <Picture
+              src={lightguideField}
+              formats={["avif", "webp"]}
+              alt="明るい広葉樹の林間に、テントと車が並ぶオートサイト"
+              loading="lazy"
+              sizes="(max-width: 768px) 100vw, 42rem"
+              class="ui-measure mt-3 aspect-[16/9] w-full object-cover"
+            />
+            <p class="ui-measure mt-3">
+              下草まで手の入った林間に、オートサイトと区画サイトが並ぶフィールドです。季節ごとに色が変わる森で、キャンプ場らしいアウトドアのシーンが撮れます。
+            </p>
+          </div>
+
+          <div class="ui-section">
+            <h3 class="ui-h3">ディープフォレスト｜樹齢80年以上のスギ・ヒノキの森</h3>
+            <Picture
+              src={mediaLocation}
+              formats={["avif", "webp"]}
+              alt="木漏れ日が差し込む、背の高いスギ・ヒノキの林"
+              loading="lazy"
+              sizes="(max-width: 768px) 100vw, 42rem"
+              class="ui-measure mt-3 aspect-[3/2] w-full object-cover"
+            />
+            <p class="ui-measure mt-3">
+              針葉樹が密に立つ林業の森です。冬でも緑のまま撮れます。整えた施設はほとんどなく、人工物の少ない森の絵になります。焚き火のシーンも撮れます。夜は街灯のない闇です。
+            </p>
+            <p class="ui-sub ui-measure mt-2">
+              ※ディープフォレストの所在地は、ロケハンの日程が決まった方にお伝えします。
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
-  </section>
 
-  {/* MEDIA */}
-  <section class="mb-16">
-    <p class="text-xs tracking-[0.26em] text-[#4A5D4E] uppercase">Media</p>
-    <h2 class="mt-2 text-xl font-semibold text-zinc-800">メディア掲載実績</h2>
-    <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-500">
-      2026年4月28日に「フォレストパークおいらの森」から現在の名称に改めました。それより前の掲載は旧名称で紹介されています。紙面の料金は掲載当時のものです。
-    </p>
-
-    <div class="mt-8 space-y-12">
-
-      {/* BS-TBS */}
-      <div class="border-l-2 border-[#4A5D4E] pl-6">
-        <p class="text-xs tracking-[0.22em] text-zinc-400 uppercase">TV / 2023</p>
-        <h3 class="mt-2 text-lg font-semibold text-zinc-800">ヒロシのぼっちキャンプ</h3>
-        <p class="mt-1 text-sm text-zinc-500">BS-TBS｜Season 6｜#127・#128｜2023年3月22日放送</p>
-        <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
-          ソロキャンプで知られる芸人・ヒロシ氏が、ディープフォレストで野営。
-          樹齢80年以上のスギ・ヒノキの森、全面直火可のフィールドが番組で紹介されました。
+    {/* MEDIA */}
+    <div data-ui-panel="works">
+      <section id="works" class="mb-10 scroll-mt-32">
+        <p class="ui-sub uppercase tracking-[0.2em]">Media</p>
+        <h2 class="ui-h2">メディア掲載実績</h2>
+        <p class="ui-sub ui-measure mt-2">
+          2026年4月28日に「フォレストパークおいらの森」から現在の名称に改めました。それより前の掲載は旧名称で紹介されています。紙面の料金は掲載当時のものです。
         </p>
-        <ul class="mt-4 space-y-2 text-sm">
-          <li>
-            <a href="https://bs.tbs.co.jp/botticamp/archives/127_128.html" target="_blank" rel="noopener noreferrer" class={linkClass}>
-              番組公式の回のページ ↗
+
+        {/* BS-TBS */}
+        <div class="ui-section">
+          <p class="ui-sub uppercase tracking-[0.16em]">TV / 2023</p>
+          <h3 class="ui-h3">ヒロシのぼっちキャンプ</h3>
+          <p class="ui-sub">BS-TBS｜Season 6｜#127・#128｜2023年3月22日放送</p>
+          <p class="ui-measure mt-3">
+            ソロキャンプで知られる芸人・ヒロシ氏が、ディープフォレストで野営。
+            樹齢80年以上のスギ・ヒノキの森、全面直火可のフィールドが番組で紹介されました。
+          </p>
+          <ul class="mt-3 space-y-2">
+            <li>
+              <a href="https://bs.tbs.co.jp/botticamp/archives/127_128.html" target="_blank" rel="noopener noreferrer" class="ui-a">
+                番組公式の回のページ ↗
+              </a>
+            </li>
+            <li>
+              <a href="https://youtu.be/53y1P5PhUoM" target="_blank" rel="noopener noreferrer" class="ui-a">
+                予告動画（YouTube） ↗
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        {/* MV */}
+        <div class="ui-section">
+          <p class="ui-sub uppercase tracking-[0.16em]">Music Video / 2022</p>
+          <h3 class="ui-h3">パソコン音楽クラブ「SIGN feat. 藤井隆」</h3>
+          <p class="ui-sub">2022年11月4日リリース</p>
+          <p class="ui-measure mt-3">
+            ミュージックビデオのロケ地になりました。おいらの森が映るのは 1:23・1:53・2:57。おいらも出演しています。
+          </p>
+          <p class="mt-3">
+            <a href="https://youtu.be/GmetlootbhE" target="_blank" rel="noopener noreferrer" class="ui-a">
+              ミュージックビデオ（YouTube） ↗
             </a>
-          </li>
-          <li>
-            <a href="https://youtu.be/53y1P5PhUoM" target="_blank" rel="noopener noreferrer" class={linkClass}>
-              予告動画（YouTube） ↗
-            </a>
-          </li>
-        </ul>
-      </div>
+          </p>
+        </div>
 
-      {/* MV */}
-      <div class="border-l-2 border-[#4A5D4E] pl-6">
-        <p class="text-xs tracking-[0.22em] text-zinc-400 uppercase">Music Video / 2022</p>
-        <h3 class="mt-2 text-lg font-semibold text-zinc-800">パソコン音楽クラブ「SIGN feat. 藤井隆」</h3>
-        <p class="mt-1 text-sm text-zinc-500">2022年11月4日リリース</p>
-        <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">
-          ミュージックビデオのロケ地になりました。おいらの森が映るのは 1:23・1:53・2:57。おいらも出演しています。
-        </p>
-        <p class="mt-4 text-sm">
-          <a href="https://youtu.be/GmetlootbhE" target="_blank" rel="noopener noreferrer" class={linkClass}>
-            ミュージックビデオ（YouTube） ↗
-          </a>
-        </p>
-      </div>
-
-      {/* 雑誌 */}
-      {magazines.map((m) => (
-        <div class="border-l-2 border-[#4A5D4E] pl-6">
-          <p class="text-xs tracking-[0.22em] text-zinc-400 uppercase">{m.label}</p>
-          <h3 class="mt-2 text-lg font-semibold text-zinc-800">{m.name}</h3>
-          <p class="mt-1 text-sm text-zinc-500">{m.issue}</p>
-          <p class="mt-4 max-w-2xl text-sm leading-loose text-zinc-600">{m.feature}</p>
-          <div class="mt-5 grid max-w-2xl grid-cols-2 gap-3">
+        {/* 雑誌 */}
+        {magazines.map((m) => (
+          <div class="ui-section">
+            <p class="ui-sub uppercase tracking-[0.16em]">{m.label}</p>
+            <h3 class="ui-h3">{m.name}</h3>
+            <p class="ui-sub">{m.issue}</p>
+            <p class="ui-measure mt-3">{m.feature}</p>
+          <div class="ui-measure mt-4 grid grid-cols-2 gap-3">
             {m.images.map((img) => (
               <a href={img.src.src} target="_blank" rel="noopener" aria-label={`${img.alt}（画像を拡大）`}>
                 <Picture
@@ -303,22 +314,22 @@ const pamphlets = [
               </a>
             ))}
           </div>
-          {m.note && <p class="mt-3 max-w-2xl text-sm leading-loose text-zinc-500">{m.note}</p>}
-          {m.passport && (
-            <p class="mt-4 text-sm">
-              <a href="/passport/" class={linkClass}>年間パスポート・回数券 →</a>
-            </p>
-          )}
-        </div>
-      ))}
+            {m.note && <p class="ui-sub ui-measure mt-2">{m.note}</p>}
+            {m.passport && (
+              <p class="mt-3">
+                <a href="/passport/" class="ui-a">年間パスポート・回数券 →</a>
+              </p>
+            )}
+          </div>
+        ))}
 
-      {/* パンフレット */}
-      {pamphlets.map((p) => (
-        <div class="border-l-2 border-[#4A5D4E] pl-6">
-          <p class="text-xs tracking-[0.22em] text-zinc-400 uppercase">{p.label}</p>
-          <h3 class="mt-2 text-lg font-semibold text-zinc-800">{p.name}</h3>
-          <p class="mt-1 text-sm text-zinc-500">{p.issue}</p>
-          <div class="mt-5 grid max-w-2xl grid-cols-2 gap-3">
+        {/* パンフレット */}
+        {pamphlets.map((p) => (
+          <div class="ui-section">
+            <p class="ui-sub uppercase tracking-[0.16em]">{p.label}</p>
+            <h3 class="ui-h3">{p.name}</h3>
+            <p class="ui-sub">{p.issue}</p>
+          <div class="ui-measure mt-4 grid grid-cols-2 gap-3">
             {p.images.map((img) => (
               <a href={img.src.src} target="_blank" rel="noopener" aria-label={`${img.alt}（画像を拡大）`}>
                 <Picture
@@ -332,74 +343,86 @@ const pamphlets = [
               </a>
             ))}
           </div>
-        </div>
-      ))}
-
+          </div>
+        ))}
+      </section>
     </div>
-  </section>
 
-  {/* 受け入れ条件 */}
-  <section class="mb-16">
-    <h2 class="text-xl font-semibold text-zinc-800">受け入れ条件</h2>
-    <dl class="mt-6 max-w-2xl divide-y divide-zinc-200 border-y border-zinc-200">
-      {conditions.map((r) => (
-        <div class="grid gap-1 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6">
-          <dt class="text-sm font-medium text-zinc-700">{r.label}</dt>
-          <dd class="text-sm leading-loose text-zinc-600">{r.value}</dd>
+    {/* 受け入れ条件 */}
+    <div data-ui-panel="conditions">
+      <section id="conditions" class="mb-10 scroll-mt-32">
+        <h2 class="ui-h2">受け入れ条件</h2>
+        <div class="ui-panel ui-measure mt-4">
+          <dl class="ui-rows">
+            {conditions.map((r) => (
+              <div>
+                <dt>{r.label}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-      ))}
-    </dl>
-  </section>
+      </section>
+    </div>
 
-  {/* 設備・アクセス */}
-  <section class="mb-16">
-    <h2 class="text-xl font-semibold text-zinc-800">設備・アクセス</h2>
-    <dl class="mt-6 max-w-2xl divide-y divide-zinc-200 border-y border-zinc-200">
-      {facilities.map((r) => (
-        <div class="grid gap-1 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6">
-          <dt class="text-sm font-medium text-zinc-700">{r.label}</dt>
-          <dd class="text-sm leading-loose text-zinc-600">{r.value}</dd>
+    {/* 設備・アクセス */}
+    <div data-ui-panel="facilities">
+      <section id="facilities" class="mb-10 scroll-mt-32">
+        <h2 class="ui-h2">設備・アクセス</h2>
+        <div class="ui-panel ui-measure mt-4">
+          <dl class="ui-rows">
+            {facilities.map((r) => (
+              <div>
+                <dt>{r.label}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            ))}
+            <div>
+              <dt>周辺</dt>
+              <dd>
+                温泉・スーパー・食事処は車で10分ほど
+                <a href="/map/" class="ui-a ml-2">周辺案内 →</a>
+              </dd>
+            </div>
+          </dl>
         </div>
-      ))}
-      <div class="grid gap-1 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6">
-        <dt class="text-sm font-medium text-zinc-700">周辺</dt>
-        <dd class="text-sm leading-loose text-zinc-600">
-          温泉・スーパー・食事処は車で10分ほど
-          <a href="/map/" class="ml-2 underline underline-offset-2 text-[#4A5D4E] transition hover:text-[#2d3a30]">周辺案内 →</a>
-        </dd>
-      </div>
-    </dl>
-  </section>
+      </section>
+    </div>
 
-  {/* 撮影までの流れ */}
-  <section class="mb-16">
-    <h2 class="text-xl font-semibold text-zinc-800">撮影までの流れ</h2>
-    <ol class="mt-6 max-w-2xl space-y-3 text-sm leading-loose text-zinc-600">
-      {steps.map((s, i) => (
-        <li class="flex gap-4">
-          <span class="font-medium text-[#4A5D4E]">{i + 1}.</span>
-          <span>{s}</span>
-        </li>
-      ))}
-    </ol>
-  </section>
+    {/* 撮影までの流れ */}
+    <div data-ui-panel="flow">
+      <section id="flow" class="mb-10 scroll-mt-32">
+        <h2 class="ui-h2">撮影までの流れ</h2>
+        <ol class="ui-steps mt-5">
+          {steps.map((s) => (
+            <li>
+              <p class="ui-steps__title">{s}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
 
-  {/* お問い合わせの際に */}
-  <section class="mb-16">
-    <h2 class="text-xl font-semibold text-zinc-800">お問い合わせの際にお知らせください</h2>
-    <p class="mt-5 max-w-2xl text-sm leading-loose text-zinc-600">
-      作品の種類、撮影希望日（予備日があれば予備日も）、人数、車両の台数と種類、撮影の内容（夜間・焚き火・ドローンの有無）、貸切の希望の有無。
+    {/* お問い合わせの際に */}
+    <div data-ui-panel="inquiry">
+      <section id="inquiry" class="mb-10 scroll-mt-32">
+        <h2 class="ui-h2">お問い合わせの際にお知らせください</h2>
+        <p class="ui-measure mt-3">
+          作品の種類、撮影希望日（予備日があれば予備日も）、人数、車両の台数と種類、撮影の内容（夜間・焚き火・ドローンの有無）、貸切の希望の有無。
+        </p>
+        <p class="mt-4">
+          <a href="/contact/" class="ui-a">
+            撮影のお問い合わせ →
+          </a>
+        </p>
+      </section>
+    </div>
+
+    {/* 団体貸し切りの案内先（旧リンクから来た人向け）。どのタブでも出す */}
+    <p class="ui-sub ui-section ui-measure mb-10">
+      団体での貸し切りは<a href="/sites/group/#charter" class="ui-a mx-1">グループ・貸切のページ</a>でご案内しています。
     </p>
-    <p class="mt-6 text-sm">
-      <a href="/contact/" class={linkClass}>
-        撮影のお問い合わせ →
-      </a>
-    </p>
-  </section>
+  </UiTabs>
 
-  {/* 団体貸し切りの案内先（旧リンクから来た人向け） */}
-  <p class="mb-10 max-w-2xl text-sm leading-loose text-zinc-500">
-    団体での貸し切りは<a href="/sites/group/#charter" class="mx-1 underline underline-offset-2 text-[#4A5D4E] transition hover:text-[#2d3a30]">グループ・貸切のページ</a>でご案内しています。
-  </p>
-
+  </div>
 </PageLayout>

@@ -47,7 +47,7 @@ const companies = [
 <PageLayout
   title="運営会社・関連組織 | 里山パークおいらの森"
   description="おいらの森の運営会社・関連団体のご案内。那須烏山の里山で100年の森づくりを続ける、橋本商事とその仲間たちについて。"
-  lastUpdated="2026年11月"
+  lastUpdated="2026年12月"
 >
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
@@ -71,7 +71,8 @@ const companies = [
     })} />
   </Fragment>
 
-    {/* ヒーロー */}
+  {/* 頭の大きな写真は残す（docs/spec.md §14.5：頭に大きな写真があるページは帯を置かない）。帯を渡さないので、本文の地は自分で ui-page にする */}
+  <div class="ui-page">
   <Picture
     src={aboutHero}
     formats={["avif", "webp"]}
@@ -79,91 +80,84 @@ const companies = [
     loading="eager"
     fetchpriority="high"
     sizes="(max-width: 768px) 100vw, 72rem"
-    class="mb-10 aspect-[16/9] w-full object-cover"
+    class="mb-8 aspect-[16/9] w-full object-cover"
   />
 
-  {/* ページヘッダー */}
-  <div class="mb-10 border-b border-zinc-200 pb-8">
-    <p class="text-xs tracking-[0.26em] text-zinc-400 uppercase">About</p>
-    <h1 class="mt-3 text-3xl font-semibold text-zinc-800 md:text-4xl">運営会社・関連組織</h1>
-    <p class="mt-4 max-w-2xl text-base leading-loose text-zinc-600">
-      里山パークおいらの森を運営しているのは、株式会社橋本商事です。森づくりの「やつびと100年の森」、農業の「株式会社やつだファーム」とは、それぞれ独立しながら、ひとつの思想を共有しています。「100年先の森を育てる」。
-    </p>
-  </div>
+  <p class="ui-sub uppercase tracking-[0.16em]">About</p>
+  <h1 class="ui-h1 mt-2">運営会社・関連組織</h1>
+
+  <p class="ui-measure mt-5 md:mt-7">
+    里山パークおいらの森を運営しているのは、株式会社橋本商事です。森づくりの「やつびと100年の森」、農業の「株式会社やつだファーム」とは、それぞれ独立しながら、ひとつの思想を共有しています。「100年先の森を育てる」。
+  </p>
 
   {/* 各組織セクション */}
   {companies.map((org) => (
-    <section class="mb-14">
-      <div class="mb-5">
-        <p class="text-xs tracking-[0.22em] text-[#4A5D4E] uppercase">{org.eyebrow}</p>
-        <h2 class="mt-1 text-xl font-semibold text-zinc-800">{org.name}</h2>
-        <p class="mt-3 max-w-2xl text-sm leading-loose text-zinc-600">{org.desc}</p>
-      </div>
+    <section class="ui-section">
+      <p class="ui-sub uppercase tracking-[0.16em]">{org.eyebrow}</p>
+      <h2 class="ui-h2">{org.name}</h2>
+      <p class="ui-measure mt-2">{org.desc}</p>
 
-      <div class="overflow-x-auto border-y border-zinc-200">
-        {/* 表は本文の幅に合わせる（320px の画面では本文の幅が 288px なので、最小幅を付けない） */}
-        <table class="w-full text-sm">
-          <tbody class="divide-y divide-zinc-100">
-            {org.rows.map((row) => (
-              <tr class="transition hover:bg-zinc-50">
-                <td class="w-32 py-3 pl-0 pr-4 text-zinc-500 sm:w-40">{row.label}</td>
-                <td class="py-3 text-zinc-700">
-                  {row.href ? (
-                    <a
-                      href={row.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="underline underline-offset-2 transition hover:text-zinc-900"
-                    >
-                      {/* URL のような長い文字列は「/」の後で折り返せるようにする（狭い画面で端を越えないため） */}
-                      {row.value.split(/(?<=\/)(?!\/)/).map((part, i) => (<Fragment>{i > 0 && <wbr />}{part}</Fragment>))}
-                    </a>
-                  ) : (
-                    row.value
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {/* 名前の列は狭い画面でも左に置く。値は本文の幅に収める */}
+      <dl class="ui-rows ui-rows--side ui-measure mt-4">
+        {org.rows.map((row) => (
+          <div>
+            <dt>{row.label}</dt>
+            <dd class="min-w-0">
+              {row.href ? (
+                <a
+                  href={row.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="ui-a"
+                >
+                  {/* URL のような長い文字列は「/」の後で折り返せるようにする（狭い画面で端を越えないため） */}
+                  {row.value.split(/(?<=\/)(?!\/)/).map((part, i) => (<Fragment>{i > 0 && <wbr />}{part}</Fragment>))}
+                </a>
+              ) : (
+                row.value
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </section>
   ))}
 
   {/* 運営者について */}
-  <section class="mb-14">
-    <p class="text-xs tracking-[0.22em] text-[#4A5D4E] uppercase">The People</p>
-    <h2 class="mt-1 text-xl font-semibold text-zinc-800">運営者について</h2>
+  <section class="ui-section">
+    <p class="ui-sub uppercase tracking-[0.16em]">The People</p>
+    <h2 class="ui-h2">運営者について</h2>
     <Picture
       src={aboutForest}
       formats={["avif", "webp"]}
       alt="森を背に立つ運営者一家"
       loading="lazy"
       sizes="(max-width: 768px) 100vw, 36rem"
-      class="mb-5 aspect-[3/2] w-full max-w-2xl object-cover"
+      class="ui-measure mt-4 aspect-[3/2] w-full object-cover"
     />
-    <p class="mt-3 max-w-2xl text-sm leading-loose text-zinc-600">
+    <p class="ui-measure mt-4">
       おいらの森をつくっているのは、おいら と おかみの二人です。会社の話より、もっと人間的な部分が気になる方はこちら。
     </p>
-    <p class="mt-4 text-sm">
-      <a href="/residents/" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">
+    <p class="mt-3">
+      <a href="/residents/" class="ui-a">
         森の住人について →
       </a>
     </p>
   </section>
 
   {/* お問い合わせ */}
-  <section class="mb-10">
-    <p class="text-xs tracking-[0.22em] text-[#4A5D4E] uppercase">Contact</p>
-    <h2 class="mt-1 text-xl font-semibold text-zinc-800">お問い合わせ</h2>
-    <p class="mt-3 max-w-2xl text-sm leading-loose text-zinc-600">
+  <section class="ui-section mb-10">
+    <p class="ui-sub uppercase tracking-[0.16em]">Contact</p>
+    <h2 class="ui-h2">お問い合わせ</h2>
+    <p class="ui-measure mt-2">
       取材・協業・その他のお問い合わせはフォームよりどうぞ。
     </p>
-    <p class="mt-4 text-sm">
-      <a href="/contact/" class="underline underline-offset-2 text-zinc-600 transition hover:text-zinc-900">
+    <p class="mt-3">
+      <a href="/contact/" class="ui-a">
         お問い合わせ →
       </a>
     </p>
   </section>
 
+  </div>
 </PageLayout>
