@@ -2,7 +2,7 @@
 import { Picture } from "astro:assets";
 import DeepBand from "../../components/deep/DeepBand.astro";
 import SilenceCalendar from "../../components/SilenceCalendar.astro";
-import { DEEP_RESERVE_LABEL, PROX_DEEP_RESERVE_URL } from "../../config/nav";
+import { DEEP_RESERVE_LABEL, RESERVE_DEEP_URL } from "../../config/nav";
 import LpLayout from "../../layouts/LpLayout.astro";
 import deepAnimalImg from "../../assets/images/deep_animal.JPEG";
 import deepFaceImg from "../../assets/images/deep_face.JPEG";
@@ -108,9 +108,7 @@ const wrap = "mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1
       </ul>
       <div class="dp-up mt-10 flex flex-wrap gap-4">
         <a
-          href={PROX_DEEP_RESERVE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={RESERVE_DEEP_URL}
           class="inline-flex items-center justify-center rounded-full border border-white/50 bg-white/10 px-7 py-3 text-sm text-white backdrop-blur-sm transition hover:bg-white hover:text-zinc-900"
           data-cta="reserve"
           data-cta-field="deep"
@@ -416,9 +414,7 @@ const wrap = "mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1
       </p>
       <div class="dp-up mt-10">
         <a
-          href={PROX_DEEP_RESERVE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={RESERVE_DEEP_URL}
           class="inline-flex items-center justify-center rounded-full border border-white/40 bg-white/10 px-10 py-4 text-sm text-white backdrop-blur-sm transition hover:bg-white hover:text-zinc-900"
           data-cta="reserve"
           data-cta-field="deep"

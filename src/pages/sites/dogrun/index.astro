@@ -3,7 +3,7 @@ import { Picture } from "astro:assets";
 import dogrunDog from "../../../assets/images/sites_dogrun_dog.jpg";
 import dogrunHero from "../../../assets/images/sites_dogrun_hero.jpg";
 import dogrunStay from "../../../assets/images/sites_dogrun_stay.jpg";
-import { proxPlanUrl } from "../../../config/nav";
+import { reservePlanUrl } from "../../../config/nav";
 import PageLayout from "../../../layouts/PageLayout.astro";
 
 const TITLE =
@@ -79,8 +79,8 @@ const linkClass =
       おいらの森はペット歓迎です。ライトフォレストは全サイト犬連れで利用でき、犬の頭数・大きさ・犬種の制限はなく、料金もかかりません。
     </p>
     <div class="mt-6">
-      <a href={proxPlanUrl(7)} target="_blank" rel="noopener noreferrer" class={reserveClass} data-cta="reserve" data-cta-field="light">
-        空き状況・料金を見る ↗
+      <a href={reservePlanUrl(7)} class={reserveClass} data-cta="reserve" data-cta-field="light">
+        空き状況・料金を見る →
       </a>
     </div>
     <p class="mt-4 text-sm">
@@ -167,8 +167,8 @@ const linkClass =
       <p>ほかのキャンプサイトも犬連れで利用できます。リードを着けて過ごす場合は、そちらもお選びいただけます。</p>
     </div>
     <div class="mt-6">
-      <a href={proxPlanUrl(7)} target="_blank" rel="noopener noreferrer" class={reserveClass} data-cta="reserve" data-cta-field="light">
-        ドッグランサイトの空き状況・料金を見る ↗
+      <a href={reservePlanUrl(7)} class={reserveClass} data-cta="reserve" data-cta-field="light">
+        ドッグランサイトの空き状況・料金を見る →
       </a>
     </div>
     <ul class="mt-5 space-y-2">

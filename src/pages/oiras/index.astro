@@ -1,11 +1,12 @@
 ---
+import { RESERVE_URL } from "../../config/nav";
 import LpLayout from "../../layouts/LpLayout.astro";
 ---
 
 <LpLayout
   title="OIRAS | 里山パークおいらの森"
   description="おいらの森で森の整備・農業・運営を担う仲間たち、オイラーズ（OIRAS）。インターンシップも受け入れ中。那須烏山で100年の森作りに関わってみませんか。"
-  lastUpdated="2026年11月"
+  lastUpdated="2026年12月"
 >
   <Fragment slot="head">
     {/* VolunteerOpportunity は外した（本文の「単なるボランティアではなく、対価を伴う『真剣な作業』」と食い違うため）。
@@ -264,9 +265,7 @@ import LpLayout from "../../layouts/LpLayout.astro";
       </div>
 
       <div class="mt-14">
-        <a href="https://www.489pro-x.com/ja/s/oiranomori/search/"
-          target="_blank"
-          rel="noopener noreferrer"
+        <a href={RESERVE_URL}
           class="inline-flex items-center justify-center rounded-full border border-white/40 bg-white/10 px-10 py-4 text-sm text-white backdrop-blur-sm transition hover:bg-white hover:text-zinc-900"
          data-cta="reserve" data-cta-field="light">
           まずはキャンプの予約から →

@@ -4,7 +4,7 @@ import ScrollPhoto from "../../components/ScrollPhoto.astro";
 import deepguideGear from "../../assets/images/deepguide_gear.jpg";
 import deepguideHero from "../../assets/images/deepguide_hero.jpg";
 import deepguideLightsout from "../../assets/images/deepguide_lightsout.jpg";
-import { DEEP_RESERVE_LABEL, PROX_DEEP_RESERVE_URL } from "../../config/nav";
+import { DEEP_RESERVE_LABEL, RESERVE_DEEP_URL } from "../../config/nav";
 import PageLayout from "../../layouts/PageLayout.astro";
 import { DEEPMAP_TENT_ICON } from "../../lib/deepMap";
 
@@ -506,15 +506,13 @@ const facilities = [
     <p class="mt-2 text-xl font-semibold text-white">予約は当方の予約システムから</p>
     <div class="mt-6 flex flex-wrap justify-center gap-3">
       <a
-        href={PROX_DEEP_RESERVE_URL}
-        target="_blank"
-        rel="noopener noreferrer"
+        href={RESERVE_DEEP_URL}
         class="inline-flex items-center justify-center rounded-full px-8 py-3 text-sm font-semibold shadow-sm transition hover:opacity-90"
         style="background:var(--light-accent);color:var(--light-accent-text);"
         data-cta="reserve"
         data-cta-field="deep"
       >
-        {DEEP_RESERVE_LABEL} ↗
+        {DEEP_RESERVE_LABEL} →
       </a>
       <a
         href="/reservation-guide/"

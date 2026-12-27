@@ -2,7 +2,7 @@
 import { Picture } from "astro:assets";
 import soloHero from "../../../assets/images/sites_solo_hero.jpg";
 import SiteTypeTable from "../../../components/SiteTypeTable.astro";
-import { PROX_SEARCH_URL } from "../../../config/nav";
+import { RESERVE_URL } from "../../../config/nav";
 import PageLayout from "../../../layouts/PageLayout.astro";
 
 const TITLE =
@@ -68,12 +68,10 @@ const hammockSites = [
       女性一人でも安心してお過ごしいただけます。
     </p>
     <div class="mt-6">
-      <a href={PROX_SEARCH_URL}
-        target="_blank"
-        rel="noopener noreferrer"
+      <a href={RESERVE_URL}
         class="inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-7 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]"
        data-cta="reserve" data-cta-field="light">
-        空き状況・料金を見る ↗
+        空き状況・料金を見る →
       </a>
     </div>
     <p class="mt-4 text-sm">
@@ -196,12 +194,10 @@ const hammockSites = [
     <p class="mb-5 text-sm leading-loose text-zinc-500">
       料金・空き状況は予約システムでご確認ください。
     </p>
-    <a href={PROX_SEARCH_URL}
-      target="_blank"
-      rel="noopener noreferrer"
+    <a href={RESERVE_URL}
       class="inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-7 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]"
      data-cta="reserve" data-cta-field="light">
-      空き状況・予約はこちら ↗
+      空き状況・予約はこちら →
     </a>
   </section>
 

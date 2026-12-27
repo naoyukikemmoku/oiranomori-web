@@ -15,7 +15,7 @@ import sdPrepare from "../../assets/images/sd_prepare.jpg";
 import sdReception from "../../assets/images/sd_reception.jpg";
 import PhotoSlider from "../../components/PhotoSlider.astro";
 import ScrollPhoto from "../../components/ScrollPhoto.astro";
-import { DEEP_RESERVE_LABEL, PROX_DEEP_RESERVE_URL } from "../../config/nav";
+import { DEEP_RESERVE_LABEL, RESERVE_DEEP_URL } from "../../config/nav";
 import LpLayout from "../../layouts/LpLayout.astro";
 
 const TITLE = "ディープフォレストで過ごす一泊｜里山パークおいらの森";
@@ -150,9 +150,9 @@ const chapters = [
 {/* ディープフォレスト固有の一泊。ライトの上級版ではなく別商品として書く。
     利用条件・必要装備の正本は /deep/、時刻・ルールの正本は /deep-guide/。
     所在地・経路を特定できる情報（地図・分岐・看板）は本ページに載せない。
-    予約CTAは PROX_DEEP_RESERVE_URL / DEEP_RESERVE_LABEL 定数を使う
+    予約CTAは RESERVE_DEEP_URL / DEEP_RESERVE_LABEL 定数を使う
     （scripts/check-deep-cta.mjs が文言とクエリを検証する）。 */}
-<LpLayout title={TITLE} description={DESC} ogType="article" ogImage="https://oiranomori.jp/images/lp/scene-01.jpg" lastUpdated="2026年11月">
+<LpLayout title={TITLE} description={DESC} ogType="article" ogImage="https://oiranomori.jp/images/lp/scene-01.jpg" lastUpdated="2026年12月">
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
       "@context": "https://schema.org",
@@ -260,9 +260,7 @@ const chapters = [
       </p>
       <div class="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
         <a
-          href={PROX_DEEP_RESERVE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={RESERVE_DEEP_URL}
           class="inline-flex items-center justify-center rounded-full border border-white/40 bg-white/10 px-10 py-4 text-sm text-white backdrop-blur-sm transition hover:bg-white hover:text-zinc-900"
           data-cta="reserve"
           data-cta-field="deep"

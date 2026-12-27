@@ -10,7 +10,7 @@ import {
 	PROX_BOOKING_LOOKUP_URL,
 	PROX_MEMBER_LOGIN_URL,
 	PROX_MEMBER_SIGNUP_URL,
-	PROX_SEARCH_URL,
+	RESERVE_URL,
 	RAKUTEN_BOOKING_URL,
 	RAKUTEN_CAMP_URL,
 } from "../../config/nav";
@@ -214,13 +214,11 @@ const entryIconCls = "h-6 w-6 shrink-0 md:h-7 md:w-7";
             </div>
 
             <div class="mt-4 md:mt-5">
-              <a href={PROX_SEARCH_URL}
-                target="_blank"
-                rel="noopener noreferrer"
+              <a href={RESERVE_URL}
                 class="flex h-[54px] w-full items-center justify-center gap-2.5 rounded-[7px] bg-[#18563e] px-3 text-[17px] font-bold text-white transition hover:bg-[#124330]"
                 data-cta="reserve" data-cta-place="guide-main">
                 <svg {...iconAttrs} class="h-[22px] w-[22px] shrink-0" set:html={icons.calendar} />
-                <span>空き状況・料金を見る<span aria-hidden="true" class="link-arrow">&nbsp;↗</span></span>
+                <span>空き状況・料金を見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span></span>
               </a>
               <p class={`mt-2 text-center ${noteCls}`}>料金を見ただけでは、予約は確定しません。</p>
             </div>
@@ -321,13 +319,11 @@ const entryIconCls = "h-6 w-6 shrink-0 md:h-7 md:w-7";
 
         <div class="mt-4 flex flex-wrap gap-x-8 gap-y-2">
           <a
-            href={PROX_SEARCH_URL}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={RESERVE_URL}
             class={linkCls}
             data-cta="reserve" data-cta-field="light"
           >
-            利用日と人数から料金を確認する<span aria-hidden="true" class="link-arrow">&nbsp;↗</span>
+            利用日と人数から料金を確認する<span aria-hidden="true" class="link-arrow">&nbsp;→</span>
           </a>
           <a href="/sites/" class={linkCls}>
             サイズ別の目安を見る<span aria-hidden="true" class="link-arrow">&nbsp;→</span>

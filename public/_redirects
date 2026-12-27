@@ -40,10 +40,10 @@
 /activities/solo-camp/                    /deep/                                                  301
 /activities/auto-camp/                    /sites/                                                 301
 /activities/auto-camp                     /sites/                                                 301
-/activities/all-camping-plans/workcation-plan/        https://www.489pro-x.com/ja/s/oiranomori/planlist/   301
+/activities/all-camping-plans/workcation-plan/        /reserve/                                           301
 /activities/all-camping-plans/empty-handed-camping/   /rental/                                    301
 /activities/all-camping-plans/empty-handed-camping    /rental/                                    301
-/activities/all-camping-plans/after-five-plan/        https://www.489pro-x.com/ja/s/oiranomori/planlist/   301
+/activities/all-camping-plans/after-five-plan/        /reserve/                                           301
 /activities/all-camping-plans/            /sites/                                                 301
 /activities/all-camping-plans             /sites/                                                 301
 /activities/p/                            /                                                       301
@@ -147,7 +147,7 @@
 
 
 # ---------- 9. その他の旧URL ----------
-/camping-options/                         https://www.489pro-x.com/ja/s/oiranomori/planlist/      301
+/camping-options/                         /reserve/                                              301
 
 
 # ---------- 10. 旧WPサイトマップ → 新サイトマップへ転送 ----------

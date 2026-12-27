@@ -3,7 +3,7 @@
 // 行＝ライトフォレスト(light)とその下にサイト区分(light.types)、ドッグラン(dogrun)。列＝日付。セルは App の label の記号と色。
 // 区分の名前・並びは App の応答のまま（HP に書かない）。応答に無いエリアの行は出さない（日付列は残っているエリアから取る）。
 // 動的データのためクライアント（可視時）取得。サーバー側では骨組みのみ描画。
-import { RESERVE_FALLBACK_URL } from "../lib/availability";
+import { RESERVE_URL } from "../config/nav";
 ---
 
 <section
@@ -38,14 +38,12 @@ import { RESERVE_FALLBACK_URL } from "../lib/availability";
       <p>空き状況は予約サイトでご確認ください。</p>
       <p class="mt-4">
         <a
-          href={RESERVE_FALLBACK_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={RESERVE_URL}
           class="underline underline-offset-2 transition hover:text-zinc-900"
           data-cta="reserve"
           data-cta-place="calendar"
         >
-          予約・空き状況を見る ↗
+          予約・空き状況を見る →
         </a>
       </p>
     </div>
@@ -76,20 +74,19 @@ import { RESERVE_FALLBACK_URL } from "../lib/availability";
 
       <p class="mt-5 text-xs leading-loose text-zinc-500">
         空き状況の表示にはタイムラグがあります。最新の空きは<a
-          href={RESERVE_FALLBACK_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={RESERVE_URL}
           class="underline underline-offset-2 transition hover:text-zinc-900"
           data-cta="reserve"
           data-cta-place="calendar"
-        >予約ページ ↗</a>
-        でご確認ください。
+        >予約ページ →</a>
+        でご確認ください。ライトフォレストとドッグランのマスを押すと、その日からの空きと料金が開きます。
       </p>
     </div>
   </div>
 </section>
 
 <script>
+  import { RESERVE_URL, reserveDateUrl, reservePlanUrl } from "../config/nav";
   import {
     buildCongestionUrl,
     type AvailabilityResponse,
@@ -98,9 +95,10 @@ import { RESERVE_FALLBACK_URL } from "../lib/availability";
 
   const root = document.getElementById("congestion-light");
   if (root) {
-    const ROWS: { key: AreaKey; label: string }[] = [
-      { key: "light", label: "ライトフォレスト" },
-      { key: "dogrun", label: "ドッグラン" },
+    // href：その行のマスから開く予約ページ（押した日を先頭にして開く）
+    const ROWS: { key: AreaKey; label: string; href: string }[] = [
+      { key: "light", label: "ライトフォレスト", href: RESERVE_URL },
+      { key: "dogrun", label: "ドッグラン", href: reservePlanUrl(7) },
     ];
 
     // App の label → 記号・お客さんに見せる言葉・背景色・文字色。
@@ -190,7 +188,12 @@ import { RESERVE_FALLBACK_URL } from "../lib/availability";
             const title = mk.word ? `${row.label} ${fmtDate(iso)}：${mk.word}` : `${row.label} ${fmtDate(iso)}`;
             const size = cell.closed ? "text-sm" : "text-base";
             const sr = mk.word ? `<span class="sr-only">${mk.word}</span>` : "";
-            return `<td class="px-1 py-1"><span class="flex h-9 flex-col items-center justify-center rounded-md ${size} leading-tight" style="background:${mk.bg};color:${mk.fg}" title="${title}"><span aria-hidden="true" class="font-medium">${mk.sym}</span>${sr}</span></td>`;
+            const look = `class="flex h-9 flex-col items-center justify-center rounded-md ${size} leading-tight" style="background:${mk.bg};color:${mk.fg}" title="${title}"`;
+            const sym = `<span aria-hidden="true" class="font-medium">${mk.sym}</span>`;
+            // 休みの日は押せない。計測の target には日付を入れない（値が日ごとに増えるため）
+            return cell.closed
+              ? `<td class="px-1 py-1"><span ${look}>${sym}${sr}</span></td>`
+              : `<td class="px-1 py-1"><a href="${esc(reserveDateUrl(iso, row.href))}" aria-label="${title}" data-cta="reserve" data-cta-place="calendar" data-cta-field="light" data-cta-target="${row.href}" ${look}>${sym}</a></td>`;
           })
           .join("");
         const summaryRow = `<tr>${rowTh}${cells}</tr>`;

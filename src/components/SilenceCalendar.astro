@@ -5,7 +5,7 @@
 // 帯の下に「人の気配がある日」を要約テキストで列挙。終日静かな月は一文で出す。
 // 混雑度ではなく「静けさの推移」を色の濃淡で見せる。
 // 動的データのためクライアント（可視時）取得。サーバー側では骨組みのみ描画。
-import { PROX_DEEP_RESERVE_URL } from "../config/nav";
+import { RESERVE_DEEP_URL } from "../config/nav";
 
 // headingOutside: 見出し（id="silence-calendar-heading"）とリードを、使う側のページで外に置くとき true。
 // このときは英字ラベル・見出し・リードを出さず、外枠（地の色・上下の余白）も使う側に任せる。
@@ -45,15 +45,13 @@ const { headingOutside = false } = Astro.props;
       <p>空き状況は予約サイトでご確認ください。</p>
       <p class="mt-4">
         <a
-          href={PROX_DEEP_RESERVE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={RESERVE_DEEP_URL}
           class="underline underline-offset-2 transition hover:text-white"
           data-cta="reserve"
           data-cta-place="calendar"
           data-cta-field="deep"
         >
-          予約・空き状況を見る ↗
+          予約・空き状況を見る →
         </a>
       </p>
     </div>

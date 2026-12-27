@@ -27,7 +27,7 @@ import sitesGroupSize from "../../assets/images/sites_group_size.jpg";
 import slAft4 from "../../assets/images/sl_aft_4.jpg";
 import slEve3 from "../../assets/images/sl_eve_3.jpg";
 import slEve4 from "../../assets/images/sl_eve_4.jpg";
-import { PROX_SEARCH_URL } from "../../config/nav";
+import { RESERVE_URL } from "../../config/nav";
 import PageLayout from "../../layouts/PageLayout.astro";
 
 const TITLE =
@@ -539,14 +539,12 @@ const linkClass =
     </p>
     <div class="flex flex-wrap items-center gap-x-8 gap-y-4">
       <a
-        href={PROX_SEARCH_URL}
-        target="_blank"
-        rel="noopener noreferrer"
+        href={RESERVE_URL}
         class="inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-7 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]"
         data-cta="reserve"
         data-cta-field="light"
       >
-        空き状況と料金を確認する ↗
+        空き状況と料金を確認する →
       </a>
       <a
         href="/sites/"

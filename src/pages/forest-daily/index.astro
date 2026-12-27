@@ -1,5 +1,6 @@
 ---
 import Header from "../../components/Header.astro";
+import { RESERVE_URL } from "../../config/nav";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { type ForestDaily, fetchForestDailyList } from "../../lib/forestDaily";
 import { listHtml } from "../../lib/forestDailyList";
@@ -97,9 +98,7 @@ const webPageSchema = {
         </p>
         <div class="mt-4 flex flex-wrap gap-3">
           <a
-            href="https://www.489pro-x.com/ja/s/oiranomori/search/"
-            target="_blank"
-            rel="noopener noreferrer"
+            href={RESERVE_URL}
             data-cta="reserve"
             data-cta-place="content"
             class="inline-flex items-center gap-2 bg-[color:var(--light-accent)] px-6 py-2.5 text-xs font-semibold tracking-[0.12em] text-white transition hover:opacity-90"
@@ -564,9 +563,7 @@ const webPageSchema = {
         "a",
         "inline-flex items-center gap-2 bg-[color:var(--light-accent)] px-6 py-2.5 text-xs font-semibold tracking-[0.12em] text-white transition hover:opacity-90",
       ) as HTMLAnchorElement;
-      reserve.href = "https://www.489pro-x.com/ja/s/oiranomori/search/";
-      reserve.target = "_blank";
-      reserve.rel = "noopener noreferrer";
+      reserve.href = RESERVE_URL;
       reserve.dataset.cta = "reserve";
       reserve.dataset.ctaPlace = "content";
       reserve.appendChild(document.createTextNode("予約する"));

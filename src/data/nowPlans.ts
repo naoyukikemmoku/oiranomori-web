@@ -2,7 +2,7 @@
 // 晴れの昼・くもりの昼・夕方・夜は「寒い日に」の組を出す（lib/nowScene.ts の planSetOf）。
 // ページはこのデータを読むだけ。あとでビルドのときに外から流し込む形に替える予定（今は固定）。
 //   planId  ProX のプラン ID。金額は data/planPrices.ts の PLAN_PRICES から出す。行き先はトップのプラン一覧と同じ
-//           （日帰り＝14 は PROX_DAYCAMP_URL、ほかは proxPlanUrl）
+//           （config/nav.ts の reservePlanUrl）
 //   name    プラン名。配列の切れ目でだけ改行する
 //   img     写真。src/assets/images/ のもの、または public/images/lp/ の名前（"/images/lp/plan-dogrun" の形。
 //           -1200 と avif・webp がそろっているもの）

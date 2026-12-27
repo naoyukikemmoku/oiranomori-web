@@ -4,7 +4,7 @@ import familyAuto from "../../../assets/images/sites_family_auto.jpg";
 import familyHero from "../../../assets/images/sites_family_hero.jpg";
 import familySpace from "../../../assets/images/sites_family_space.jpg";
 import SiteTypeTable from "../../../components/SiteTypeTable.astro";
-import { PROX_SEARCH_URL } from "../../../config/nav";
+import { RESERVE_URL } from "../../../config/nav";
 import PageLayout from "../../../layouts/PageLayout.astro";
 
 const TITLE =
@@ -59,8 +59,8 @@ const reserveClass =
       大型遊具はありません。遊び道具は、森のほうにあります。
     </p>
     <div class="mt-6">
-      <a href={PROX_SEARCH_URL} target="_blank" rel="noopener noreferrer" class={reserveClass} data-cta="reserve" data-cta-field="light">
-        空き状況・料金を見る ↗
+      <a href={RESERVE_URL} class={reserveClass} data-cta="reserve" data-cta-field="light">
+        空き状況・料金を見る →
       </a>
     </div>
     <p class="mt-4 text-sm">
@@ -153,8 +153,8 @@ const reserveClass =
   {/* 予約導線。該当プランID未確定のため全体検索（search/）へ着地 */}
   <section class="mb-14">
     <h2 class="mb-5 text-xl font-semibold text-zinc-800">予約する</h2>
-    <a href={PROX_SEARCH_URL} target="_blank" rel="noopener noreferrer" class={reserveClass} data-cta="reserve" data-cta-field="light">
-      空き状況と料金を確認する ↗
+    <a href={RESERVE_URL} class={reserveClass} data-cta="reserve" data-cta-field="light">
+      空き状況と料金を確認する →
     </a>
   </section>
 

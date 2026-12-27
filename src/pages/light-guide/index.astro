@@ -7,7 +7,7 @@ import lgToilet from "../../assets/images/lg_toilet.jpg";
 import lgWater from "../../assets/images/lg_water.jpg";
 import kuwagata from "../../assets/images/lightguide_kuwagata.jpg";
 import shopStore from "../../assets/images/shop_store.jpg";
-import { PROX_SEARCH_URL } from "../../config/nav";
+import { RESERVE_URL } from "../../config/nav";
 import PageLayout from "../../layouts/PageLayout.astro";
 import { loadCampMap, siteCounts } from "../../lib/campMap";
 
@@ -107,7 +107,10 @@ const schedule = [
 	{ time: "12:00", event: "宿泊チェックアウト／通常チェックイン開始" },
 	{ time: "13:00", event: "日帰りチェックインの締め切り", noteId: "n-daytrip" },
 	{ time: "17:00", event: "チェックインリミット", noteId: "n-limit" },
-	{ time: "17:30", event: "受付の売店の営業終了（セルフレジは 21:00 まで営業します）" },
+	{
+		time: "17:30",
+		event: "受付の売店の営業終了（セルフレジは 21:00 まで営業します）",
+	},
 	{
 		time: "18:00",
 		event: "外出門限／日帰りチェックアウト",
@@ -611,12 +614,10 @@ const rules = [
     <p class="text-sm text-zinc-500">設備とルールを確認したら</p>
     <p class="mt-2 text-xl font-semibold text-zinc-800">日付と人数から、空きと料金を確認する</p>
     <div class="mt-6 flex flex-wrap justify-center gap-3">
-      <a href={PROX_SEARCH_URL}
-        target="_blank"
-        rel="noopener noreferrer"
+      <a href={RESERVE_URL}
         class="inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-8 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]"
        data-cta="reserve" data-cta-field="light">
-        予約する ↗
+        予約する →
       </a>
       <a
         href="/reservation-guide/"

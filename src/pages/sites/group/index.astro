@@ -3,7 +3,7 @@ import { Picture } from "astro:assets";
 import groupExperience from "../../../assets/images/sites_group_experience.jpg";
 import groupSize from "../../../assets/images/sites_group_size.jpg";
 import SiteTypeTable from "../../../components/SiteTypeTable.astro";
-import { PROX_SEARCH_URL } from "../../../config/nav";
+import { RESERVE_URL } from "../../../config/nav";
 import PageLayout from "../../../layouts/PageLayout.astro";
 
 const TITLE = "グループ・ソログルキャンプ・貸切｜里山パークおいらの森";
@@ -188,14 +188,12 @@ const experiences = [
     <p class="mb-5 text-sm leading-loose text-zinc-500">
       料金・空き状況は予約システムでご確認ください。貸切は人数・日程によって調整できます。
     </p>
-    <a href={PROX_SEARCH_URL}
-      target="_blank"
-      rel="noopener noreferrer"
+    <a href={RESERVE_URL}
       class="inline-flex items-center justify-center rounded-full bg-[color:var(--forest-600)] px-7 py-3 text-sm text-white shadow-sm transition hover:bg-[color:var(--forest-700)]"
      data-cta="reserve" data-cta-field="light">
-      空き状況・予約はこちら ↗
+      空き状況・予約はこちら →
     </a>
-    {/* 該当プランID未確定のため全体検索（search/）へ着地。ID確定後に proxPlanUrl(id) 形式へ差し替える */}
+    {/* 特定のプランに決まらないページなので、条件なしの予約ページへ */}
   </section>
 
   {/* 関連内部リンク */}

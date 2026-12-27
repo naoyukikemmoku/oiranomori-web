@@ -1,5 +1,5 @@
 ﻿---
-import { PROX_SEARCH_URL, siteNav } from "../config/nav";
+import { RESERVE_URL, siteNav } from "../config/nav";
 
 const { lastUpdated } = Astro.props;
 // フッターは siteNav の全項目を描画（menu フラグは無視）。
@@ -58,7 +58,7 @@ const phrases = (label: string) => labelBreaks.get(label) ?? [label];
             {group.items.map((item) => (
               <li>
                 {item.active !== false ? (
-                  <a href={item.href} class="footer-link break-keep wrap-break-word" target={item.external ? "_blank" : undefined} rel={item.external ? "noopener noreferrer" : undefined} data-cta={item.href === PROX_SEARCH_URL ? "reserve" : undefined} data-cta-place={item.href === PROX_SEARCH_URL ? "footer" : undefined}>
+                  <a href={item.href} class="footer-link break-keep wrap-break-word" target={item.external ? "_blank" : undefined} rel={item.external ? "noopener noreferrer" : undefined} data-cta={item.href === RESERVE_URL ? "reserve" : undefined} data-cta-place={item.href === RESERVE_URL ? "footer" : undefined}>
                     {phrases(item.label).map((p, i) => (<Fragment>{i > 0 && <wbr />}{p}</Fragment>))}
                   </a>
                 ) : (

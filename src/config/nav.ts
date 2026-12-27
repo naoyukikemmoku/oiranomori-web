@@ -15,31 +15,62 @@ export const floatingNav: NavItem[] = [
 ];
 
 // ───────────────────────────────────────────────────────────────
-//  予約導線（proX）の単一ソース
+//  予約の入口（予約ページ /reserve/）の単一ソース
 //
-//  planlist/ は日付未指定の初期表示で「プラン一覧(0)」になるため、
-//  主要導線には使わない。日付・人数から入れる search/ を既定とする。
-//  ※ これは初期表示の挙動であり、在庫ゼロを意味しない。
-//    在庫の有無は実ブラウザの表示を正とする。
-//  ※ plan/<id>/ 形式は 404 を返すため使用しない。
+//  予約を始めるリンクは、すべて予約ページへ向ける（同じタブで開く）。引数は開いたときの条件で、
+//  意味は docs/spec.md §4.2。proX（下の PROX_…）へ直に出すのは、予約の確認・会員と、
+//  予約ページが読めないときだけ。
+// ───────────────────────────────────────────────────────────────
+
+/** 予約ページ。メニュー・フッター・固定の「予約する」などの条件なしの入口。 */
+export const RESERVE_URL = "/reserve/";
+
+/** 予約ページのディープフォレストのタブ。Deep の CTA は必ずこの定数を使う（scripts/check-reserve-links.mjs が検証する）。 */
+export const RESERVE_DEEP_URL = `${RESERVE_URL}?tab=deep`;
+
+/** 予約ページの日帰りのタブ。 */
+export const RESERVE_DAYTRIP_URL = `${RESERVE_URL}?tab=daytrip`;
+
+/** HP のプランの番号（ProX のプラン ID）→ 予約ページのプランの番号（App の plan_id）。日帰り（14）はタブで開く。 */
+const RESERVE_PLAN_IDS: Record<number, number> = {
+	4: 54, // スタンダード・オートサイト
+	5: 55, // 区画サイト
+	6: 59, // 野営っぽくキャンプ
+	7: 56, // 貸切ドッグランサイト
+	23: 2, // 電車キャンパー歓迎
+};
+
+/** プランを選んだ状態の予約ページ。id は HP のプランの番号（data/planPrices.ts と同じ）。 */
+export function reservePlanUrl(id: number): string {
+	if (id === 14) return RESERVE_DAYTRIP_URL;
+	const plan = RESERVE_PLAN_IDS[id];
+	return plan ? `${RESERVE_URL}?plan=${plan}` : RESERVE_URL;
+}
+
+/** その日を先頭にした予約ページ。date は "YYYY-MM-DD"。url に条件付きの入口を渡すと、その条件に足す。 */
+export function reserveDateUrl(date: string, url = RESERVE_URL): string {
+	return `${url}${url.includes("?") ? "&" : "?"}from=${date}`;
+}
+
+// ───────────────────────────────────────────────────────────────
+//  proX。search/・日帰り・ディープの3つは、予約ページ（/reserve/）が読めないときの予約先にだけ使う
+//
+//  planlist/ は日付未指定の初期表示で「プラン一覧(0)」になるため使わない（在庫ゼロの意味ではない）。
+//  plan/<id>/ 形式は 404 を返すため使わない。
 // ───────────────────────────────────────────────────────────────
 const PROX_BASE = "https://www.489pro-x.com/ja/s/oiranomori";
 
-/** 全体検索（日付・人数を入力できる入口）。グローバルな「予約する」はここへ。 */
+/** 全体検索（日付・人数を入力できる入口）。 */
 export const PROX_SEARCH_URL = `${PROX_BASE}/search/`;
 
-/** 全プラン一覧。初期表示が0件になるため主要CTAでは使わない（補助導線のみ）。 */
-export const PROX_PLANLIST_URL = `${PROX_BASE}/planlist/`;
-
 /**
- * ディープフォレスト専用プラン（plans=9）の予約URL。
- *
- * 実ブラウザで部屋リストまで到達することを確認済みの確定URL。
- * show=room（部屋リスト直行）であり、proxPlanUrl() が生成する
- * show=plan とは別物。Deep のCTAは必ずこの定数を使うこと。
- * クエリは実URLのまま保持する（順序・値を変更しない）。
+ * ディープフォレスト専用プラン（plans=9）の部屋リスト。
+ * 実ブラウザで部屋リストまで到達することを確認済みの確定URL。クエリは実URLのまま保持する（順序・値を変更しない）。
  */
 export const PROX_DEEP_RESERVE_URL = `${PROX_BASE}/search/?nights=1&r_num=1&num=1&plans=9&show=room&isPriceTotalPerson=false&nights_unspecified=1`;
+
+/** 日帰り（nights=0）の条件の検索。plans=14 では1泊の条件で開き0件になるため、この形を使う。 */
+export const PROX_DAYCAMP_URL = `${PROX_BASE}/search/?path=daycamp&nights=0`;
 
 /** ディープフォレストの予約CTA文言（全ページ統一）。 */
 export const DEEP_RESERVE_LABEL = "ディープフォレストの空きを確認する";
@@ -72,11 +103,11 @@ export const LIGHT_PAGE_PATHS = [
 
 /**
  * ディープのページ。上部の切替で「ディープフォレスト」を選んだ状態にし、
- * 固定の「予約する」（ReserveCTA）の行き先を PROX_DEEP_RESERVE_URL にする。
+ * 固定の「予約する」（ReserveCTA）の行き先を RESERVE_DEEP_URL にする。
  */
 export const DEEP_PAGE_PATHS = ["/deep/", "/deep-guide/", "/stay-deep/"];
 
-/** 会員・予約確認まわり（補助導線）。予約の主導線は PROX_SEARCH_URL。 */
+/** 会員・予約確認まわり（補助導線）。予約の主導線は RESERVE_URL。 */
 export const PROX_MEMBER_SIGNUP_URL = `${PROX_BASE}/member/input/`;
 export const PROX_MEMBER_LOGIN_URL = `${PROX_BASE}/member/login/`;
 export const PROX_BOOKING_LOOKUP_URL = `${PROX_BASE}/booking/login/`;
@@ -84,7 +115,7 @@ export const PROX_BOOKING_LOOKUP_URL = `${PROX_BASE}/booking/login/`;
 /** おいらの森の会員ページ（OirasApp）。ヘッダー・メニュー・フッターの会員の入口。同じタブで開く。 */
 export const APP_MEMBER_URL = "https://oiranomori.com/app/member/";
 
-/** 外部予約サイト。公式（PROX）が主導線で、こちらは補助。 */
+/** 外部予約サイト。公式（RESERVE_URL）が主導線で、こちらは補助。 */
 export const RAKUTEN_CAMP_URL =
 	"https://camp.travel.rakuten.co.jp/properties/836";
 export const NAPPU_CAMP_URL = "https://www.nap-camp.com/tochigi/16990";
@@ -94,30 +125,9 @@ export const RAKUTEN_BOOKING_URL = "https://camp.travel.rakuten.co.jp/travels";
 export const NAPPU_BOOKING_URL =
 	"https://www.nap-camp.com/identity/users/reservations";
 
-/**
- * 日帰りデイキャンプの予約URL。日帰り（nights=0）の条件で検索を開く。
- * 日帰りのプラン（plans=14）を proxPlanUrl(14) で開くと「1泊」の条件のまま
- * 検索して0件になるため、日帰りには proxPlanUrl(14) を使わず必ずこの定数を使う。
- */
-export const PROX_DAYCAMP_URL = `${PROX_BASE}/search/?path=daycamp&nights=0`;
-
-/**
- * 日付つきの全体検索（その日から1泊の空き）。date は "YYYY-MM-DD"。
- * 検索画面で日付を選んだときの URL（dt=YYYYMMDD・nights）と同じ形。開くとその日〜翌日の条件で検索した状態になる
- * （2026-12-25 に実ブラウザで確認）。/now/ の週間天気予報の「〇日（土）の空きを見る」が使う。
- */
-export function proxSearchDateUrl(date: string): string {
-	return `${PROX_SEARCH_URL}?dt=${date.replaceAll("-", "")}&nights=1`;
-}
-
-/** プラン個別への着地URLを組み立てる（show=plan 形式）。Deep と日帰り（PROX_DAYCAMP_URL）には使わない。 */
-export function proxPlanUrl(id: number | string): string {
-	return `${PROX_BASE}/search/?plans=${id}&show=plan`;
-}
-
 export const reserveCta = {
 	label: "予約する",
-	href: PROX_SEARCH_URL,
+	href: RESERVE_URL,
 };
 
 // ナビ一元化：Footer / HamburgerMenu が参照する単一ソース。
@@ -141,11 +151,7 @@ export const siteNav: SiteNavGroup[] = [
 	{
 		title: "予約・会員",
 		items: [
-			{
-				label: "予約する",
-				href: PROX_SEARCH_URL,
-				external: true,
-			},
+			reserveCta,
 			{ label: "予約ガイド", href: "/reservation-guide/" },
 			{
 				label: "ご予約確認",

@@ -10,15 +10,16 @@ import slEve4 from "../../assets/images/sl_eve_4.jpg";
 import slNight from "../../assets/images/sl_night.jpg";
 import FloatingNav from "../../components/FloatingNav.astro";
 import Header from "../../components/Header.astro";
-import {
-	PROX_DAYCAMP_URL,
-	proxPlanUrl,
-	proxSearchDateUrl,
-} from "../../config/nav";
+import { reserveDateUrl, reservePlanUrl } from "../../config/nav";
 import { NOW_SCENE_PHOTOS } from "../../data/nowPhotos";
 import { NOW_PLANS, NOW_PLANS_NOTE } from "../../data/nowPlans";
 import { PLAN_PRICES } from "../../data/planPrices";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import {
+	fetchPhotoBook,
+	photoAttrs,
+	pickBookPhoto,
+} from "../../lib/nowPhotoBook";
 import {
 	bandsHtml,
 	citiesHtml,
@@ -31,11 +32,6 @@ import {
 	trendTableHtml,
 	weekHtml,
 } from "../../lib/nowRender";
-import {
-	fetchPhotoBook,
-	photoAttrs,
-	pickBookPhoto,
-} from "../../lib/nowPhotoBook";
 import {
 	CATCHPHRASE,
 	dayFrames,
@@ -143,7 +139,7 @@ const stampTrend = stampOf(snap.timeseries);
 
 const trendTable = trendTableHtml(snap.timeseries);
 
-// 明日以降でいちばん近い土曜の空き（日付つきの ProX の検索）
+// 明日以降でいちばん近い土曜の空き（その日を先頭にした予約ページ）
 const sat = nextSaturday(today);
 const satLabel = `${Number(sat.slice(8))}日（${DOW[dowOf(sat)]}）の空きを見る`;
 
@@ -232,9 +228,6 @@ const FUN = {
 	},
 } as const;
 const funKeys = ["cold", "rain", "snow"] as const;
-
-const planHref = (id: number) =>
-	id === 14 ? PROX_DAYCAMP_URL : proxPlanUrl(id);
 
 const TITLE =
 	"那須烏山市の天気｜おいらの森の現地観測と予報解説 | 里山パークおいらの森";
@@ -456,9 +449,7 @@ const DESCRIPTION =
             </div>
             <a
               id="now-sat-btn"
-              href={proxSearchDateUrl(sat)}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={reserveDateUrl(sat)}
               class="now-sat-btn"
               data-cta="reserve"
               data-cta-field="light"
@@ -744,7 +735,7 @@ const DESCRIPTION =
             <h2 class="now-h2 now-h2--lg">{set.heading}</h2>
             <div class="now-plan-grid">
               {set.plans.map((p) => (
-                <a href={planHref(p.planId)} target="_blank" rel="noopener noreferrer" class="now-plan" data-cta="reserve" data-cta-field="light">
+                <a href={reservePlanUrl(p.planId)} class="now-plan" data-cta="reserve" data-cta-field="light">
                   {typeof p.img === "string" ? (
                     <picture>
                       <source type="image/avif" srcset={`${p.img}-1200.avif 1200w, ${p.img}.avif 2141w`} sizes="(min-width: 768px) 25vw, 50vw" />
@@ -791,7 +782,7 @@ const DESCRIPTION =
     import { fetchForestDailyList } from "../../lib/forestDaily";
     import { fetchLivecam, initLivecam, LIVECAM_API, renderLivecam, stopLivecamTo } from "../../lib/livecam";
     import { fetchMonth, type MonthView, type Video } from "../../lib/camera";
-    import { proxSearchDateUrl } from "../../config/nav";
+    import { reserveDateUrl } from "../../config/nav";
     import {
       bandsHtml,
       citiesHtml,
@@ -1120,7 +1111,7 @@ const DESCRIPTION =
       const sat = nextSaturday(today);
       const btn = getEl("now-sat-btn") as HTMLAnchorElement | null;
       if (btn) {
-        btn.href = proxSearchDateUrl(sat);
+        btn.href = reserveDateUrl(sat);
         btn.textContent = `${Number(sat.slice(8))}日（${DOW[dowOf(sat)]}）の空きを見る`;
       }
       const ko = getEl("now-koyomi");
