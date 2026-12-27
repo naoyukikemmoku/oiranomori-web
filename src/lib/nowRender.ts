@@ -329,15 +329,15 @@ export function citiesHtml(current: NowJson | null): string {
 			: "";
 		const temp =
 			st?.temp_c != null
-				? `${st.temp_c.toFixed(1)}<span class="text-[13px] text-[color:var(--ui-sub)]"> ℃</span>`
+				? `${st.temp_c.toFixed(1)}<span class="ui-small text-[color:var(--ui-sub)]"> ℃</span>`
 				: `<span class="text-[color:var(--ui-line-field)]">—</span>`;
 		const diff =
 			st?.temp_c != null && baseTemp != null
-				? `<p class="mt-1 text-[13px] text-[color:var(--ui-sub)]">おいらの森比 ${escapeHtml(fmtDiff(st.temp_c - baseTemp))}℃</p>`
+				? `<p class="mt-1 ui-small text-[color:var(--ui-sub)]">おいらの森比 ${escapeHtml(fmtDiff(st.temp_c - baseTemp))}℃</p>`
 				: "";
 		out +=
 			`<div class="text-center">` +
-			`<p class="text-[13px] text-[color:var(--ui-sub)]">${name}</p>` +
+			`<p class="ui-small text-[color:var(--ui-sub)]">${name}</p>` +
 			`<div class="my-2 flex h-16 items-center justify-center">${icon}</div>` +
 			`<p class="text-2xl font-semibold text-[color:var(--ui-ink)]">${temp}</p>` +
 			`${diff}</div>`;
@@ -421,7 +421,7 @@ export function trendTableHtml(timeseries: NowJson | null): string {
 		.join("");
 
 	return (
-		`<table class="w-full min-w-[30rem] text-[13px]">` +
+		`<table class="w-full min-w-[30rem] ui-small">` +
 		`<caption class="sr-only">おいらの森の日平均気温と、那須烏山アメダスの日最高・日平均・日最低気温</caption>` +
 		`<thead><tr class="border-b border-[color:var(--ui-line-field)] text-[color:var(--ui-sub)]">` +
 		`<th scope="col" class="py-1.5 pr-4 text-left font-normal">日付</th>` +

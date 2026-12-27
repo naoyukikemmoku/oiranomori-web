@@ -48,7 +48,7 @@ const DESCRIPTION =
 
 // 見た目は src/styles/global.css の ui- の部品で組む（docs/spec.md §14.5）。色はここに書かない
 // セルフレジで買える品の印（字の強調と同じ緑）
-const selfregMarkCls = "ml-2 whitespace-nowrap text-[13px] text-[color:var(--ui-accent)]";
+const selfregMarkCls = "ml-2 whitespace-nowrap ui-small text-[color:var(--ui-accent)]";
 ---
 
 <PageLayout
@@ -107,7 +107,7 @@ const selfregMarkCls = "ml-2 whitespace-nowrap text-[13px] text-[color:var(--ui-
         return (
           <div id={`cat-${i + 1}`} class="mt-10 border-t border-[color:var(--ui-line)] pt-6">
             <h3 class="ui-h3 flex items-baseline gap-3">
-              <span class="text-[13px] tabular-nums tracking-[0.1em] text-[color:var(--ui-accent)]">{String(i + 1).padStart(2, "0")}</span>
+              <span class="ui-small tabular-nums tracking-[0.1em] text-[color:var(--ui-accent)]">{String(i + 1).padStart(2, "0")}</span>
               {cat.name}
             </h3>
             {photos.length > 0 && (

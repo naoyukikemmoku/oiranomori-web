@@ -1765,6 +1765,10 @@
     text-decoration-thickness: from-font;
     transition: color 0.15s;
   }
+  /* 小さめの字（色は変えない。補足の色も付けるときは ui-sub） */
+  .ui-small {
+    font-size: 13px;
+  }
   /* ボタンにアイコンを添えるとき */
   :is(.ui-btn, .ui-btn-line) > .ui-icon {
     margin-right: 0.6rem;

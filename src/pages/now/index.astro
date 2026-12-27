@@ -641,7 +641,7 @@ const DESCRIPTION =
                 <div id="panel-sat" class="aux-panel hidden pt-6">
                   <div id="sat2-wrap" class="relative overflow-hidden bg-[var(--forest-700)]" style="aspect-ratio:1024/768">
                     <img id="sat2-img" src="" alt="" width="1024" height="768" class="w-full object-cover" style="display:none" />
-                    <p id="sat2-status" class="absolute inset-0 flex items-center justify-center text-[13px] text-white/80">読み込み中…</p>
+                    <p id="sat2-status" class="absolute inset-0 flex items-center justify-center ui-small text-white/80">読み込み中…</p>
                   </div>
                   <div class="mt-3 flex flex-col gap-2">
                     <input id="sat2-slider" type="range" min="0" value="0" class="aux-slider w-full" style="display:none" />
@@ -662,7 +662,7 @@ const DESCRIPTION =
                   <div id="wxmap-a-body">
                     <div id="wxmap-a-wrap" class="relative overflow-hidden bg-[var(--forest-700)]" style="aspect-ratio:600/581">
                       <img id="wxmap-a-img" src="" alt="" width="600" height="581" class="w-full object-cover" style="display:none" />
-                      <p id="wxmap-a-status" class="absolute inset-0 flex items-center justify-center text-[13px] text-white/80">読み込み中…</p>
+                      <p id="wxmap-a-status" class="absolute inset-0 flex items-center justify-center ui-small text-white/80">読み込み中…</p>
                     </div>
                     <div class="mt-3 flex flex-col gap-2">
                       <input id="wxmap-a-slider" type="range" min="0" value="0" class="aux-slider w-full" style="display:none" />
@@ -673,7 +673,7 @@ const DESCRIPTION =
                   <div id="wxmap-b-body" class="hidden">
                     <div id="wxmap-b-wrap" class="relative overflow-hidden bg-[var(--forest-700)]" style="aspect-ratio:600/581">
                       <img id="wxmap-b-img" src="" alt="" width="600" height="581" class="w-full object-cover" />
-                      <p id="wxmap-b-missing" class="absolute inset-0 hidden items-center justify-center text-[13px] text-white/80">この日の天気図はまだありません</p>
+                      <p id="wxmap-b-missing" class="absolute inset-0 hidden items-center justify-center ui-small text-white/80">この日の天気図はまだありません</p>
                     </div>
                     <div class="mt-3 flex items-center justify-between">
                       <button type="button" id="wxmap-b-prev" class="now-step-btn">◀ 前日</button>
@@ -1961,7 +1961,7 @@ const DESCRIPTION =
         link.href      = TC_JMA_URL;
         link.target    = "_blank";
         link.rel       = "noopener";
-        link.className = "ui-a text-[13px]";
+        link.className = "ui-a ui-small";
         link.textContent = "詳しくは気象庁の台風情報へ";
         bodyEl.appendChild(link);
       };
