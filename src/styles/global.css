@@ -1774,9 +1774,20 @@
     margin-right: 0.6rem;
     color: inherit;
   }
-  /* 標準のページでは、ボタンの幅を止める。横に並べるときは ui-btns で包む */
+  /* 標準のページのボタン：角の丸い四角（/reserve/ の枠の中のボタンは両端の丸い形のまま）。
+     幅は止める。横に並べるときは ui-btns で包む */
+  .ui-page :is(.ui-btn, .ui-btn-line),
+  .ui-btn--box {
+    border-radius: var(--ui-radius);
+  }
   .ui-page :is(.ui-btn, .ui-btn-line) {
     max-width: 26rem;
+  }
+  /* 列の幅いっぱいの、そのページでいちばん大事なボタン */
+  .ui-page .ui-btn--wide {
+    max-width: none;
+    min-height: 54px;
+    font-size: 17px;
   }
   .ui-btns {
     display: flex;
