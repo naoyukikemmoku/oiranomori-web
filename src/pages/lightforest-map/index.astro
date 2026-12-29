@@ -18,19 +18,20 @@ import {
 // （hidden の要素は AIおいらの本文の取り出し〔App の HtmlTextExtractor〕が捨てるため）。
 const campMap = await loadCampMap();
 
-// 区画の丸の色（区分ごと・凡例と表と同じ）。白い番号の字とのコントラストはすべて 5.2:1 以上。
+// 区画の丸の色（区分ごと・凡例と表と同じ）。絵地図（Illustrator）の区分の色に合わせている。
+// 明るい色があるので番号の字は黒。黒い字とのコントラストはすべて 4.9:1 以上。
 // 版に新しい区分が入ったら FALLBACK_COLOR で出る（ここに足すまで）
 const TYPE_COLORS: Record<string, string> = {
-	"Compact-W": "#5f4b3a",
-	"Compact-K": "#9a4a1c",
-	"Compact-A": "#7d6608",
-	"Standard-K": "#1f6e69",
-	"Standard-A": "#3d7a2a",
-	"Large-A": "#2a5f95",
-	"Grand-A": "#6b3f8c",
-	"Dogrun-A": "#a3324a",
+	"Compact-W": "#CE4C80",
+	"Compact-K": "#98BCDE",
+	"Compact-A": "#22A74F",
+	"Standard-K": "#9677B3",
+	"Standard-A": "#EEEA38",
+	"Large-A": "#F4BA1D",
+	"Grand-A": "#E27934",
+	"Dogrun-A": "#1FA4DD",
 };
-const FALLBACK_COLOR = "#4a5d4e";
+const FALLBACK_COLOR = "#a9b5ab";
 
 // 施設の印と凡例の呼び名（版の type）。並びは凡例の並び
 const FACILITY_KINDS: { type: string; icon: string; label: string }[] = [
@@ -459,14 +460,14 @@ const LIGHTFIELD = {
 }
 .lf-legend-list li { display: inline-flex; align-items: center; white-space: nowrap; }
 .lf-legend-icon { font-size: 15px; line-height: 1; margin-right: 3px; }
-/* 区分の色の丸（凡例・枠・表で共通。地図の丸と同じ白い縁） */
+/* 区分の色の丸（凡例・枠・表で共通）。黄色や水色が白い地に溶けないよう、細い暗い縁を付ける */
 .lf-dot {
   display: inline-block;
   width: 11px;
   height: 11px;
-  margin-right: 5px;
+  margin: 0 5px 0 1px; /* 左の1pxは縁の分（枠の端で切れないように） */
   border-radius: 50%;
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1px var(--ui-sub);
   flex: 0 0 auto;
   vertical-align: -1px;
 }
@@ -896,7 +897,7 @@ th[aria-sort="descending"] .lf-sort-mark::after { content: "▼"; color: var(--u
         '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" xmlns="http://www.w3.org/2000/svg">'
         + '<rect x="1" y="1" width="' + (w - 2) + '" height="' + (h - 2) + '" rx="13" ry="13" fill="' + color + '" stroke="rgba(255,255,255,0.85)" stroke-width="1.5"/>'
         + '<text x="' + (w / 2) + '" y="14" text-anchor="middle" dominant-baseline="central"'
-        + ' fill="white" font-family="\'Helvetica Neue\',Arial,sans-serif"'
+        + ' fill="#000" font-family="\'Helvetica Neue\',Arial,sans-serif"'
         + ' font-weight="700" font-size="' + fs + '">' + escapeHtml(s) + '</text>'
         + '</svg>';
       return L.divIcon({ className: "lf-marker", html: html, iconSize: [w, h], iconAnchor: [w / 2, h / 2], popupAnchor: [0, -h / 2] });
