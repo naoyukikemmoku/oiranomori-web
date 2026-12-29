@@ -6,9 +6,13 @@ import lightHero from "../../assets/images/sites_hero.jpg";
 import Header from "../../components/Header.astro";
 import { PROX_SEARCH_URL } from "../../config/nav";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { icon } from "../../lib/reservePage";
+import { CONDITION_KEYS } from "../../lib/reserve";
+import { firstView, icon, SAVE_PREFIX } from "../../lib/reservePage";
+import { loadReservePlans } from "../../lib/reservePlans";
 
 // プラン・部屋・料金・空き・テントの判定は、開いたときに App の口から読む（src/lib/reserve.ts）。ここには書かない。
+// 最初の HTML には、ビルドのときに同じ口から読んだプランと部屋の名前・説明と、金額が空欄の表を焼き込む（src/lib/reservePlans.ts）。
+// 日付・金額・空きは焼き込まない。初期と違う条件で開いたときは、焼き込んだ欄と表（data-rsv-first）を隠す（docs/spec.md §4.2）。
 // 画面の動きは src/lib/reservePage.ts。見た目は src/styles/global.css の ui- の部品だけで組み、ここには書かない（docs/tone_guide.md §12）。
 // 固定の「予約する」（ReserveCTA）と縦タブ（FloatingNav）は出さない。条件の入らない予約先と並ぶうえ、
 // スマホでは表の右端の金額に重なるため（PageLayout を使わず Header を直接組む）。
@@ -33,6 +37,12 @@ const filters = [
 	{ id: "nights", label: "泊数", icon: "moon" },
 	{ id: "tent", label: "お持ちのテント（任意）", icon: "tent" },
 ] as const;
+const plans = await loadReservePlans();
+const first = firstView(plans);
+// 同じ部屋は1回だけ
+const rooms = [
+	...new Map(plans.flatMap((p) => p.rooms).map((r) => [r.room_id, r])).values(),
+];
 const related = [
 	{ label: "予約の確認・変更・キャンセル", href: "/reservation-guide/#change" },
 	{ label: "現地の天気", href: "/now/" },
@@ -40,6 +50,19 @@ const related = [
 ---
 
 <BaseLayout title={TITLE} description={DESC} lastUpdated="2026年12月">
+  <script slot="head" is:inline define:vars={{ keys: CONDITION_KEYS, prefix: SAVE_PREFIX, same: { tab: first.plan.tab, plan: String(first.plan.plan_id) } }}>
+    // 初期と違う条件で開いたかを、本文が描かれる前に決める（別のプランの表を一瞬も見せないため）
+    let saved = null;
+    try {
+      const type = performance.getEntriesByType("navigation")[0]?.type;
+      if (type === "back_forward" || type === "reload") saved = sessionStorage.getItem(prefix + history.state?.reservePage);
+    } catch {
+      // 読めない設定のブラウザでは、覚えた条件は使われない
+    }
+    if (saved || [...new URLSearchParams(location.search)].some(([k, v]) => keys.includes(k) && same[k] !== v)) {
+      document.documentElement.dataset.rsvOther = "";
+    }
+  </script>
   <Header />
 
   <main class="ui pt-[var(--header-height)] md:pt-16">
@@ -74,7 +97,7 @@ const related = [
         {filters.map((f) => (
           <button type="button" id={`rsv-${f.id}`} class="ui-field" data-do={f.id} disabled>
             <Fragment set:html={icon(f.icon, "ui-icon")} />
-            <span><small>{f.label}</small><b>…</b></span>
+            <span><small>{f.label}</small><b><span data-rsv-first>{first.fields[f.id]}</span><span data-rsv-wait>…</span></b></span>
             <Fragment set:html={icon("down", "ui-icon ui-icon--down")} />
           </button>
         ))}
@@ -93,7 +116,8 @@ const related = [
       </div>
 
       <div id="rsv-board" class="ui-board" aria-live="polite" aria-busy="true">
-        <p class="ui-wait">空き状況と料金を読み込んでいます…</p>
+        <div data-rsv-first set:html={first.table} />
+        <p class="ui-wait" data-rsv-wait>空き状況と料金を読み込んでいます…</p>
         <noscript>
           <p class="ui-wait">この表の表示には JavaScript を使っています。<a class="ui-link" href={PROX_SEARCH_URL}>予約画面を開く</a></p>
         </noscript>
@@ -113,6 +137,19 @@ const related = [
       <ul class="ui-links">
         {related.map((r) => <li><a class="ui-link" href={r.href}>{r.label}</a></li>)}
       </ul>
+    </div>
+
+    {/* プランを選ぶ枠と部屋の枠に出る文。画面には出さない（枠は、開いたときに口から読んだ値で作る） */}
+    <div hidden>
+      {plans.map((p) => (<>
+        <p>{p.name}</p>
+        {p.lead && <p>{p.lead}</p>}
+      </>))}
+      {rooms.map((r) => (<>
+        <p>{r.name}</p>
+        <p>{r.long_name}</p>
+        {r.description && <p>{r.description}</p>}
+      </>))}
     </div>
 
     <dialog id="rsv-sheet" class="ui-sheet" aria-labelledby="rsv-sheet-title"></dialog>

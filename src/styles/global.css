@@ -892,6 +892,11 @@
   .ui-wait {
     color: var(--ui-sub);
   }
+  /* 予約ページの最初の HTML に焼き込んだ欄と表（first）と、今までの「読み込み中」（wait）は、どちらか片方だけ見せる */
+  [data-rsv-other] [data-rsv-first],
+  :root:not([data-rsv-other]) [data-rsv-wait] {
+    display: none;
+  }
   .ui-error p {
     text-wrap: balance;
   }

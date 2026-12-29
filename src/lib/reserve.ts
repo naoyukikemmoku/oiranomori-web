@@ -106,6 +106,18 @@ export type Conditions = {
 	style: string | null;
 };
 
+/** 条件の引数の名前（ページを開くときの引数。readConditions が読むもの） */
+export const CONDITION_KEYS = [
+	"plan",
+	"tab",
+	"from",
+	"nights",
+	"adults",
+	...CHILD_KEYS,
+	"tent",
+	"style",
+] as const;
+
 // ---- 日付（"YYYY-MM-DD"。日本時間の日付をそのまま文字で扱う） ----
 
 const DAY_MS = 86_400_000;

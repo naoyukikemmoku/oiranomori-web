@@ -58,6 +58,9 @@ const SEARCH_WAIT_MS = 600;
 const FRESH_MS = 60_000;
 /** 名前がまだ分からないテントの、仮の呼び方 */
 const UNKNOWN_TENT = "選んだテント";
+const NO_TENT = "指定なし";
+/** 条件と位置を覚える sessionStorage の名前の頭。index.astro の頭のスクリプトもこれを使う */
+export const SAVE_PREFIX = "reserve-page:";
 const LINE_URL = "https://line.me/R/ti/p/@oiranomori";
 
 // 絵は src/lib/uiIcons.ts（標準の形のページと同じ絵を使う）
@@ -123,6 +126,85 @@ const FALLBACK_URL: Record<Tab, string> = {
 	daytrip: PROX_DAYCAMP_URL,
 };
 
+const stay = (c: Conditions) => (c.nights === 0 ? "日帰り" : `${c.nights}泊`);
+const guests = (p: People) =>
+	childCount(p)
+		? `大人${p.adults}・子ども${childCount(p)}`
+		: `大人${p.adults}名`;
+
+// ---- 表の組み立て（ビルドのときに焼き込む表も、同じ関数で作る） ----
+
+function roomHtml(
+	plan: Plan,
+	id: number,
+	name: string,
+	fit: TentFit | null,
+	off = false,
+): string {
+	const room = plan.rooms.find((r) => r.room_id === id);
+	const photo = (room?.photos[0] ?? plan.photos[0])?.thumb;
+	const img = photo
+		? `<img src="${esc(photo)}" alt="" width="480" height="320" loading="lazy" decoding="async">`
+		: "";
+	const mark = fit?.label
+		? `<em class="is-${esc(fit.mark)}">${esc(fit.label)}${fit.note ? `<small>${esc(fit.note)}</small>` : ""}</em>`
+		: "";
+	const narrow =
+		fit?.mark === "narrow"
+			? '<small class="ui-table__why">このテントには小さいサイトです</small>'
+			: "";
+	return `<th scope="row"><button type="button" class="ui-table__item" data-do="room" data-id="${id}"${off ? " disabled" : ""}>${img}<span>${mark}<b>${esc(name)}${icon("info", "ui-table__info")}</b>${narrow}</span></button></th>`;
+}
+
+/** 金額がまだ無い行。off は、押せる中身がまだ無いとき（焼き込んだ表） */
+const blankRows = (plan: Plan, off = false): string =>
+	plan.rooms
+		.map(
+			(r) =>
+				`<tr>${roomHtml(plan, r.room_id, r.name, null, off)}${'<td class="ui-table__off ui-table__blank"><span></span></td>'.repeat(DAYS)}</tr>`,
+		)
+		.join("");
+
+const headHtml = (from: string, isHoliday: (d: string) => boolean): string =>
+	Array.from({ length: DAYS }, (_, i) => addDays(from, i))
+		.map(
+			(d) =>
+				`<th scope="col" class="${dayClass(d, isHoliday(d))}">${md(d)}<span${isHoliday(d) ? ' class="ui-table__holiday"' : ""}>(${wd(d, isHoliday(d))})</span></th>`,
+		)
+		.join("");
+
+const tableHtml = (
+	plan: Plan,
+	c: Conditions,
+	head: string,
+	rows: string,
+): string =>
+	`<div class="ui-table-scroll" tabindex="0" role="group" aria-label="空き状況と料金の表"><table class="ui-table"><caption class="sr-only">${esc(plan.name)}の空き状況と料金</caption><thead><tr><th scope="col" class="ui-table__corner">${c.people.adults + childCount(c.people)}名・${stay(c)} 合計<small>税込・追加料別</small></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+
+/**
+ * ビルドのときに index.astro が焼き込む、最初の条件の欄と表。日付・金額・空きは1日のうちに変わるので入れない
+ * （日付の頭は、開いたときに renderBoard が入れる）
+ */
+export function firstView(plans: Plan[]) {
+	const c = readConditions("", plans);
+	const plan = plans.find((p) => p.plan_id === c.plan) ?? plans[0];
+	return {
+		plan,
+		fields: {
+			plan: shortName(plan),
+			people: guests(c.people),
+			nights: stay(c),
+			tent: NO_TENT,
+		},
+		table: tableHtml(
+			plan,
+			c,
+			'<th scope="col"></th>'.repeat(DAYS),
+			blankRows(plan, true),
+		),
+	};
+}
+
 export function initReservePage(): void {
 	const sheet = el<HTMLDialogElement>("rsv-sheet");
 	const board = el("rsv-board");
@@ -163,7 +245,7 @@ export function initReservePage(): void {
 	const mark: string =
 		history.state?.reservePage ?? Math.random().toString(36).slice(2);
 	history.replaceState({ ...history.state, reservePage: mark }, "");
-	const saveKey = `reserve-page:${mark}`;
+	const saveKey = `${SAVE_PREFIX}${mark}`;
 
 	function readSaved(): Saved | null {
 		try {
@@ -216,12 +298,6 @@ export function initReservePage(): void {
 		const plan = cond ? planOf(cond.plan) : undefined;
 		return cond && plan ? { c: cond, plan } : null;
 	};
-	const stay = (c: Conditions) => (c.nights === 0 ? "日帰り" : `${c.nights}泊`);
-	const total = (p: People) => p.adults + childCount(p);
-	const guests = (p: People) =>
-		childCount(p)
-			? `大人${p.adults}・子ども${childCount(p)}`
-			: `大人${p.adults}名`;
 	const childLabel = (plan: Plan, key: PeopleKey) =>
 		plan.rooms[0]?.children.find((c) => c.key === key)?.label ?? "";
 	const peopleList = (plan: Plan, p: People, unit: string) => [
@@ -430,7 +506,7 @@ export function initReservePage(): void {
 		set("rsv-nights", stay(c), min === max);
 		const mark = el("rsv-nights").querySelector("svg");
 		if (mark) mark.outerHTML = icon(c.nights === 0 ? "sun" : "moon", "ui-icon");
-		set("rsv-tent", tentLabel(c) ?? "指定なし");
+		set("rsv-tent", tentLabel(c) ?? NO_TENT);
 		// プランを選べるタブでは、説明は選ぶ枠に並べて出す。表を最初の画面に入れるため、ここには出さない
 		el("rsv-lead").textContent = inTab.length < 2 ? (plan.lead ?? "") : "";
 	}
@@ -447,62 +523,41 @@ export function initReservePage(): void {
 			!now || addDays(from, DAYS) > lastFrom();
 		board.setAttribute("aria-busy", String(!quote && !failed));
 
+		// 最初の HTML に焼き込んだ欄と表（data-rsv-first）。data-rsv-other があるときは、
+		// 初期と違う条件で開いたので CSS が隠している（印は index.astro の頭のスクリプトが付ける）
+		const root = document.documentElement;
 		if (failed) {
+			// プランが読めなかったら、焼き込んだ欄も「…」に戻す
+			if (plans.length === 0) root.dataset.rsvOther = "";
 			const tab =
 				now?.plan.tab ?? saved?.tab ?? readTab(location.search) ?? "light";
 			board.innerHTML = `<div class="ui-error" role="alert"><p>うまく読み込めませんでした。少し待ってから読み直せます。</p><div><button type="button" class="ui-btn" data-do="retry">もう一度読み込む</button>${fallbackLink(tab)}</div></div>`;
 			return;
 		}
 		if (!now) {
+			const head = board.querySelector("[data-rsv-first] thead tr");
+			if (head && root.dataset.rsvOther === undefined) {
+				while (head.children.length > 1) head.lastElementChild?.remove();
+				head.insertAdjacentHTML("beforeend", headHtml(from, isHoliday));
+				return;
+			}
 			board.innerHTML =
 				'<p class="ui-wait">空き状況と料金を読み込んでいます…</p>';
 			return;
 		}
 		const x = board.querySelector(".ui-table-scroll")?.scrollLeft ?? 0;
 		const { c, plan } = now;
-		const dates = Array.from({ length: DAYS }, (_, i) => addDays(c.from, i));
-		const head = dates
-			.map((d) => {
-				return `<th scope="col" class="${dayClass(d, isHoliday(d))}">${md(d)}<span${isHoliday(d) ? ' class="ui-table__holiday"' : ""}>(${wd(d, isHoliday(d))})</span></th>`;
-			})
-			.join("");
 		const rows = quote
 			? quote.rooms.map((r, i) => rowHtml(plan, r, i)).join("")
-			: plan.rooms
-					.map(
-						(r) =>
-							`<tr>${roomHtml(plan, r.room_id, r.name, null)}${'<td class="ui-table__off ui-table__blank"><span></span></td>'.repeat(DAYS)}</tr>`,
-					)
-					.join("");
+			: blankRows(plan);
 		const other = quote?.tent_plan;
 		const guide =
 			other && planOf(other.plan_id)
 				? `<button type="button" class="ui-guide" data-do="tent-plan" data-id="${other.plan_id}">このテントに合うサイトは、${esc(other.name)}にあります</button>`
 				: "";
-		board.innerHTML = `${guide}<div class="ui-table-scroll" tabindex="0" role="group" aria-label="空き状況と料金の表"><table class="ui-table"><caption class="sr-only">${esc(plan.name)}の空き状況と料金</caption><thead><tr><th scope="col" class="ui-table__corner">${total(c.people)}名・${stay(c)} 合計<small>税込・追加料別</small></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+		board.innerHTML = `${guide}${tableHtml(plan, c, headHtml(c.from, isHoliday), rows)}`;
 		const box = board.querySelector(".ui-table-scroll");
 		if (box) box.scrollLeft = x;
-	}
-
-	function roomHtml(
-		plan: Plan,
-		id: number,
-		name: string,
-		fit: TentFit | null,
-	): string {
-		const room = plan.rooms.find((r) => r.room_id === id);
-		const photo = (room?.photos[0] ?? plan.photos[0])?.thumb;
-		const img = photo
-			? `<img src="${esc(photo)}" alt="" width="480" height="320" loading="lazy" decoding="async">`
-			: "";
-		const mark = fit?.label
-			? `<em class="is-${esc(fit.mark)}">${esc(fit.label)}${fit.note ? `<small>${esc(fit.note)}</small>` : ""}</em>`
-			: "";
-		const narrow =
-			fit?.mark === "narrow"
-				? '<small class="ui-table__why">このテントには小さいサイトです</small>'
-				: "";
-		return `<th scope="row"><button type="button" class="ui-table__item" data-do="room" data-id="${id}">${img}<span>${mark}<b>${esc(name)}${icon("info", "ui-table__info")}</b>${narrow}</span></button></th>`;
 	}
 
 	function rowHtml(plan: Plan, r: QuoteRoom, i: number): string {
