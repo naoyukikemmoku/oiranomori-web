@@ -82,7 +82,12 @@ const slides = [
 </section>
 
 <style>
+  /* 768px 以上の字の左端は、トップのほかの段の本文と同じ：枠（1152px、画面の幅 1600px 以上は 1280px）の左端＋2.5rem。
+     枠の幅は src/pages/index.astro の max-w-6xl・min-[1600px]:max-w-7xl と合わせる。
+     50% は .ss-wrap の幅の半分（スクロールバーを除いた幅）なので、使う側の left で計算する */
   .ss-wrap {
+    --ss-frame: 72rem;
+    --ss-left: calc(max(0px, 50% - var(--ss-frame) / 2) + 2.5rem);
     position: relative;
     width: 100%;
     height: 70vw;
@@ -105,7 +110,14 @@ const slides = [
 
   @media (min-width: 768px) {
     .ss-title {
-      padding: 2.5rem 2.5rem;
+      left: var(--ss-left);
+      padding: 2.5rem 0;
+    }
+  }
+
+  @media (min-width: 1600px) {
+    .ss-wrap {
+      --ss-frame: 80rem;
     }
   }
 
@@ -184,6 +196,15 @@ const slides = [
     );
   }
 
+  /* 左端をそろえると字が写真の明るい所に重なるため、768px 以上では上と下を暗くする */
+  @media (min-width: 768px) {
+    .ss-overlay {
+      background:
+        linear-gradient(to bottom, rgba(10, 14, 10, 0.7) 0%, rgba(10, 14, 10, 0.5) 18%, transparent 45%),
+        linear-gradient(to top, rgba(10, 14, 10, 0.8) 0%, rgba(10, 14, 10, 0.65) 18%, transparent 60%);
+    }
+  }
+
   .ss-caption {
     position: absolute;
     bottom: 3rem;
@@ -191,6 +212,12 @@ const slides = [
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
+  }
+
+  @media (min-width: 768px) {
+    .ss-caption {
+      left: var(--ss-left);
+    }
   }
 
   .ss-season {

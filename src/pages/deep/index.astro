@@ -139,7 +139,7 @@ const wrap = "mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1
       size="high"
       motion="open"
     >
-      <h2 class="dp-h dp-wipe dp-band-title">
+      <h2 class="dp-h dp-wipe dp-band-title dp-title-wide">
         樹齢80年以上のスギ・ヒノキが創り出す、<br />圧倒的な静寂と闇。
       </h2>
     </DeepBand>
@@ -406,7 +406,7 @@ const wrap = "mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1
       size="reserve"
       motion="still"
     >
-      <h2 class="dp-h dp-wipe dp-reserve-title">深い森へ、踏み込む準備はできたか。</h2>
+      <h2 class="dp-h dp-wipe dp-reserve-title dp-title-wide"><span class="dp-phrase">深い森へ、</span><span class="dp-phrase">踏み込む準備はできたか。</span></h2>
     </DeepBand>
     <div class="mx-auto max-w-3xl px-5 py-16 text-center md:py-24">
       <p class="dp-body dp-up">
@@ -467,8 +467,26 @@ const wrap = "mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1
 
   /* 最後の締めの見出し */
   .dp-reserve-title {
-    font-size: clamp(34px, 5.4vw, 68px);
+    font-size: clamp(34px, 5.4vw, 64px);
     line-height: 1.3;
+  }
+
+  /* 理念の見出しの1行目と、締めの見出しは、本文の枠（1112px）に1行ではわずかに入りきらない。
+     1行に収めるため、右へ 2rem だけ幅を足す（1280px でも縦タブには届かない）。締めの見出しは字間も少し詰める */
+  @media (min-width: 1280px) {
+    .dp-title-wide {
+      margin-right: -2rem;
+    }
+    .dp-reserve-title {
+      letter-spacing: 0.04em;
+    }
+  }
+
+  /* 1行に入らない幅では「深い森へ、」の後で折る（スマホはこれまでどおりの文節の折り返し） */
+  @media (min-width: 768px) {
+    .dp-phrase {
+      display: inline-block;
+    }
   }
 
   /* 本文 */

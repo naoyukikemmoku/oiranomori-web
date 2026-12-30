@@ -199,6 +199,9 @@ const notes: Array<{
   })} />
   <link rel="preload" as="image" href="/images/lp/hero.jpg" fetchpriority="high" slot="head" />
 
+  {/* 最初の写真のほかの枠は、画面の幅 1600px 以上で 1152px から 1280px に広げる（min-[1600px]:max-w-7xl）。
+      SeasonSlider の字の左端も同じ境目と幅で計算しているので、変えるときは両方を合わせる */}
+
   {/* トップの並び（spec §4.1）。2トップ方針（spec §14.1）のとおり、ここはライトフォレストのトップ。
       暗い写真の上に白い字を載せるのは、最初の写真のほかは 2・3・4 の段だけ。夜の写真は 4 の段だけ。 */}
 
@@ -250,7 +253,7 @@ const notes: Array<{
       />
     </picture>
     <div class="absolute inset-0 bg-black/60"></div>
-    <div class="relative z-10 mx-auto max-w-6xl px-6 md:px-10">
+    <div class="relative z-10 mx-auto max-w-6xl min-[1600px]:max-w-7xl px-6 md:px-10">
       <div class="max-w-2xl">
         <p class="text-xs tracking-[0.32em] text-zinc-400">LIGHT FOREST</p>
         <p class="mt-4 text-3xl font-semibold leading-snug text-white md:text-4xl">
@@ -283,7 +286,7 @@ const notes: Array<{
       各スライドは /seasons/ の該当の季節へ。下の帯は /seasons/ 全体へのリンク（スライダーと同じ地の色でつなぐ）。 */}
   <SeasonSlider />
   <div class="bg-[#1a2118]">
-    <div class="mx-auto max-w-6xl px-6 py-5 md:px-10">
+    <div class="mx-auto max-w-6xl min-[1600px]:max-w-7xl px-6 py-5 md:px-10">
       {/* 矢印は、下線を矢印の下まで引けるよう、絵（svg）でなく字の → にしている */}
       <a
         href="/seasons/"
@@ -305,7 +308,7 @@ const notes: Array<{
     style="background-image:url('/images/bonfire.jpg');"
   >
     <div class="absolute inset-0 bg-black/55"></div>
-    <div class="relative z-10 mx-auto max-w-6xl px-6 md:px-10">
+    <div class="relative z-10 mx-auto max-w-6xl min-[1600px]:max-w-7xl px-6 md:px-10">
       <div class="max-w-2xl">
         <p class="text-xs tracking-[0.32em] text-zinc-400">A NIGHT IN THE LIGHT FOREST</p>
         <p class="mt-4 text-3xl font-semibold leading-snug text-white md:text-4xl">
@@ -348,7 +351,7 @@ const notes: Array<{
   {/* 5. サイトを選ぶ。人数・過ごし方から /sites/ と客層の5ページへ。写真は付けない。
       料金は計算の仕方を1行だけ書き、金額は書かない（料金の計算式の正本は /reservation-guide/。spec §14.4） */}
   <section id="sites" class="py-20 md:py-28 bg-white">
-    <div class="mx-auto max-w-6xl px-6 md:px-10">
+    <div class="mx-auto max-w-6xl min-[1600px]:max-w-7xl px-6 md:px-10">
       <p class="text-xs tracking-[0.32em] text-zinc-400">SITES</p>
       <h2 class="mt-3 text-2xl font-semibold leading-snug text-zinc-800 md:text-3xl">
         人数・過ごし方からサイトを選ぶ
@@ -396,7 +399,7 @@ const notes: Array<{
   {/* 6. プラン一覧。プラン名・価格・単位は写真に重ねず、写真の下の明るい地に書く。
       チェックイン・チェックアウトの時刻は、一覧の上に一度だけ書く */}
   <section id="plans" class="py-20 md:py-28 bg-[#f4f5f2]">
-    <div class="mx-auto max-w-6xl px-6 md:px-10">
+    <div class="mx-auto max-w-6xl min-[1600px]:max-w-7xl px-6 md:px-10">
       <p class="text-xs tracking-[0.32em] text-zinc-400">PLAN</p>
       <p class="mt-3 text-2xl font-semibold text-zinc-800 md:text-3xl">プランを選ぶ</p>
       <h2 class="mt-3 text-base font-medium text-zinc-700 md:text-lg">
@@ -427,17 +430,21 @@ const notes: Array<{
                 </span>
               )}
             </span>
-            <span class="block pt-3">
+            {/* 768px 以上では、料金と「予約する」をカードの下にそろえる（名前・補足・バッジの行数が違っても同じ高さにする） */}
+            <span class="block pt-3 md:flex md:flex-1 md:flex-col">
               {plan.badge && (
                 <span class="mb-1 block text-xs leading-snug text-zinc-600">{plan.badge}</span>
               )}
-              <span class="block whitespace-pre-line text-sm font-semibold leading-snug text-zinc-800 md:text-base">
-                {plan.name}
+              <span class="block text-sm font-semibold leading-snug text-zinc-800 md:text-base">
+                {/* 名前の中の改行はスマホの2列用。768px 以上では効かせない（1行に入らない幅では、同じ位置で折る） */}
+                {plan.name.split("\n").map((line, i) => (
+                  <Fragment>{i > 0 && <br class="md:hidden" />}<span class="md:inline-block">{line}</span></Fragment>
+                ))}
               </span>
               {plan.subtitle && plan.subtitle !== plan.price && (
                 <span class="mt-1 block text-xs leading-snug text-zinc-600">{plan.subtitle}</span>
               )}
-              <span class="mt-2 block text-sm font-medium text-zinc-800">{plan.price}</span>
+              <span class="mt-2 block text-sm font-medium text-zinc-800 md:mt-auto md:pt-2">{plan.price}</span>
               <span class="mt-2 inline-flex items-center gap-1 text-xs tracking-[0.16em] text-zinc-600 transition group-hover:text-zinc-900">
                 予約する
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -469,7 +476,7 @@ const notes: Array<{
 
   {/* 8. おいらの森の、ここがいい。写真を使わない帯。1項目1行とリンク（例外・細かい条件はリンク先にだけ書く） */}
   <section id="good-to-know" class="py-16 md:py-20 bg-white">
-    <div class="mx-auto max-w-6xl px-6 md:px-10">
+    <div class="mx-auto max-w-6xl min-[1600px]:max-w-7xl px-6 md:px-10">
       <p class="text-xs tracking-[0.32em] text-zinc-400">OIRA NO MORI</p>
       <h2 class="mt-3 text-2xl font-semibold leading-snug text-zinc-800 md:text-3xl">
         おいらの森の、ここがいい
@@ -499,7 +506,7 @@ const notes: Array<{
 
   {/* 今日のおいらの森（client-fetch widget。最新1件と一覧へのリンク。取得失敗・0件時は JS でセクションごと非表示） */}
   <section id="forest-daily-widget" class="py-10 md:py-14 bg-[#f4f5f2]" hidden>
-    <div class="mx-auto max-w-6xl px-4 md:floating-tab-gutter">
+    <div class="mx-auto max-w-6xl min-[1600px]:max-w-7xl px-4 md:floating-tab-gutter">
       <p class="text-xs tracking-[0.32em] text-zinc-400">FOREST DAILY</p>
       <h2 class="mt-3 text-2xl font-semibold leading-snug text-zinc-800 md:text-3xl">
         今日のおいらの森
@@ -522,7 +529,7 @@ const notes: Array<{
 
   {/* 天気（/now/ への案内）。今日のおいらの森が隠れても、上の帯（白）と色が続かないよう地の色を変えている */}
   <section id="forest-now" class="py-10 md:py-14 bg-[#eef1ec]">
-    <div class="mx-auto max-w-6xl px-4 md:floating-tab-gutter">
+    <div class="mx-auto max-w-6xl min-[1600px]:max-w-7xl px-4 md:floating-tab-gutter">
       <p class="text-xs tracking-[0.32em] text-zinc-400">FOREST WEATHER</p>
       <h2 class="mt-3 text-2xl font-semibold leading-snug text-zinc-800 md:text-3xl">
         おいらの森の天気と気象
@@ -555,7 +562,7 @@ const notes: Array<{
 
   {/* お知らせ */}
   <section id="news" class="py-12 md:py-16 bg-white">
-    <div class="mx-auto max-w-6xl px-4 md:floating-tab-gutter">
+    <div class="mx-auto max-w-6xl min-[1600px]:max-w-7xl px-4 md:floating-tab-gutter">
       <OshiraseList items={contents} />
     </div>
   </section>
