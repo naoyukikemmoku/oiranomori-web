@@ -2,7 +2,7 @@
 // App の公開の取り口 deepmap.php から、紙の絵のタイルの設定（map）とその日のテントの位置（tents）を実行時に読み、Leaflet で描く。
 // 地図の設定値（tiles・ズーム・bounds・corners・center・size・bearing）はここに書き写さない
 // （ナオが絵を描き直したとき、App 側の入れ替えだけで HP にも反映されるようにするため）。
-// 出すのは紙の絵とその日のテントだけ。背景の地図（地理院地図・OSM・航空写真など）と現在地は出さない。
+// 出すのは紙の絵（取り口に relief があれば「地形」に切り替えられる・紙の外形で切り抜いた赤色立体）とその日のテントだけ。背景の地図（地理院地図・OSM・航空写真など）と現在地は出さない。
 // 外へ出るリクエストは、Leaflet と leaflet-rotate の CDN・この取り口・/app/deepmap/ のタイル・テントの絵（App の tent.svg）だけ。
 // 取り口の形の正本は OirasApp の docs/spec_camp.md §6-11・docs/spec_geo.md。
 
@@ -34,6 +34,8 @@ type MapConfig = {
 	center: LatLng;
 	size: [number, number];
 	bearing: number;
+	// 「地形」への切り替え。取り口に無い・形が違うときは切り替えを出さない
+	relief?: { tiles: string; maxNativeZoom: number; credit: string };
 };
 type DeepMapData = { map: MapConfig; tents: LatLng[] };
 
@@ -41,6 +43,67 @@ const isNum = (v: unknown): v is number =>
 	typeof v === "number" && Number.isFinite(v);
 const isLatLng = (v: unknown): v is LatLng =>
 	Array.isArray(v) && v.length === 2 && isNum(v[0]) && isNum(v[1]);
+
+function parseRelief(v: unknown): MapConfig["relief"] {
+	if (!v || typeof v !== "object") return undefined;
+	const { tiles, maxNativeZoom, credit } = v as Record<string, unknown>;
+	if (
+		typeof tiles !== "string" ||
+		!tiles.startsWith("https://") ||
+		!isNum(maxNativeZoom) ||
+		typeof credit !== "string"
+	) {
+		return undefined;
+	}
+	return { tiles, maxNativeZoom, credit };
+}
+
+// 紙の地図 ⇔ 地形の切り替え（左上）。初めは紙の地図。地形を出している間は地図の下の端に出典を添える
+function addReliefSwitch(L: any, map: any, cfg: MapConfig, paper: any): void {
+	const r = cfg.relief;
+	if (!r) return;
+	const relief = L.tileLayer(r.tiles, {
+		minZoom: cfg.minZoom,
+		maxNativeZoom: r.maxNativeZoom,
+		maxZoom: cfg.maxZoom,
+		bounds: L.latLngBounds(cfg.bounds),
+	});
+	const attribution = L.control.attribution({
+		position: "bottomright",
+		prefix: false,
+	});
+	const control = L.control({ position: "topleft" });
+	control.onAdd = () => {
+		const wrap = L.DomUtil.create("div", "leaflet-bar deepmap-switch");
+		const items: [string, any, any][] = [
+			["地図", paper, relief],
+			["地形", relief, paper],
+		];
+		const buttons: HTMLButtonElement[] = items.map(([text, show, hide], i) => {
+			const b = L.DomUtil.create("button", "", wrap) as HTMLButtonElement;
+			b.type = "button";
+			b.textContent = text;
+			b.setAttribute("aria-pressed", String(i === 0));
+			L.DomEvent.on(b, "click", () => {
+				map.removeLayer(hide);
+				show.addTo(map);
+				for (const o of buttons) {
+					o.setAttribute("aria-pressed", String(o === b));
+				}
+				if (show === relief) {
+					attribution.addTo(map).addAttribution(r.credit);
+				} else {
+					attribution.removeAttribution(r.credit);
+					attribution.remove();
+				}
+			});
+			return b;
+		});
+		L.DomEvent.disableClickPropagation(wrap);
+		return wrap;
+	};
+	control.addTo(map);
+}
 
 // 取り口の返りを確かめる。形が違えば null（描かずに「読み込めませんでした」を出す）
 function parse(json: unknown): DeepMapData | null {
@@ -96,6 +159,7 @@ function parse(json: unknown): DeepMapData | null {
 			center,
 			size,
 			bearing,
+			relief: parseRelief(m.relief),
 		} as MapConfig,
 		tents: (j.tents as unknown[]).filter(isLatLng),
 	};
@@ -244,6 +308,7 @@ function render(
 		if (loaded === 0 && failed > 0) onTilesFailed();
 	});
 	tiles.addTo(map);
+	addReliefSwitch(L, map, cfg, tiles);
 
 	map.setView(cfg.center, fitZoom(map, cfg.size, cfg.center[0]), {
 		animate: false,

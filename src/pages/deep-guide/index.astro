@@ -98,6 +98,11 @@ const facilities = [
   #map .leaflet-bar a:last-child { border-bottom: 0; }
   #map .leaflet-bar a:hover { background: #1f2a23; }
   #map .leaflet-bar a.leaflet-disabled { background: #111914; color: #52525b; }
+  /* 地図／地形の切り替え。色は拡大縮小のボタンと同じ */
+  #map .deepmap-switch { display: flex; }
+  #map .deepmap-switch button { border: 0; background: #111914; color: #e4e4e7; min-height: 44px; padding: 0 1rem; font-size: 0.875rem; cursor: pointer; }
+  #map .deepmap-switch button[aria-pressed="true"] { background: #e4e4e7; color: #111914; font-weight: 700; }
+  #map .leaflet-control-attribution { font-size: 0.6875rem; }
   /* 地図のテントの絵の白い縁取り。受付のサイネージ（App の campmap.js の .cm-dtent）と同じ値。
      凡例の絵（地図の外・暗い背景）には付けない */
   #map .leaflet-marker-icon { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fff); }
