@@ -1,5 +1,5 @@
 ---
-import bandPhoto from "../../assets/images/lg_reception.jpg";
+import bandPhoto from "../../assets/images/policy_hero.jpg";
 import UiBand from "../../components/UiBand.astro";
 import UiIcon from "../../components/UiIcon.astro";
 import UiTabs from "../../components/UiTabs.astro";
@@ -9,7 +9,7 @@ import PageLayout from "../../layouts/PageLayout.astro";
 // 見た目は src/styles/global.css の ui- の部品だけで組む（docs/spec.md §14.5・docs/tone_guide.md §12）。色はここに書かない
 ---
 
-<PageLayout title="ご利用のルール | 里山パークおいらの森" description="おいらの森の利用規約・プライバシーポリシー・キャンセルポリシーをまとめました。初めてのご利用前にご確認ください。" lastUpdated="2026年12月">
+<PageLayout title="ご利用のルール | 里山パークおいらの森" description="おいらの森の利用規約・プライバシーポリシー・キャンセルポリシーをまとめました。初めてのご利用前にご確認ください。" lastUpdated="2027年1月">
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
       "@context": "https://schema.org",
@@ -25,7 +25,7 @@ import PageLayout from "../../layouts/PageLayout.astro";
     })} />
   </Fragment>
 
-  <UiBand slot="band" src={bandPhoto} en="Policy" title="ご利用のルール" />
+  <UiBand slot="band" src={bandPhoto} en="Policy" title="ご利用のルール" position="50% 60%" />
 
   {/* 紹介の文。どのタブでも出す */}
   <p class="ui-measure mt-5 md:mt-7">

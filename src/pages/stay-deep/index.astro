@@ -1,6 +1,7 @@
 ---
 import { Picture } from "astro:assets";
 import sdEve1 from "../../assets/images/sd_eve_1.jpg";
+import sdEve2 from "../../assets/images/sd_eve_2.jpg";
 import sdEve3 from "../../assets/images/sd_eve_3.jpg";
 import sdEve4 from "../../assets/images/sd_eve_4.jpg";
 import sdEve5 from "../../assets/images/sd_eve_5.jpg";
@@ -9,6 +10,7 @@ import sdMorning from "../../assets/images/sd_morning.jpg";
 import sdNight from "../../assets/images/sd_night.jpg";
 import sdPitch1 from "../../assets/images/sd_pitch_1.jpg";
 import sdPitch2 from "../../assets/images/sd_pitch_2.jpg";
+import sdPitch3 from "../../assets/images/sd_pitch_3.jpg";
 import sdPitch4 from "../../assets/images/sd_pitch_4.jpg";
 import sdPitch5 from "../../assets/images/sd_pitch_5.jpg";
 import sdPrepare from "../../assets/images/sd_prepare.jpg";
@@ -86,7 +88,10 @@ const chapters = [
 		slides: [
 			{ src: sdPitch1, alt: "膝をついてテントのペグを打つ人と、張り終えた幕" },
 			{ src: sdPitch2, alt: "スギ林の斜面に設営した2張りのテントと荷物" },
-			{ label: "設営 3" },
+			{
+				src: sdPitch3,
+				alt: "杉林に張った2張りのテントと、荷物を広げて設営をする2人",
+			},
 			{ src: sdPitch4, alt: "木立の間に張ったテントと、そばに横たわる倒木" },
 			{ src: sdPitch5, alt: "幹に張ったタープの下に吊るしたハンモック" },
 		],
@@ -105,7 +110,10 @@ const chapters = [
 				src: sdEve1,
 				alt: "夕暮れの杉林で、煙を上げる焚き火を囲むテントまわり",
 			},
-			{ label: "夕方 2" },
+			{
+				src: sdEve2,
+				alt: "夕暮れの杉林で、2張りのテントの間の焚き火を囲む3人",
+			},
 			{
 				src: sdEve3,
 				alt: "夕暮れの杉林で、焚き火に手をかざしながら食事の支度をする人たち",
@@ -152,7 +160,7 @@ const chapters = [
     所在地・経路を特定できる情報（地図・分岐・看板）は本ページに載せない。
     予約CTAは RESERVE_DEEP_URL / DEEP_RESERVE_LABEL 定数を使う
     （scripts/check-deep-cta.mjs が文言とクエリを検証する）。 */}
-<LpLayout title={TITLE} description={DESC} ogType="article" ogImage="https://oiranomori.jp/images/lp/scene-01.jpg" lastUpdated="2026年12月">
+<LpLayout title={TITLE} description={DESC} ogType="article" ogImage="https://oiranomori.jp/images/lp/scene-01.jpg" lastUpdated="2027年1月">
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
       "@context": "https://schema.org",

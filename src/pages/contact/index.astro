@@ -2,14 +2,14 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Header from "../../components/Header.astro";
 import UiBand from "../../components/UiBand.astro";
-// 帯の写真は、利用案内で使っている受付の写真
-import bandPhoto from "../../assets/images/lg_reception.jpg";
+// 帯の写真は、朝の光が差すライトフォレストの林
+import bandPhoto from "../../assets/images/contact_hero.jpg";
 // 見た目は src/styles/global.css の ui- の部品で組む（docs/spec.md §14.5）。色はここに書かない
 const labelCls = "block font-bold";
 const fieldCls =
 	"ui-input placeholder:text-[color:var(--ui-sub)] placeholder:opacity-60";
 ---
-<BaseLayout title="お問い合わせ | 里山パークおいらの森" description="予約・施設・アクセスなど、ご不明な点はお気軽に。TEL 050-3647-1047、またはお問い合わせフォームからどうぞ。" lastUpdated="2026年12月">
+<BaseLayout title="お問い合わせ | 里山パークおいらの森" description="予約・施設・アクセスなど、ご不明な点はお気軽に。TEL 050-3647-1047、またはお問い合わせフォームからどうぞ。" lastUpdated="2027年1月">
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
       "@context": "https://schema.org",
@@ -46,7 +46,7 @@ const fieldCls =
   </Fragment>
   <Header />
   <main class="ui-page ui-top">
-    <UiBand src={bandPhoto} en="Contact" title="お問い合わせ" position="50% 48%" />
+    <UiBand src={bandPhoto} en="Contact" title="お問い合わせ" position="50% 14%" />
     <div class="mx-auto max-w-6xl px-4 pb-16">
       <div class="ui-measure mt-6 md:mt-8">
         <p>ご予約・施設に関するご質問はこちらからどうぞ。<br />返信が必要な場合はメールアドレスをご記入ください。</p>

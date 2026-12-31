@@ -11,7 +11,7 @@
  * Props
  *   src      : 画像（astro:assets）
  *   alt      : 代替テキスト
- *   size     : 帯の高さ。hero / high / mid / low / reserve（reserve は PC で写真の縦横比のまま）
+ *   size     : 帯の高さ。hero / high / mid / low / reserve（reserve は PC で横長 1534:658）
  *   motion   : 動き。
  *              zoom  … 写真が寄っていく（ヒーロー）
  *              open  … 帯が開く＋写真がゆっくりずれる
@@ -68,7 +68,7 @@ const { src, alt, size, motion, position = "50% 50%", eager = false } = Astro.pr
   .dp-band--mid { height: clamp(420px, 64vh, 700px); }
   .dp-band--low { height: clamp(260px, 36vh, 420px); }
 
-  /* 最後の帯。PC は写真の縦横比のまま（上下を切らない） */
+  /* 最後の帯。PC は横長 1534:658 の枠（縦長の写真は position で見せる高さを決める） */
   .dp-band--reserve { aspect-ratio: 1534 / 658; }
 
   .dp-band__img {
