@@ -1,7 +1,7 @@
 # 写真配置ワークフロー 引き継ぎ
 
 > 別セッションで「写真枠の追加 → 写真の挿入・入れ替え」を続けるための手順書。
-> 最終更新: 2026-09-22 / 対応コミット: `125d4f9`
+> 最終更新: 2027-01-01（§7 の状況は 2026-09-22 時点のまま）
 
 ---
 
@@ -15,13 +15,24 @@
 写真の選定は別アプリで行い、結果が `photo-selections.csv` として渡される。
 このリポジトリ側は「CSVを正本として反映する」だけ。
 
+### 今の流れ（2026-12-31 から）
+
+写真アプリが、選んだ写真の JPEG と一覧を1つのフォルダに書き出す。zip からの取り出しと HEIC のデコード（§3）は要らない。
+
+1. `C:\Users\nyk\Downloads` の、いちばん新しい `おいらの森_<日付>_<時刻>_枠` フォルダを使う。JPEG（元の大きさのまま）と `photo-selections.csv` が入っている
+2. 一覧のうち、`selected_filename` と `exported_jpeg` の両方が入っている行だけを入れ込む。`exported_jpeg` がフォルダの中のファイル名。それ以外の行の枠は触らない
+3. 向きを直し、長辺 3200px までに縮めて JPEG で入れる（小さい写真は引き伸ばさない）。枠の比率に切り抜かず、見せる位置は `object-position` で決める
+4. 役割の名前が付いたファイルは、同じ名前のまま中身を入れ替える。ほかのページと共用のファイルは書き換えず、新しいファイルを作る
+5. 元のファイル名を `docs/photo-sources.md`（写真の対応表）に足す
+
 ---
 
 ## 2. 渡されるファイル
 
 | ファイル | 役割 |
 |---|---|
-| `photo-selections.csv` | **正本。** slot_id / page / role / current_src / selected_photo_id / selected_filename / reviewed |
+| `photo-selections.csv` | **正本。** slot_id / page / role / current_src / selected_photo_id / selected_filename / reviewed / exported_jpeg |
+| `*.jpg` | 選んだ写真の JPEG。一覧の `exported_jpeg` がファイル名 |
 | `selection-state.json` | 選定アプリの状態。実装では基本使わない |
 | `code-photo-replacement-prompt.md` | 件数サマリ |
 
@@ -34,9 +45,11 @@
 
 ## 3. 写真の実体（元データ）
 
+> 今は書き出しフォルダの JPEG を使う（§1「今の流れ」）。ここは、元の写真に戻って取り出すときの手順。
+
 ```
-C:\Users\nyk\Documents\oiranomori_photo\iCloud写真 (4).zip   (8.5GB / 903ファイル)
-C:\Users\nyk\Documents\oiranomori_photo\iCloud写真 (5).zip   (2.4GB / 901ファイル)
+C:\Users\nyk\Documents\satoyama_photo\iCloud写真 (4).zip   (8.5GB / 903ファイル)
+C:\Users\nyk\Documents\satoyama_photo\iCloud写真 (5).zip   (2.4GB / 901ファイル)
 ```
 
 CSVの `selected_filename`（例 `IMG_1847.JPEG`）でこの2つのどちらかに入っている。
