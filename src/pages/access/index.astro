@@ -1,5 +1,8 @@
 ﻿---
+import { Picture } from "astro:assets";
 import bandPhoto from "../../../public/images/access/accum-1.JPEG";
+import trainBoarding from "../../../public/images/access/train-boarding.webp";
+import trainFare from "../../../public/images/access/train-fare.webp";
 import UiBand from "../../components/UiBand.astro";
 import UiIcon from "../../components/UiIcon.astro";
 import UiTabs from "../../components/UiTabs.astro";
@@ -13,6 +16,18 @@ const ROUTE_URL =
 // タブで出し分けているとき、その節はタブのすぐ下に来るので、節の区切りの線と余白を外す（JS が無く全部の節が並ぶときは残す）
 const firstInTab =
 	"[[data-ui-tabs-on]_&]:mt-0 [[data-ui-tabs-on]_&]:border-t-0 [[data-ui-tabs-on]_&]:pt-0";
+
+// 電車の案内図。字は絵の中にしか無いので、alt に中身を書く
+const trainGuides = [
+	{
+		src: trainFare,
+		alt: "鴻野山駅までの運賃（大人片道・2026年3月改定）：宇都宮440円、岡本260円、宝積寺220円、下野花岡200円、仁井田160円、大金200円、小塙220円、滝220円、烏山260円。送迎は鴻野山駅（こうのやま）で、「電車キャンパー歓迎プラン」限定（ライトフォレスト）。タクシーは大金駅（おおがね）。鴻野山駅にはタクシーの待機所がありません。",
+	},
+	{
+		src: trainBoarding,
+		alt: "鴻野山駅での乗り降り（先頭車両・1両目）。行きに降りるのは一番前のドア：運転士の横の運賃箱にきっぷを入れ、ドアの「開」を押してホームへ降りる。帰りに乗るのは一番後ろのドア：「開」を押して乗り、車内で整理券を取る。宇都宮駅などの改札で整理券を渡して精算。烏山線では交通系ICカードは使えません。行きは宇都宮駅などで紙のきっぷを購入してください。",
+	},
+];
 ---
 
 <LpLayout
@@ -145,6 +160,21 @@ const firstInTab =
             <p class="ui-measure mt-2">
               電車で東京駅から約2時間です。駅から徒歩30〜50分以上かかります。荷物がある場合は「電車キャンパー歓迎プラン」の予約を強くお勧めします。
             </p>
+
+            {/* 運賃と、鴻野山駅での乗り降りの案内図 */}
+            <div class="mt-5 grid gap-4 md:grid-cols-2">
+              {trainGuides.map((guide) => (
+                <Picture
+                  src={guide.src}
+                  formats={["avif", "webp"]}
+                  alt={guide.alt}
+                  widths={[768, 1200, 1620]}
+                  sizes="(min-width: 768px) 50vw, 100vw"
+                  loading="lazy"
+                  class="h-auto w-full rounded-[var(--ui-radius)]"
+                />
+              ))}
+            </div>
 
             {/* JR烏山線の注意 */}
             <div class="ui-panel mt-5">
