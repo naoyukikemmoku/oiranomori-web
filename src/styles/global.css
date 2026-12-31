@@ -189,13 +189,33 @@
 
   /* コンテナ幅を突き破って全幅表示する。
      幅は親の 100% のまま、左右の負マージンで viewport 端まで広げる。
-     100vw を使わないのでスクロールバー幅の影響を受けず、
      html/body の overflow-x: clip と合わせて横スクロールが発生しない。 */
   .full-bleed {
     width: auto;
     max-width: none;
     margin-left: calc(50% - 50vw);
     margin-right: calc(50% - 50vw);
+  }
+
+  /* 768px 以上では、上の式だと写真が左右にずれる。50vw にスクロールバーの幅が入ることと、縦タブをよける余白
+     （floating-tab-gutter）で本文の中心が画面の中心から左へ寄ることが理由。
+     そこで、本文の枠の外側に置いた .bleed-frame の幅（100cqw＝スクロールバーを除いた画面の幅）から計算する。
+     --bleed-left は、画面の左端から本文の左端まで（本文の枠 max-w-6xl＝72rem の外側＋左の余白 px-4＝1rem）。
+     .bleed-frame は PageLayout に bleed を渡すと付く。.full-bleed を使うページでは必ず渡す。
+     縦タブや「予約する」（position: fixed）は .bleed-frame の中に置かない（古いブラウザでは固定の基準が変わるため）。 */
+  .bleed-frame {
+    container-type: inline-size;
+  }
+
+  @supports (width: 1cqw) {
+    @media (min-width: 768px) {
+      .full-bleed {
+        --bleed-left: calc(max(0px, (100cqw - 72rem) / 2) + 1rem);
+        width: 100cqw;
+        margin-left: calc(-1 * var(--bleed-left));
+        margin-right: calc(100% - 100cqw + var(--bleed-left));
+      }
+    }
   }
 
   .floating-tab {
