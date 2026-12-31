@@ -16,5 +16,5 @@
 | `src/assets/images/sd_eve_2.jpg` | `/stay-deep/` 夕方のスライド 2枚目 | `201226FK.0297.jpg` | 2027-01-01 |
 | `public/images/access/kounoyama_station.JPEG` | `/access/` 鴻野山駅の写真 | `IMG_5894.HEIC` | 2027-01-01 |
 | `src/assets/images/contact_hero.jpg` | `/contact/` 冒頭の帯 | `3815A747-B812-4FFB-AE92-E6F43030DF12.jpg` | 2027-01-01 |
-| `src/assets/images/contact_thanks_hero.jpg` | `/contact/thanks/` 冒頭の帯 | `IMG_9575.JPEG` | 2027-01-01 |
+| `src/assets/images/contact_thanks_hero.jpg` | `/contact/thanks/` 冒頭の帯 | `IMG_2159.JPEG` | 2027-01-01 |
 | `src/assets/images/policy_hero.jpg` | `/policy/` 冒頭の帯 | `A947760A-FC2C-4CAB-AA3A-6EFD544FFB36.jpg` | 2027-01-01 |
