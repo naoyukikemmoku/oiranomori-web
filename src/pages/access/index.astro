@@ -17,6 +17,13 @@ const ROUTE_URL =
 const firstInTab =
 	"[[data-ui-tabs-on]_&]:mt-0 [[data-ui-tabs-on]_&]:border-t-0 [[data-ui-tabs-on]_&]:pt-0";
 
+// 帰りの送迎：おいらの森を出る時刻と、合わせる列車が鴻野山駅を出る時刻
+const returnTimes = [
+	["9:44", "9:59"],
+	["11:44", "11:59"],
+	["13:44", "13:59"],
+];
+
 // 電車の案内図。字は絵の中にしか無いので、alt に中身を書く
 const trainGuides = [
 	{
@@ -67,7 +74,7 @@ const trainGuides = [
     <div class="mx-auto max-w-6xl px-4 pb-10 md:floating-tab-gutter">
       <div class="mt-5 mb-4 md:mt-7 md:mb-6">
         <p class="ui-measure">
-          最新のカーナビなら「おいらの森」で出てきます。古いカーナビには登録されていないので、このページの案内に沿って来てください。
+          東京から車で約2時間。電車でも来られます。宇都宮市街からは車で約40分。電車でお越しの方には、JR烏山線・鴻野山駅からの無料送迎があります（専用プラン・要予約）。
         </p>
         <a
           href={ROUTE_URL}
@@ -93,7 +100,7 @@ const trainGuides = [
             <p class="ui-sub uppercase">By Car / Motorbike</p>
             <h2 class="ui-h2"><UiIcon name="car" /><span>お車・バイクでお越しの方</span></h2>
             <p class="ui-measure mt-2">
-              最もアクセスしやすい方法です。Google Mapで「おいらの森」と検索し、案内に従ってお越しください。
+              最もアクセスしやすい方法です。
             </p>
 
             {/* Google Map 埋め込み */}
@@ -141,7 +148,7 @@ const trainGuides = [
                 スリップした場合は一度停止し、バックして勢いをつけてから再チャレンジすると確実に登れます。無理に進もうとしないことが重要です。
               </p>
               <p class="ui-sub ui-measure mt-2">
-                ※ライトフォレスト入り口には看板がありません。案内図を事前に保存しておくと迷いません。
+                ※ライトフォレストの入り口の看板は小さいのでご注意ください。
               </p>
               <p class="ui-measure mt-4">
                 全長6mまでは問題なく入れます。それより長い車やトレーラーは、事前にご確認ください。<br />
@@ -158,7 +165,7 @@ const trainGuides = [
             <h2 class="ui-h2"><UiIcon name="train" /><span>電車で行けるキャンプ場（烏山線・鴻野山駅から送迎）</span></h2>
             {/* 東京駅からの時間は、2026-11 に組み直す前のトップ（周辺の段）から移した */}
             <p class="ui-measure mt-2">
-              電車で東京駅から約2時間です。駅から徒歩30〜50分以上かかります。荷物がある場合は「電車キャンパー歓迎プラン」の予約を強くお勧めします。
+              東京駅からJR烏山線の鴻野山駅まで、電車で約2時間です。駅からライトフォレストまでは歩いて40〜50分。キャンプ道具を背負って歩くには少し距離があります。荷物のある方には、駅からの無料送迎が付いた「電車キャンパー歓迎プラン」がおすすめです。
             </p>
 
             {/* 運賃と、鴻野山駅での乗り降りの案内図 */}
@@ -182,15 +189,15 @@ const trainGuides = [
               <ul class="mt-2 space-y-3">
                 <li class="flex items-start gap-3">
                   <UiIcon name="alert" class="mt-1" />
-                  <span><strong>Suica・PASMO等のICカードは利用不可。</strong> 宇都宮駅などで一度下車し、紙の切符を購入してから乗り換えてください。</span>
+                  <span><strong>行き（宇都宮駅などで乗り換え）：</strong>烏山線ではSuica・PASMOなどのICカードが使えません。一度下車し、紙の切符を買ってから乗り換えてください。</span>
                 </li>
                 <li class="flex items-start gap-3">
                   <UiIcon name="info" class="mt-1" />
-                  <span><strong>帰りに乗るとき：</strong>1両目の一番後ろのドアの「開」ボタンを押して乗り、車内で整理券を取ります。宇都宮駅などの改札で整理券を渡して精算します。</span>
+                  <span><strong>行き（鴻野山駅で降りる）：</strong>鴻野山駅は改札のない無人駅です。先頭車両の一番前、運転士のすぐ後ろのドアから降ります。切符は運転士の横の運賃箱へ。整理券をお持ちの方は、整理券と運賃（現金）を入れてください。</span>
                 </li>
                 <li class="flex items-start gap-3">
                   <UiIcon name="info" class="mt-1" />
-                  <span><strong>降りるとき：</strong>鴻野山駅は無人駅で、改札はありません。一番前の車両の一番前のドア（運転士のすぐ後ろ）から降り、運転士の横の運賃箱に、切符か「整理券＋運賃（現金）」を入れます。</span>
+                  <span><strong>帰り（鴻野山駅から乗る）：</strong>1両目の一番後ろのドアの「開」ボタンを押して乗り、整理券を取ります。宇都宮駅などの改札で整理券を渡して精算してください。</span>
                 </li>
                 <li class="flex items-start gap-3">
                   <UiIcon name="alert" class="mt-1" />
@@ -205,19 +212,19 @@ const trainGuides = [
                 {
                   method: "送迎（電車キャンパー歓迎プラン専用）",
                   station: "烏山線【鴻野山駅】下車",
-                  detail: "鴻野山駅に次の時刻に着く列車に対応します。\n8:38\n11:01（混雑時不可）\n13:01（混雑時不可）\n15:02\n15:51\n混雑時ワンオペのため時刻厳守。",
+                  detail: "鴻野山駅に次の時刻に着く列車に対応します。\n8:38\n11:01\n13:01\n15:02\n15:51\n11:01着・13:01着の列車は、キャンプ場が混み合う日はお迎えに行けないことがあります。\n混雑時は一人で受付と送迎をしています。ご予約の際にお知らせいただいた列車でお越しください。",
                   note: "送迎が必要な方は、「電車キャンパー歓迎プラン」から予約してください。ディープフォレストへの送迎はしていません。",
                 },
                 {
                   method: "タクシー",
-                  station: "烏山線【大金駅】下車",
-                  detail: "料金目安：約¥2,000\n鴻野山駅にはタクシー待機所がないため注意。",
+                  station: "タクシーで来るなら、大金駅で下車。",
+                  detail: "料金は約2,000円が目安です。鴻野山駅にはタクシーの待機所がありません。",
                   note: "",
                 },
                 {
                   method: "徒歩",
-                  station: "各駅より",
-                  detail: "鴻野山駅 → ライトフォレスト：約53分",
+                  station: "歩いて来るなら、鴻野山駅で下車。",
+                  detail: "ライトフォレストまで40〜50分です。",
                   note: "",
                 },
               ].map((item) => (
@@ -239,21 +246,42 @@ const trainGuides = [
               <h3 class="ui-h3"><UiIcon name="route" /><span>電車キャンパー歓迎プランの送迎</span></h3>
               <dl class="ui-rows ui-rows--side mt-3">
                 {[
-                  { label: "予約の締め切り", value: "宿泊日の5日前の0:00までです。" },
+                  { label: "予約の締め切り", value: "送迎付きプランは、宿泊日の5日前になった時点で予約を締め切ります。例：10月10日に泊まる場合は、10月4日中にご予約ください。" },
                   {
                     label: "着く列車の時刻",
                     value: "予約のときに「施設へのリクエスト」欄へ、鴻野山駅に着く列車の時刻を書いてください。書いていないと、駅でお待ちいただくことになります。予約の後でも、予約内容の変更から書き足せます。",
                   },
                   {
                     label: "帰りの送迎",
-                    value: "鴻野山駅発 宇都宮方面行きの 9:59・11:59・13:59 の列車に合わせてお送りします。おいらの森を出るのは、それぞれの15分前です。",
+                    value: "鴻野山駅発 宇都宮方面行きの列車に合わせてお送りします。",
+                    times: returnTimes,
                   },
                   { label: "途中のコンビニ", value: "送迎の途中で、コンビニ（ファミリーマート）に寄れます。" },
                   { label: "荷物", value: "バックパックやキャリーケースなど、一人で無理なく持ち運べる範囲でお願いします。" },
                 ].map((row) => (
                   <div>
                     <dt>{row.label}</dt>
-                    <dd>{row.value}</dd>
+                    <dd>
+                      {row.value}
+                      {row.times && (
+                        <table class="mt-2 w-full max-w-sm border-y border-[color:var(--ui-line)]">
+                          <thead>
+                            <tr class="border-b border-[color:var(--ui-line)] bg-[var(--ui-face)]">
+                              <th scope="col" class="px-3 py-2 text-left font-bold">おいらの森を出発</th>
+                              <th scope="col" class="px-3 py-2 text-left font-bold">鴻野山駅を発車</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {row.times.map(([leave, train]) => (
+                              <tr class="border-b border-[color:var(--ui-line)] last:border-b-0">
+                                <td class="px-3 py-2">{leave}</td>
+                                <td class="px-3 py-2">{train}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -307,19 +335,11 @@ const trainGuides = [
             <div class="ui-section">
               <h3 class="ui-h3 items-start!"><UiIcon name="alert" class="mt-1" /><span>古いカーナビ・住所検索では正しく案内されません</span></h3>
               <p class="mt-2">
-                カーナビでは、施設名「おいらの森」か電話番号（050-3647-1047）で調べてください。<strong>住所で調べると、別の場所に案内されます</strong>。カーナビで出てこないときは、Google マップなどの地図アプリで「おいらの森」と調べてください。
+                <strong>住所で検索すると、別の場所に案内されます。</strong>Google マップかYahoo!地図で「おいらの森」と検索してお越しください。
               </p>
-              <div class="ui-panel mt-4">
-                <p class="ui-sub">正しい方法</p>
-                <p class="mt-1">
-                  <strong>Google Map</strong> または <strong>Yahoo!地図</strong> で
-                  「おいらの森」と検索してください。
-                </p>
-                <p class="ui-sub mt-2">
-                  カーナビを使う場合は「道の駅げんきあっぷ村」または「ファミリーマートこぶし台店」を目的地に設定し、
-                  到着後に地図アプリへ切り替えてください。
-                </p>
-              </div>
+              <p class="mt-2">
+                車のカーナビは、施設名「おいらの森」か電話番号（050-3647-1047）で検索してください。古いカーナビなどで見つからない場合は、「道の駅げんきあっぷ村」か「ファミリーマートこぶし台店」を目指し、そこからスマートフォンの地図アプリに切り替えてください。
+              </p>
             </div>
 
             {/* 騒音規制 */}
@@ -332,6 +352,15 @@ const trainGuides = [
             </div>
 
           </div>
+        </section>
+
+        {/* ディープフォレストの方へ。どのタブでも出す。詳しい条件の正本は /deep-guide/（docs/spec.md §14.4） */}
+        <section id="deep" class="ui-section">
+          <h2 class="ui-h2"><UiIcon name="tree" /><span>ディープフォレストをご利用の方へ</span></h2>
+          <p class="ui-measure mt-2">
+            ディープフォレストは場所を公開していない野営地で、ライトフォレストとは入り方が異なります。駅からの送迎はありません。
+          </p>
+          <p class="mt-2"><a href="/deep-guide/" class="ui-a">ディープフォレストの利用案内を見る →</a></p>
         </section>
       </UiTabs>
     </div>
