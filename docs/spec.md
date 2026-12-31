@@ -1,6 +1,6 @@
 # 里山パークおいらの森 — サイト仕様書
 
-最終更新：2026年12月30日
+最終更新：2026年12月31日
 
 ---
 
@@ -208,6 +208,7 @@ BaseLayout
 - Header、FloatingNav、ReserveCTA を自動インクルード
 - メインコンテナ: `mx-auto max-w-6xl px-4 pb-10 pt-[calc(var(--header-offset)+1.25rem)]`
 - オプション `heading` prop を渡すと `<h1>` を自動生成
+- オプション `bleed` prop：本文の中で全幅の写真（`.full-bleed`）を使うページは必ず渡す（`/seasons/`・`/sites/`・`/deep-guide/`）。`<main>` の外側に画面の幅を測る枠（`.bleed-frame`）が付き、768px 以上で写真が、スクロールバーを除いた画面の左右の端にちょうど届く
 
 ### LpLayout（`src/layouts/LpLayout.astro`）
 
