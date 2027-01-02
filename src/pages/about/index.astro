@@ -22,23 +22,25 @@ const companies = [
     type: "関連会社",
     eyebrow: "Related Company",
     name: "株式会社 やつだファーム",
-    desc: "橋本佳子が代表を務める農業法人。那須烏山市の里山で、甘みの強いかぼちゃやサトイモを育てています。森の隣に畑がある。おいらの森の食の思想と地続きの事業です。",
+    desc: "那須烏山市の里山で、甘みの強いかぼちゃやサトイモを育てている農業法人です。",
     rows: [
       { label: "代表取締役", value: "橋本佳子" },
       { label: "事業",       value: "農業（かぼちゃ・サトイモ等）" },
+      { label: "ウェブサイト", value: "https://yatsudafarm.co.jp", href: "https://yatsudafarm.co.jp" },
       { label: "Instagram",  value: "instagram.com/minami.satoyama", href: "https://www.instagram.com/minami.satoyama/" },
     ],
   },
   {
     type: "関連団体",
     eyebrow: "Related Organization",
-    name: "やつびと100年の森",
-    desc: "ナオ（おいら）が代表を務める任意団体。2025年設立。那須烏山市の里山景観の保全と林業を主たる活動とし、森林・山村の多面的な機能を地域で共同して発揮することを目的としています。「100年の森をつくる」という言葉は、この団体の思想とおいらの森のコンセプトが重なるところから来ています。",
+    name: "やつびと百年の森",
+    desc: "ナオ（おいら）が代表を務める任意団体です。那須烏山市で里山の手入れと林業をしています。おいらの森の中の手入れも、この団体の活動です。森を完成させるのではなく、手入れを続けて里山を維持することを目指しています。",
     rows: [
       { label: "代表",   value: "ナオ（おいら）" },
       { label: "形態",   value: "任意団体" },
       { label: "設立",   value: "2025年" },
       { label: "活動",   value: "里山景観の保全・林業" },
+      { label: "ウェブサイト", value: "https://yatsubito100.jp", href: "https://yatsubito100.jp" },
     ],
   },
 ];
@@ -46,8 +48,8 @@ const companies = [
 
 <PageLayout
   title="運営会社・関連組織 | 里山パークおいらの森"
-  description="おいらの森の運営会社・関連団体のご案内。那須烏山の里山で100年の森づくりを続ける、橋本商事とその仲間たちについて。"
-  lastUpdated="2026年12月"
+  description="里山パークおいらの森の運営会社と、関連する会社・団体のご案内。キャンプ場を運営する株式会社橋本商事、農業の株式会社やつだファーム、里山の手入れと林業をする任意団体「やつびと百年の森」を紹介します。"
+  lastUpdated="2027年1月"
 >
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify({
@@ -87,7 +89,7 @@ const companies = [
   <h1 class="ui-h1 mt-2">運営会社・関連組織</h1>
 
   <p class="ui-measure mt-5 md:mt-7">
-    里山パークおいらの森を運営しているのは、株式会社橋本商事です。森づくりの「やつびと100年の森」、農業の「株式会社やつだファーム」とは、それぞれ独立しながら、ひとつの思想を共有しています。「100年先の森を育てる」。
+    里山パークおいらの森を運営しているのは、株式会社橋本商事です。森の手入れは任意団体の「やつびと百年の森」、農業は「株式会社やつだファーム」が行っています。それぞれ別の会社・団体です。
   </p>
 
   {/* 各組織セクション */}
