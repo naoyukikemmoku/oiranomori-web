@@ -4,7 +4,7 @@ import deepHero from "../../assets/images/deepguide_hero.jpg";
 import daytripHero from "../../assets/images/now_plan_daycamp.jpg";
 import lightHero from "../../assets/images/sites_hero.jpg";
 import Header from "../../components/Header.astro";
-import { PROX_SEARCH_URL } from "../../config/nav";
+import { APP_MEMBER_URL, PROX_SEARCH_URL } from "../../config/nav";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { CONDITION_KEYS } from "../../lib/reserve";
 import { firstView, icon, SAVE_PREFIX } from "../../lib/reservePage";
@@ -49,7 +49,7 @@ const related = [
 ];
 ---
 
-<BaseLayout title={TITLE} description={DESC} lastUpdated="2026年12月">
+<BaseLayout title={TITLE} description={DESC} lastUpdated="2027年1月">
   <script slot="head" is:inline define:vars={{ keys: CONDITION_KEYS, prefix: SAVE_PREFIX, same: { tab: first.plan.tab, plan: String(first.plan.plan_id) } }}>
     // 初期と違う条件で開いたかを、本文が描かれる前に決める（別のプランの表を一瞬も見せないため）
     let saved = null;
@@ -123,6 +123,7 @@ const related = [
         </noscript>
       </div>
       <p class="ui-meta">写真で詳細を、金額で予約内容を確認できます。オプション料金は別途かかります。</p>
+      <p class="ui-meta">年パス会員の方は、<a class="ui-a" href={APP_MEMBER_URL}>会員ページ</a>から予約できます。</p>
       <p><a class="ui-link" href="/reservation-guide/">予約の流れ・変更・キャンセルは予約ガイドへ</a></p>
 
       <section class="ui-ask" aria-labelledby="rsv-consult-title">
