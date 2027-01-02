@@ -90,22 +90,26 @@ const wrap = "mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1
         この雰囲気は、<br />いかないとわからない。
       </p>
     </DeepBand>
-    <div class:list={[wrap, "pb-20 pt-12 md:pb-28 md:pt-16"]}>
+    {/* 1024px 以上は2列（左＝説明・ボタン・利用案内、右＝基本）。HTML の順は1列のときの並び順のまま。
+        3行目を 1fr にして、右の列のほうが高いときの余りを利用案内の下に集める（ボタンの上下の間が開かないように） */}
+    <div class:list={[wrap, "pb-20 pt-12 md:pb-28 md:pt-16 lg:grid lg:grid-cols-[minmax(0,42rem)_20rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-16"]}>
       <p class="dp-body dp-up max-w-2xl">
         太平洋戦争で荒廃した日本の森を回復させるため、国策で植えられたスギ・ヒノキたち。
         それから約80年が経過した今、ディープフォレストの木々は大きなもので直径50cm、樹高25mを超え、
         整然と、しかし圧倒的な密度でそびえ立っています。
       </p>
-      <h2 class="dp-h dp-wipe mt-14 text-lg md:text-xl">ディープフォレストの基本</h2>
-      <ul class="dp-body dp-up mt-4 max-w-2xl space-y-1">
-        <li>18歳以上の大人だけが泊まれます</li>
-        <li>区画のない野営地（フリーサイト）です</li>
-        <li>1組1〜3名</li>
-        <li>焚き火ができます</li>
-        <li>
-          東京から車で約2時間（<a href="/access/" class="dp-link">アクセス</a>）
-        </li>
-      </ul>
+      <div class="lg:col-start-2 lg:row-span-3 lg:row-start-1">
+        <h2 class="dp-h dp-wipe mt-14 text-lg lg:mt-0 md:text-xl">ディープフォレストの基本</h2>
+        <ul class="dp-body dp-up mt-4 max-w-2xl space-y-1">
+          <li>18歳以上の大人だけが泊まれます</li>
+          <li>区画のない野営地（フリーサイト）です</li>
+          <li>1組1〜3名</li>
+          <li>焚き火ができます</li>
+          <li>
+            東京から車で約2時間（<a href="/access/" class="dp-link">アクセス</a>）
+          </li>
+        </ul>
+      </div>
       <div class="dp-up mt-10 flex flex-wrap gap-4">
         <a
           href={RESERVE_DEEP_URL}
@@ -124,7 +128,7 @@ const wrap = "mx-auto max-w-6xl px-5 md:floating-tab-gutter [--tab-gutter-base:1
       </div>
       <a
         href="/deep-guide/"
-        class="dp-link dp-up mt-6 inline-block text-sm"
+        class="dp-link dp-up mt-6 inline-block text-sm lg:self-start lg:justify-self-start"
       >
         ディープフォレスト 利用案内
       </a>
